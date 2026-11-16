@@ -138,7 +138,8 @@ namespace KRWF.RimKata
             if (IsControlled(pawn)) CancelCombatActions(pawn);
         }
 
-        private static void CancelCombatActions(Pawn pawn, bool manualOnly = false)
+        private static void CancelCombatActions(
+            Pawn pawn, bool manualOnly = false, bool cancelOriginalCast = true)
         {
             if (!RimKataCombatStatePresenceCache.TryGetOwner(pawn, out RimKataMapComponent owner)) return;
             RimKataPawnCombatState state = owner.GetState(pawn, false);
@@ -148,9 +149,9 @@ namespace KRWF.RimKata
             state.CancelCloseCombat();
             state.ClearCloseAttackRequest();
             if (!manualOnly || OwnsManualCycle(state.primaryWeaponCycle))
-                CancelCycleActions(pawn, state.primaryWeaponCycle);
+                CancelCycleActions(pawn, state.primaryWeaponCycle, cancelOriginalCast);
             if (!manualOnly || OwnsManualCycle(state.secondaryWeaponCycle))
-                CancelCycleActions(pawn, state.secondaryWeaponCycle);
+                CancelCycleActions(pawn, state.secondaryWeaponCycle, cancelOriginalCast);
             state.sharedTargetSearch?.Reset();
             state.ClearDedicatedFollowupJobRequest();
             state.dedicatedContinuityTarget = null;
@@ -164,7 +165,8 @@ namespace KRWF.RimKata
                 pawn.stances.SetStance(new Stance_Mobile());
         }
 
-        private static void CancelCycleActions(Pawn pawn, RimKataWeaponCycleState cycle)
+        private static void CancelCycleActions(
+            Pawn pawn, RimKataWeaponCycleState cycle, bool cancelOriginalCast = true)
         {
             if (cycle == null) return;
             if (cycle.nativeAttack?.reactiveMotion != null || cycle.plannedInterception
@@ -177,7 +179,8 @@ namespace KRWF.RimKata
                 cycle.focusedTarget = null;
                 cycle.focusedTargetFromAttackGizmo = false;
             }
-            else RimKataDualWeaponController.ClearManualWeaponTarget(pawn, cycle);
+            else RimKataDualWeaponController.ClearManualWeaponTarget(
+                pawn, cycle, cancelOriginalCast: cancelOriginalCast);
             RimKataDirectionalFire.Clear(cycle);
         }
 
@@ -219,7 +222,7 @@ namespace KRWF.RimKata
             if (!manualFireActive)
             {
                 // A new left-click replaces persistent focus; held updates keep both weapon cycles.
-                CancelCombatActions(pawn);
+                CancelCombatActions(pawn, cancelOriginalCast: false);
                 replaceSecondaryNext = false;
             }
             OffenseStopped = false;

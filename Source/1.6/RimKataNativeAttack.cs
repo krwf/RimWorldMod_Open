@@ -29,6 +29,7 @@ namespace KRWF.RimKata
             internal Pawn pawn;
             internal Job job;
             internal RimKataWeaponCycleState cycle;
+            internal Thing closeTarget;
             internal Stance stance;
             internal Stance_Mobile mobile;
             internal int lastTick = -1;
@@ -141,6 +142,50 @@ namespace KRWF.RimKata
                 && verb != null && bindings.TryGetValue(verb, out var binding)
                 && binding.original is OriginalExecution execution && !execution.cancelled
                 && (execution.stance is Stance_Busy || verb.state == VerbState.Bursting);
+
+        internal static void CancelOriginalCast(Pawn pawn, RimKataWeaponCycleState cycle)
+        {
+            Verb verb = cycle?.boundVerb;
+            if (originalCount == 0 || originalGame != Current.Game || pawn == null || verb == null
+                || !bindings.TryGetValue(verb, out var binding)
+                || !(binding.original is OriginalExecution execution) || execution.cancelled
+                || execution.game != Current.Game || execution.verb != verb
+                || execution.pawn != pawn || execution.cycle != cycle || execution.job != pawn.CurJob
+                || verb.CasterPawn != pawn || cycle.weapon != verb.EquipmentSource) return;
+            try
+            {
+                // This is an explicit stop, not handoff cleanup. Retain time already
+                // assigned by the original weapon without recalculating its cooldown.
+                if (execution.stance is Stance_Cooldown cooldown)
+                {
+                    cycle.cooldownTicksRemaining = Math.Max(cycle.cooldownTicksRemaining, cooldown.ticksLeft);
+                    cycle.rangedCooldown = !verb.IsMeleeAttack;
+                }
+                ClearOriginal(verb, binding);
+                verb.Reset();
+            }
+            catch (Exception exception) { FailOriginalExecution(verb, execution, exception); }
+        }
+
+        internal static bool AllowsOriginalCloseShootLine(
+            Verb verb, IntVec3 root, LocalTargetInfo target)
+        {
+            if (originalCount == 0 || originalGame != Current.Game || verb == null
+                || !target.HasThing || !bindings.TryGetValue(verb, out var binding)
+                || !(binding.original is OriginalExecution execution) || execution.cancelled
+                || execution.game != Current.Game
+                || execution.verb != verb || execution.closeTarget != target.Thing)
+                return false;
+
+            Pawn owner = execution.pawn;
+            return owner?.Spawned == true && !owner.Dead && !owner.Downed
+                && verb.CasterPawn == owner && root == owner.Position
+                && owner.CurJob == execution.job
+                && execution.cycle?.weapon == verb.EquipmentSource
+                && RimKataEligibilityCache.IsCachedQualifiedPawn(owner)
+                && target.Thing.Spawned && target.Thing.Map == owner.Map
+                && owner.CanReachImmediate(target, PathEndMode.Touch);
+        }
 
         internal static bool TryGetOriginalVisualData(Pawn pawn, RimKataWeaponCycleState cycle,
             out RimKataWeaponVisualData data)
@@ -424,15 +469,20 @@ namespace KRWF.RimKata
                 bool separate = state?.dualEngagementActive == true;
                 if (!separate)
                 {
-                    if (!(pawn.stances?.curStance is Stance_Busy busy && !(busy is Stance_RimKataAim)))
+                    if (pawn.stances?.curStance is Stance_Busy busy && !(busy is Stance_RimKataAim))
+                        return;
+                    if (!closeShot)
+                    {
                         accepted = RimKataWeaponExecutionRuntime.TryStartOriginalCast(verb, target);
-                    return;
+                        return;
+                    }
                 }
                 // Pawn-wide incapacitation is still handled by CanContinue. Only
                 // weapon warmup/cooldown is moved into this Verb's existing binding.
                 var original = new OriginalExecution
                 {
                     game = Current.Game, verb = verb, pawn = pawn, job = job, cycle = cycle,
+                    closeTarget = closeShot ? target.Thing : null,
                     lastTick = Find.TickManager.TicksGame,
                     mobile = new Stance_Mobile { stanceTracker = pawn.stances }
                 };

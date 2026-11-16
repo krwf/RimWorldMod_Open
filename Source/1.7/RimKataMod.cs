@@ -21,12 +21,16 @@ namespace KRWF.RimKata
         private static void Initialize()
         {
             RimKataActiveModTypes.Initialize();
+            RimKataProfileTransport.Initialize();
             LongEventHandler.ExecuteWhenFinished(() =>
             {
                 using (RimKataStartupDiagnostics.Measure("preparation", "profiles_and_weapons"))
                 {
-                    bool equipmentChanged = RimKataEquipmentOwnership.Initialize();
-                    if (!equipmentChanged || RimKataMod.SaveEquipmentCleanup()) RimKataEquipmentOwnership.CommitCleanup();
+                    if (!RimKataProfileTransport.IsReceived)
+                    {
+                        bool equipmentChanged = RimKataEquipmentOwnership.Initialize();
+                        if (!equipmentChanged || RimKataMod.SaveEquipmentCleanup()) RimKataEquipmentOwnership.CommitCleanup();
+                    }
                     if (!RimKataMod.EnsureProfilesInitialized())
                     {
                         RimKataPreparedWeaponData.RefreshDefinitions();
@@ -48,7 +52,7 @@ namespace KRWF.RimKata
             try
             {
                 RunCompatibility("compat_immersive_warfare", "SmartCombat.StackVisuals",
-                    RimKataImmersiveWarfareCompat.Initialize);
+                    () => RimKataImmersiveWarfareCompat.Initialize(harmony));
                 RimKataStartupPatches.Apply(harmony, Assembly.GetExecutingAssembly());
             }
             catch (Exception exception)
@@ -87,6 +91,8 @@ namespace KRWF.RimKata
             ApplyCombatExtended(harmony, RimKataCombatExtendedGroundPose.Apply, "ground-pose firing");
             RunCompatibility("compat_dynamic_anime", "DynamicAnimeCombat.Core.CombatMechanics", RimKataDynamicAnimeCombatCompat.Apply);
             RunCompatibility("compat_ink", "NinjaCombat.DamageReactions", RimKataInkCombatCompat.Apply);
+            RunCompatibility("compat_run_and_gun", "RunAndGun.Harmony.Verb_TryStartCastOn",
+                () => RimKataRunAndGunCompat.Apply(harmony));
             RunCompatibility("compat_rebound", "ProjectileInversion.API", RimKataReboundCompat.Apply);
             RunCompatibility("compat_pocketsand", "PocketSand.JobDriver_Equip", RimKataPocketSandCompat.Apply);
             RunCompatibility("compat_simple_sidearms", "SimpleSidearms.rimworld.CompSidearmMemory", RimKataSimpleSidearmsCompat.Apply);
@@ -326,13 +332,14 @@ namespace KRWF.RimKata
             using (RimKataStartupDiagnostics.Measure("preparation", "mod_setup"))
             {
                 instance = this;
+                RimKataProfileTransport.Configure(content);
                 Settings = GetSettings<RimKataSettings>();
                 RimKataEquipmentMemory.ConfigureRoot(content.RootDir);
                 RimKataAllowedWeaponStore.ConfigureRoot(content.RootDir);
                 RimKataAllowedWeaponStore.InstallCaptureHook();
                 RimKataDoorCache.ConfigureRoot(content.RootDir);
-                Profiles = new RimKataProfileStore(content.RootDir);
-                Profiles.Prepare(Settings);
+                Profiles = new RimKataProfileStore(content.RootDir, RimKataProfileTransport.IsReceived);
+                if (RimKataProfileTransport.Ready) Profiles.Prepare(Settings);
                 uiBuffers.SyncFrom(Settings);
             }
         }
@@ -344,7 +351,7 @@ namespace KRWF.RimKata
 
         public override void DoSettingsWindowContents(Rect inRect)
         {
-            if (RimKataMultiplayerCompat.IsSessionActive)
+            if (RimKataMultiplayerCompat.IsSessionActive || RimKataProfileTransport.IsReceived)
             {
                 Widgets.Label(inRect, "KRWF_RimKata_MultiplayerSettingsLocked".Translate());
                 return;
@@ -422,6 +429,7 @@ namespace KRWF.RimKata
 
         private void PersistSettings()
         {
+            if (RimKataProfileTransport.IsReceived) return;
             Settings.SanitizeGeneProbabilityRules();
             Settings.SanitizeStrengthRules();
             Settings.SanitizePersonalActivation();
@@ -443,6 +451,7 @@ namespace KRWF.RimKata
 
         public override void WriteSettings()
         {
+            if (RimKataProfileTransport.IsReceived) return;
             PersistSettings();
             bool settingsChanged = settingsBeforeEdit != null
                 && !settingsBeforeEdit.Matches(Settings);
@@ -462,6 +471,9 @@ namespace KRWF.RimKata
 
         internal static bool EnsureProfilesInitialized()
         {
+            if (!RimKataProfileTransport.Ready) return false;
+            if (instance != null && Profiles != null && Profiles.IsReceived != RimKataProfileTransport.IsReceived)
+                Profiles = new RimKataProfileStore(instance.Content.RootDir, RimKataProfileTransport.IsReceived);
             if (Profiles?.IsInitialized == true)
             {
                 return true;
@@ -476,7 +488,7 @@ namespace KRWF.RimKata
             try
             {
                 Profiles.Initialize(Settings);
-                if (Profiles.NeedsPersistence) instance.SaveBaseSettings();
+                if (Profiles.NeedsPersistence && !RimKataProfileTransport.IsReceived) instance.SaveBaseSettings();
                 instance.uiBuffers.SyncFrom(Settings);
                 ApplyCombatFeatureSettingsChange();
                 return true;
@@ -491,7 +503,7 @@ namespace KRWF.RimKata
         internal static bool SaveEquipmentCleanup()
         {
             // The equipment lists are global; cleanup must not save or switch a combat profile.
-            if (instance == null) return false;
+            if (instance == null || RimKataProfileTransport.IsReceived) return false;
             try
             {
                 instance.uiBuffers.SyncFrom(Settings);
@@ -505,7 +517,10 @@ namespace KRWF.RimKata
             }
         }
 
-        private void SaveBaseSettings() => base.WriteSettings();
+        private void SaveBaseSettings()
+        {
+            if (!RimKataProfileTransport.IsReceived) base.WriteSettings();
+        }
 
         internal static void ReloadMultiplayerProfiles(RimKataSettings settings)
         {
@@ -513,7 +528,7 @@ namespace KRWF.RimKata
             // Rebind its profile catalog once at that boundary, never from a combat getter.
             if (instance == null || !ReferenceEquals(settings, Settings)
                 || Profiles?.IsInitialized != true || !RimKataMultiplayerCompat.Active) return;
-            var replacement = new RimKataProfileStore(instance.Content.RootDir);
+            var replacement = new RimKataProfileStore(instance.Content.RootDir, RimKataProfileTransport.IsReceived);
             replacement.Initialize(settings);
             Profiles = replacement;
             instance.uiBuffers.SyncFrom(settings);

@@ -23,9 +23,9 @@ namespace KRWF.RimKata
                 && !state.HasExternalTarget && state.weapon != null
                 && state.attackVerb != null && RimKataSubdueUtility.IsRelationValid(state);
 
-        internal static bool IsCarryingPawn(Pawn pawn, Pawn carriedPawn)
+        internal static bool BlocksAutoAttack(bool blocked, Pawn pawn)
         {
-            if (!PawnUtility.IsCarryingPawn(pawn, carriedPawn)) return false;
+            if (!blocked) return false;
             var state = RimKataSubdueUtility.Get(pawn);
             if (!CanAcquire(state)) return true;
             acquiring = state;

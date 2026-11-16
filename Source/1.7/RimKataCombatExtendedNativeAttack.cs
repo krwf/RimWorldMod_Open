@@ -47,7 +47,7 @@ namespace KRWF.RimKata
             activeOpening = new OpeningState { verb = __instance };
         }
 
-        private static void CommitOrDeferOpening(Pawn pawn, Verb verb, RimKataVanillaOpeningAttempt attempt)
+        internal static void CommitOrDeferOpening(Pawn pawn, Verb verb, RimKataVanillaOpeningAttempt attempt)
         {
             // CE still needs WarmupStance after base.TryStartCastOn returns.
             if (activeOpening.verb == verb)
@@ -56,7 +56,7 @@ namespace KRWF.RimKata
                 RimKataDualWeaponController.CommitVanillaOpening(pawn, verb, attempt);
         }
 
-        private static void NotifyOrDeferAim(Verb verb, LocalTargetInfo target)
+        internal static void NotifyOrDeferAim(Verb verb, LocalTargetInfo target)
         {
             if (activeOpening.verb == verb)
             {

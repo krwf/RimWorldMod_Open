@@ -879,6 +879,7 @@ namespace KRWF.RimKata
 
         internal bool LegacyOpProfileActive => opProfileActive;
         internal List<RimKataProfileRecord> storedProfiles;
+        internal bool profileFileStorageInitialized;
 
         internal bool ProfileSavePending
         {
@@ -892,6 +893,7 @@ namespace KRWF.RimKata
             Scribe_Values.Look(ref combatDefaultsVersion, "combatDefaultsVersion", 0);
             Scribe_Values.Look(ref activeProfileId, "activeProfileId");
             Scribe_Collections.Look(ref storedProfiles, "storedProfiles", LookMode.Deep);
+            Scribe_Values.Look(ref profileFileStorageInitialized, "profileFileStorageInitialized", false);
             Scribe_Values.Look(ref profileSavePending, "profileSavePending", false);
             if (string.IsNullOrEmpty(activeProfileId))
             {

@@ -456,8 +456,7 @@ namespace KRWF.RimKata
                         RimKataMod.ApplyCombatFeatureSettingsChange();
                     });
             }
-            string profileButtonLabel = RimKataMod.Profiles?.Current?.Name
-                ?? "KRWF_RimKata_Profile".Translate();
+            string profileButtonLabel = RimKataProfileMenu.DisplayName(RimKataMod.Profiles?.Current);
             if (Widgets.ButtonText(
                 new Rect(bottomButtonWidth + bottomButtonGap, y, bottomButtonWidth, ButtonHeight),
                 profileButtonLabel))

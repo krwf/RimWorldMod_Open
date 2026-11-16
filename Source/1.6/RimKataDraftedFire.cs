@@ -199,7 +199,8 @@ namespace KRWF.RimKata
                 || jobDef == JobDefOf.Wait
                 || jobDef == JobDefOf.Wait_Combat
                 || jobDef == JobDefOf.Wait_MaintainPosture
-                || jobDef == JobDefOf.AttackMelee;
+                || jobDef == JobDefOf.AttackMelee
+                || RimKataImmersiveWarfareCompat.IsCombatWait(jobDef);
         }
 
         private static RimKataPawnCombatState StateFor(Pawn pawn, bool create)
@@ -272,30 +273,40 @@ namespace KRWF.RimKata
             var carry = AccessTools.Method(typeof(PawnUtility), nameof(PawnUtility.IsCarryingPawn));
             var fireAtWill = AccessTools.PropertyGetter(typeof(Pawn_DraftController), nameof(Pawn_DraftController.FireAtWill));
             var start = AccessTools.Method(typeof(Pawn), nameof(Pawn.TryStartAttack));
-            if (codes.FindAll(code => code.Calls(carry)).Count != 1
+            int carryIndex = codes.FindIndex(code => code.Calls(carry)
+                || RimKataImmersiveWarfareCompat.IsCarryGuard(code));
+            if (carryIndex < 0 || codes.FindIndex(carryIndex + 1, code => code.Calls(carry)
+                    || RimKataImmersiveWarfareCompat.IsCarryGuard(code)) >= 0
                 || codes.FindAll(code => code.Calls(fireAtWill)).Count != 1
                 || codes.FindAll(code => code.Calls(start)).Count != 1)
             {
                 Log.Error("[RimKata] Could not locate the Wait subdue acquisition gates; native targeting was left unchanged.");
                 return codes;
             }
-            foreach (CodeInstruction code in codes)
+            var result = new List<CodeInstruction>(codes.Count + 4);
+            for (int i = 0; i < codes.Count; i++)
             {
-                string replacement = code.Calls(carry) ? nameof(RimKataSubdueAutomaticFire.IsCarryingPawn)
-                    : code.Calls(fireAtWill) ? nameof(RimKataSubdueAutomaticFire.FireAtWill)
+                CodeInstruction code = codes[i];
+                string replacement = code.Calls(fireAtWill) ? nameof(RimKataSubdueAutomaticFire.FireAtWill)
                     : code.Calls(start) ? nameof(RimKataSubdueAutomaticFire.TryStartAttack) : null;
-                if (replacement == null) continue;
-                code.opcode = OpCodes.Call;
-                code.operand = AccessTools.Method(typeof(RimKataSubdueAutomaticFire), replacement);
+                if (replacement != null)
+                {
+                    code.opcode = OpCodes.Call;
+                    code.operand = AccessTools.Method(typeof(RimKataSubdueAutomaticFire), replacement);
+                }
+                result.Add(code);
+                if (i != index && i != carryIndex) continue;
+                // Preserve the original carry call so IW can still apply its exception in either patch order.
+                result.Add(new CodeInstruction(OpCodes.Ldarg_0));
+                result.Add(new CodeInstruction(OpCodes.Call, AccessTools.Method(
+                    typeof(Patch_WaitAutoAttack_RimKataTargetSearch),
+                    i == carryIndex ? nameof(BlocksAutoAttack) : nameof(AllowsRangedSearch))));
             }
-            codes.InsertRange(index + 1, new[]
-            {
-                new CodeInstruction(OpCodes.Ldarg_0),
-                new CodeInstruction(OpCodes.Call, AccessTools.Method(
-                    typeof(Patch_WaitAutoAttack_RimKataTargetSearch), nameof(AllowsRangedSearch)))
-            });
-            return codes;
+            return result;
         }
+
+        private static bool BlocksAutoAttack(bool blocked, JobDriver_Wait driver)
+            => RimKataSubdueAutomaticFire.BlocksAutoAttack(blocked, driver.pawn);
 
         private static bool AllowsRangedSearch(bool allowed, JobDriver_Wait driver)
             => RimKataSubdueAutomaticFire.AllowsRangedSearch(allowed, driver.pawn);

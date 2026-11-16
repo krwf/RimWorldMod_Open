@@ -9,6 +9,13 @@ namespace KRWF.RimKata
     {
         internal const int MaximumNameLength = 60;
 
+        internal static string DisplayName(RimKataStoredProfile profile)
+        {
+            if (profile == null) return "KRWF_RimKata_Profile".Translate();
+            return profile.Version < RimKataProfileStore.CurrentProfileVersion
+                ? profile.Name.Colorize(Color.yellow) : profile.Name;
+        }
+
         internal static void Open(RimKataSettings settings, RimKataSettingsUiBuffers buffers)
         {
             if (!RimKataMod.EnsureProfilesInitialized())
@@ -18,9 +25,9 @@ namespace KRWF.RimKata
 
             RimKataProfileStore store = RimKataMod.Profiles;
             var options = new List<FloatMenuOption>();
-            foreach (RimKataStoredProfile profile in store.Profiles)
+            foreach (RimKataStoredProfile profile in store.DisplayProfiles)
             {
-                options.Add(new FloatMenuOption(profile.Name, () =>
+                options.Add(new FloatMenuOption(DisplayName(profile), () =>
                 {
                     try
                     {
@@ -77,18 +84,7 @@ namespace KRWF.RimKata
         }
 
         internal static bool NameExists(RimKataProfileStore store, string name, string excludedId)
-        {
-            foreach (RimKataStoredProfile profile in store.Profiles)
-            {
-                if (profile.Id != excludedId
-                    && string.Equals(profile.Name, name, StringComparison.OrdinalIgnoreCase))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
+            => store.NameExists(name, excludedId);
 
         internal static void ShowOperationError(Exception exception)
         {

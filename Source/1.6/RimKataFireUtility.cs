@@ -743,10 +743,13 @@ namespace KRWF.RimKata
             ref bool __result)
         {
             Thing target = RimKataFireContext.CloseTarget;
-            if (!RimKataFireContext.CloseShot
-                || RimKataFireContext.ActiveVerb != __instance
-                || target == null
-                || !target.Spawned)
+            bool preparedCloseShot = RimKataFireContext.CloseShot
+                && RimKataFireContext.ActiveVerb == __instance
+                && target?.Spawned == true;
+            // Original fallback retains its own timing and hit rolls. Only carry
+            // the accepted adjacent target through its cast, warmup and burst.
+            if (!preparedCloseShot
+                && !RimKataNativeAttack.AllowsOriginalCloseShootLine(__instance, root, targ))
             {
                 return true;
             }

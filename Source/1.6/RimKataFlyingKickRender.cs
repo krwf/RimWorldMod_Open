@@ -295,20 +295,36 @@ namespace KRWF.RimKata
                 if (request.verb?.IsMeleeAttack != false || flying == null) return previous;
                 RimKataFlyingKickVisual visual = flying.visual;
                 Geometry geometry = ReadGeometry(visual, out bool ready);
-                Vector3 root = request.pawn.DrawPos;
-                Vector3 displacement = Displacement(root, visual, geometry);
-                Vector3 anchor = root + geometry.anchorOffset;
-                Vector3 origin = anchor + displacement;
                 shot = new ShotScope { verb = request.verb,
-                    center = (ready ? RimKataGroundPoseGeometry.StandingCenter(request.verb, origin,
-                        root + geometry.anchorOffset.Yto0())
-                        : RimKataGroundPoseGeometry.StandingCenter(request.verb, origin)) + displacement };
+                    center = CalculateShotCenter(request.pawn, request.verb, visual, geometry, ready) };
                 return previous;
             }
             catch { shot = previous; throw; }
         }
 
         internal static void EndShot(ShotScope previous) => shot = previous;
+
+        private static Vector3 CalculateShotCenter(Pawn pawn, Verb verb,
+            RimKataFlyingKickVisual visual, Geometry geometry, bool ready)
+        {
+            Vector3 root = pawn.DrawPos;
+            Vector3 displacement = Displacement(root, visual, geometry);
+            Vector3 anchor = root + geometry.anchorOffset;
+            Vector3 origin = anchor + displacement;
+            return (ready ? RimKataGroundPoseGeometry.StandingCenter(verb, origin,
+                root + geometry.anchorOffset.Yto0())
+                : RimKataGroundPoseGeometry.StandingCenter(verb, origin)) + displacement;
+        }
+
+        internal static bool TryGetPublishedShotCenter(Pawn pawn, Verb verb,
+            RimKataFlyingKickVisual seed, out Vector3 center)
+        {
+            center = Vector3.zero;
+            if (seed.frame?.registered != true) return false;
+            RimKataFlyingKickVisual visual = ReadPublished(seed, out Geometry geometry, out bool ready);
+            center = CalculateShotCenter(pawn, verb, visual, geometry, ready);
+            return true;
+        }
 
         internal static bool TryGetShotCenter(Verb verb, out Vector3 center)
         {

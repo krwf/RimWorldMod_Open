@@ -2218,13 +2218,14 @@ namespace KRWF.RimKata
             bool preserveFocusedTarget = false)
         {
             if (cycle?.boundVerb?.IsMeleeAttack != false) return;
-            ClearManualWeaponTarget(pawn, cycle, preserveFocusedTarget);
+            ClearManualWeaponTarget(pawn, cycle, preserveFocusedTarget, cancelOriginalCast: true);
         }
 
         internal static void ClearManualWeaponTarget(
             Pawn pawn,
             RimKataWeaponCycleState cycle,
-            bool preserveFocusedTarget = false)
+            bool preserveFocusedTarget = false,
+            bool cancelOriginalCast = false)
         {
             Verb verb = cycle?.boundVerb;
             if (cycle?.weapon == null || verb == null)
@@ -2240,6 +2241,7 @@ namespace KRWF.RimKata
                 return;
             }
 
+            if (cancelOriginalCast) RimKataNativeAttack.CancelOriginalCast(pawn, cycle);
             ApplyInterruptedBurstCooldown(pawn, cycle, verb);
             ClearTargetPreservingCycle(cycle);
             cycle.focusedTarget = null;
@@ -5870,6 +5872,27 @@ namespace KRWF.RimKata
             bool killIncappedTarget,
             out Thing target)
         {
+            try
+            {
+                return TryGetContinuationTargetCore(
+                    pawn, state, cycle, playerForced, killIncappedTarget, out target);
+            }
+            catch (Exception exception)
+            {
+                target = null;
+                FailWeaponCycle(pawn, cycle, exception);
+                return false;
+            }
+        }
+
+        private static bool TryGetContinuationTargetCore(
+            Pawn pawn,
+            RimKataPawnCombatState state,
+            RimKataWeaponCycleState cycle,
+            bool playerForced,
+            bool killIncappedTarget,
+            out Thing target)
+        {
             bool hasPlannedTarget = cycle?.plannedTarget != null;
             target = cycle?.plannedTarget ?? cycle?.cachedCandidateTarget;
             bool closeContext = cycle?.plannedCloseContext == true;
@@ -8863,6 +8886,7 @@ namespace KRWF.RimKata
         })]
     public static class Patch_Verb_TryStartCastOn_RimKataOpening
     {
+        [HarmonyBefore("RunAndGun")]
         public static bool Prefix(
             Verb __instance,
             LocalTargetInfo __0,

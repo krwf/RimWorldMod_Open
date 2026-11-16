@@ -516,6 +516,24 @@ namespace KRWF.RimKata
                 || RimKataFlyingKickRender.TryGetShotCenter(verb, out center)) return true;
             if (RimKataSlidingAttackOrigin.TryGet(verb, out center)) return true;
             center = Vector3.zero;
+            if (verb?.IsMeleeAttack == false)
+            {
+                Pawn pawn = verb.CasterPawn;
+                ThingWithComps weapon = verb.EquipmentSource;
+                if (pawn?.Spawned == true && !pawn.Dead && !pawn.Downed
+                    && weapon != null && !weapon.Destroyed)
+                {
+                    var entry = RimKataResponseVisualParticipantCache.BodyVisualFor(pawn);
+                    if (entry?.map == pawn.Map
+                        && (weapon == entry.equipmentPrimary || weapon == entry.equipmentSecondary))
+                    {
+                        if (entry.kick.HasValue && RimKataKickRender.TryGetPublishedShotCenter(
+                            pawn, verb, entry.kick.Value, out center)) return true;
+                        if (entry.flyingKick.HasValue && RimKataFlyingKickRender.TryGetPublishedShotCenter(
+                            pawn, verb, entry.flyingKick.Value, out center)) return true;
+                    }
+                }
+            }
             if (!TryGetShotState(verb, out var state)) return false;
             Vector3 aimOrigin = headCentered
                 ? RimKataGroundPoseGeometry.AimOrigin(state.pawn, state.groundPose) : state.pawn.DrawPos;

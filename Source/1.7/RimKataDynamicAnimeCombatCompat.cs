@@ -136,9 +136,10 @@ namespace KRWF.RimKata
             if (currentMelee.verb == verb) currentMelee.started = true;
         }
 
-        private static bool RecordDodge(bool avoided, Verb_MeleeAttack verb)
+        private static bool RollDodgeChance(float chance)
         {
-            RecordDefense(verb, avoided, false);
+            bool avoided = Rand.Chance(chance);
+            if (currentMelee.verb != null) RecordDefense(currentMelee.verb, avoided, false);
             return avoided;
         }
 
@@ -166,8 +167,8 @@ namespace KRWF.RimKata
             {
                 if (dodgeIndex < 0 || dodgeIndex + 1 >= codes.Count || !codes[dodgeIndex + 1].Calls(RandChance))
                     throw new InvalidOperationException("Melee dodge outcome hook was not found.");
-                codes.InsertRange(dodgeIndex + 2, new[] { new CodeInstruction(OpCodes.Ldarg_0),
-                    new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(RimKataDynamicAnimeCombatCompat), nameof(RecordDodge))) });
+                // Preserve the dodge-call/branch layout used by other melee transpilers.
+                codes[dodgeIndex + 1].operand = AccessTools.Method(typeof(RimKataDynamicAnimeCombatCompat), nameof(RollDodgeChance));
                 MethodInfo hitChance = AccessTools.Method(typeof(Verb_MeleeAttack), "GetNonMissChance");
                 startIndex = codes.FindIndex(code => code.Calls(hitChance));
                 if (startIndex < 0) throw new InvalidOperationException("Melee attack start hook was not found.");

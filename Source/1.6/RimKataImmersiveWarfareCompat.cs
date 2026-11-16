@@ -9,8 +9,8 @@ using Verse;
 namespace KRWF.RimKata
 {
     // IW owns the primary's presentation; only an equipped RimKata secondary
-    // consumes the stack pose. No combat or formation state is changed here.
-    internal static class RimKataImmersiveWarfareCompat
+    // consumes the stack pose. Combat integration is kept in the companion file.
+    internal static partial class RimKataImmersiveWarfareCompat
     {
         internal struct Pose
         {
@@ -46,10 +46,11 @@ namespace KRWF.RimKata
         internal static bool OwnsPawn(Pawn pawn) => pawn != null && current.pawn == pawn;
         internal static bool OwnsPrimary(Thing weapon) => weapon != null && current.primary == weapon;
 
-        internal static void Initialize()
+        internal static void Initialize(Harmony harmony)
         {
             Type visuals = RimKataActiveModTypes.Find("SmartCombat.StackVisuals");
             if (visuals == null) return;
+            InitializeCombat(harmony, visuals.Assembly);
             try
             {
                 Assembly owner = visuals.Assembly;

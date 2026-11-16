@@ -204,8 +204,8 @@ namespace KRWF.RimKata
             {
                 var options = new List<FloatMenuOption>();
                 foreach (bool hostile in new[] { false, true })
-                    foreach (RimKataStoredProfile profile in profiles.Profiles)
-                        options.Add(new FloatMenuOption(SideLabel(hostile) + ": " + profile.Name,
+                    foreach (RimKataStoredProfile profile in profiles.DisplayProfiles)
+                        options.Add(new FloatMenuOption(SideLabel(hostile) + ": " + RimKataProfileMenu.DisplayName(profile),
                             () => SetFilteredProfile(profile, hostile)));
                 Find.WindowStack.Add(new FloatMenu(options));
             }
@@ -276,7 +276,7 @@ namespace KRWF.RimKata
                 if (profile.Id != profiles.Current.Id) style.fontStyle = FontStyle.Bold;
                 Widgets.Dropdown<RimKataTargetRule, RimKataStoredProfile>(profileRect, rule,
                     value => ProfileFor(value, hostile), value => ProfileMenuElements(value, hostile),
-                    profile.Name, dragLabel: profile.Name, paintable: true);
+                    RimKataProfileMenu.DisplayName(profile), dragLabel: RimKataProfileMenu.DisplayName(profile), paintable: true);
             }
             finally { style.fontStyle = previousStyle; }
         }
@@ -383,12 +383,12 @@ namespace KRWF.RimKata
         private IEnumerable<Widgets.DropdownMenuElement<RimKataStoredProfile>> ProfileMenuElements(
             RimKataTargetRule rule, bool hostile)
         {
-            foreach (RimKataStoredProfile profile in profiles.Profiles)
+            foreach (RimKataStoredProfile profile in profiles.DisplayProfiles)
             {
                 yield return new Widgets.DropdownMenuElement<RimKataStoredProfile>
                 {
                     payload = profile,
-                    option = new FloatMenuOption(profile.Name, () =>
+                    option = new FloatMenuOption(RimKataProfileMenu.DisplayName(profile), () =>
                     {
                         if (hostile) rule.profileIdHostile = profile.Id;
                         else rule.profileIdFriendly = profile.Id;

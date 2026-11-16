@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Defs>
-  <KRWF.RimKata.RimKataSettingsProfileDef>
-    <defName>RimKata_Profile_7a1259da8eed48bcb09d9cfda9dbd89a</defName>
+  <KRWF.RimKata.RimKataSettingsProfileDef version="1">
+    <defName>RimKata_Profile_c9709cd7815a4cd089426a3d29716239</defName>
     <label>OP ON</label>
     <entries>
       <li>armorCooldownReductionFixed=1</li>
@@ -15,7 +15,7 @@
       <li>breachEnabled=1</li>
       <li>breachSlideDurationTicks=120</li>
       <li>breachWaitDurationTicks=60</li>
-      <li>candidateRangeMode=0</li>
+      <li>candidateRangeMode=3</li>
       <li>closeFireEnabled=1</li>
       <li>crawlFireDefaultAllowed=1</li>
       <li>crawlFireEnabled=1</li>
@@ -28,12 +28,12 @@
       <li>flyingKickStunChanceFixed=1</li>
       <li>flyingKickStunChanceGrowthPerLevelPercent=3</li>
       <li>flyingKickStunChanceMinimumPercent=10</li>
-      <li>flyingKickStunChancePercent=90</li>
+      <li>flyingKickStunChancePercent=95</li>
       <li>immediateTumbleChancePercent=3</li>
       <li>interceptionChanceFixed=1</li>
       <li>interceptionChanceGrowthPerLevelPercent=3</li>
       <li>interceptionChanceMinimumPercent=10</li>
-      <li>interceptionChancePercent=50</li>
+      <li>interceptionChancePercent=9900</li>
       <li>interceptionCriticalChanceFixed=1</li>
       <li>interceptionCriticalChanceGrowthPerLevelPercent=3</li>
       <li>interceptionCriticalChanceMinimumPercent=30</li>
@@ -57,8 +57,8 @@
       <li>meleeDodgeChanceMinimumPercent=0</li>
       <li>meleeDodgeChancePercent=9900</li>
       <li>meleeDodgeUseVanillaChance=1</li>
-      <li>meleeFallChancePercent=100</li>
-      <li>meleeFallDurationTicks=200</li>
+      <li>meleeFallChancePercent=1</li>
+      <li>meleeFallDurationTicks=50</li>
       <li>meleeResponseChanceFixed=1</li>
       <li>meleeResponseChanceGrowthPerLevelPercent=5</li>
       <li>meleeResponseChanceMinimumPercent=0</li>
@@ -67,13 +67,13 @@
       <li>movingAccuracyMultiplierFixed=1</li>
       <li>movingAccuracyMultiplierGrowthPerLevelPercent=3</li>
       <li>movingAccuracyMultiplierMinimumPercent=40</li>
-      <li>movingAccuracyMultiplierPercent=90</li>
+      <li>movingAccuracyMultiplierPercent=100</li>
       <li>movingFireEnabled=1</li>
       <li>proneFireEnabled=1</li>
       <li>proneHuntingStealthBonusFixed=1</li>
       <li>proneHuntingStealthBonusGrowthPerLevelPercent=1</li>
       <li>proneHuntingStealthBonusMinimumPercent=0</li>
-      <li>proneHuntingStealthBonusPercent=15</li>
+      <li>proneHuntingStealthBonusPercent=30</li>
       <li>proneMissChanceFixed=1</li>
       <li>proneMissChanceGrowthPerLevelPercent=1</li>
       <li>proneMissChanceMinimumPercent=10</li>
@@ -88,11 +88,11 @@
       <li>rangedDodgeChanceFixed=1</li>
       <li>rangedDodgeChanceGrowthPerLevelPercent=2</li>
       <li>rangedDodgeChanceMinimumPercent=20</li>
-      <li>rangedDodgeChancePercent=100</li>
+      <li>rangedDodgeChancePercent=85</li>
       <li>rangedDodgeDurationBaseTicks=40</li>
       <li>rangedDodgeDurationFixed=1</li>
       <li>rangedDodgeDurationGrowthPerLevelTicks=1</li>
-      <li>rangedDodgeDurationTicks=10</li>
+      <li>rangedDodgeDurationTicks=30</li>
       <li>rangedDodgeEnabled=1</li>
       <li>rangedDodgeUseVanillaChance=0</li>
       <li>responseAccidentalFireChancePercent=20</li>
@@ -100,7 +100,7 @@
       <li>responseCooldownReductionFixed=1</li>
       <li>responseCooldownReductionGrowthPerLevelPercent=3</li>
       <li>responseCooldownReductionMinimumPercent=20</li>
-      <li>responseCooldownReductionPercent=70</li>
+      <li>responseCooldownReductionPercent=90</li>
       <li>responseDisarmChanceFixed=1</li>
       <li>responseDisarmChanceGrowthPerLevelPercent=0.1</li>
       <li>responseDisarmChanceMinimumPercent=2</li>
@@ -121,7 +121,7 @@
       <li>serumResponseMultiplierGrowthPerLevelPercent=3</li>
       <li>serumResponseMultiplierMinimumPercent=100</li>
       <li>serumResponseMultiplierPercent=120</li>
-      <li>shakeOffChancePercent=100</li>
+      <li>shakeOffChancePercent=20</li>
       <li>shakeOffEnabled=1</li>
       <li>shakeOffUseVanillaChance=0</li>
       <li>shortCandidateLimit=16</li>
@@ -129,7 +129,7 @@
       <li>showMeleeWeaponAimTime=1</li>
       <li>showRangedWeaponCooldown=1</li>
       <li>singleShotConversionEnabled=1</li>
-      <li>slidingChancePercent=50</li>
+      <li>slidingChancePercent=20</li>
       <li>slidingEnabled=0</li>
       <li>slidingUseVanillaChance=0</li>
       <li>smoothAimTransition=1</li>
