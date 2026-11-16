@@ -1,5 +1,33 @@
 # RimKata 소스 메서드 색인
 
+## 2026-11-16 — 구형 프로필 보존·신규 XML·멀티 전달
+
+- `RimKataProfileStore.Prepare/Initialize/CaptureProfiles/ExportRecords`: 개인 목록은 구형 Config와 신규 버전 XML을 합쳐 읽습니다. CaptureProfiles는 구형만 개인 Config에 저장하고 ExportRecords는 통합 목록의 독립 사본을 반환합니다. received 저장소는 수신 목록만 읽으며 로컬 파일·복구 생성·CRUD를 실행하지 않습니다. 기존 1.1.5 Config의 재이관은 없습니다.
+- `SaveCurrent/Add/RenameCurrent/DeleteCurrent/ReadProfile/WriteProfile`: 출처별 저장/삭제, 버전 1 XML의 원자 교체와 저장 실패 보존을 담당합니다. 형식 초기화 표식과 빈 목록을 구분하여 삭제한 구형 파일이 재등록되지 않습니다. 같은 이름의 높은 버전을 먼저 표시하되 기존 ID 연결은 유지합니다.
+- `ProfileFilePath/MoveProfileFile`: 1.1.5 이전의 프로필 이름 기반 파일명·금지 문자·충돌 번호 규칙을 복원했습니다. 새 생성과 사용자 이름 변경에만 적용하며 초기 로드나 일반 저장에서 기존 파일명을 자동 변경하지 않습니다.
+- `RimKataProfileMenu.DisplayName`, `Dialog_RimKataTargetSelector`: 원래 프로필 이름만 표시하고 구형이면 노란색을 적용합니다. 사용자 정정에 따라 버전 접미사는 표시하지 않으며 내부 버전 정보는 유지합니다.
+- `RimKataProfileTransport.Configure/Initialize/Export`: 활성 멀티 공급자의 설정 송수신 연결만 준비하고 개인 통합 목록을 기존 1.1.5 storedProfiles 형식의 송신 사본에 담습니다. 원본 개인 Settings 객체나 파일을 송신 목록으로 덮어쓰지 않습니다.
+- `PrepareReceived/ReceiveApplied/HasPersistentReceivedSource/PersonalRestored/BeginReceived/BeginPersonalRestore`: 네이티브 설정 변경 전에 경로/해시 기록을 준비하고 성공 후 수신 출처를 확정합니다. 기존 수신 Config가 남은 재시작·공급자 비활성·공급자 전환에서도 개인 XML을 섞지 않습니다. 출처 확인/파일 I/O는 설정 준비·교체·복원 경계에서 수행하며 전투 틱/폰 getter에 연결하지 않습니다.
+- `RimKataMultiplayerProfileRwmt`: 1.6의 임시 경로와 1.7-temp의 지속 Config 교체를 구분합니다. 실제 IsIgnored 필터, 준비 실패 전파 및 성공 후 확정을 유지합니다. `RimKataMultiplayerProfileColony`는 Describe의 송신만 바꾸고 Written의 개인 백업은 그대로 둡니다. `RimKataMultiplayerProfileTogether`는 native 해시를 재사용하고 ApplyModConfigs의 삭제 전에 출처 준비를 완료합니다.
+- `RimKataMod.EnsureProfilesInitialized/ReloadMultiplayerProfiles/PersistSettings/WriteSettings`: 연결 미준비는 초기화를 보류하며 수신 출처에서는 개인 저장·장비 정리 저장을 하지 않습니다. 데이터 출처와 실제 멀티 접속 여부는 서로 다른 수명입니다. 아래 11월 11일의 ‘전체 목록 ModSettings 저장’ 설명은 당시 구현 이력이며 현재 정책은 이 항목을 따릅니다.
+
+## 2026-11-16 — 원본 실행 중단·후속 목표 예외 격리·발사 원점 보완
+
+- `RimKataNativeAttack.CancelOriginalCast`: 같은 게임·폰·Job·무기·cycle·Verb의 원본 실행만 명시적으로 중단합니다. 원본 `Stance_Cooldown`의 남은 틱은 해당 cycle에 보존하며 새 쿨다운을 계산하지 않습니다. 일반 요청 정리/정상 인계 완료에서는 호출하지 않습니다.
+- `RimKataDualWeaponController.ClearManualWeaponTarget/ClearRangedTargetingForHoldFire`, `RimKataPerspectiveShiftCompat.CancelCombatActions/CancelCycleActions`: 명시적 중단에서만 `cancelOriginalCast`를 전달합니다. 보존할 집중 목표는 먼저 제외하며 PS의 새 좌클릭 목표 전환, 반응·요격의 기존 실행 예외 및 다른 슬롯 수명은 유지합니다.
+- `RimKataDualWeaponController.TryGetContinuationTarget/TryGetContinuationTargetCore`: 한 슬롯의 외부 무기 검증 예외는 기존 `FailWeaponCycle`로 종결하고 다음 슬롯 검사를 이어갑니다. 정상적인 공격 불가 false와 예외를 구분합니다.
+- `RimKataGroundPoseUtility.TryGetShotCenter`, `RimKataKickRender/RimKataFlyingKickRender.TryGetPublishedShotCenter/CalculateShotCenter`: 기존 실행 scope가 없는 실제 발사에서 기존 참가자 색인을 한 번 조회합니다. 살아 있는 현재 맵의 폰·실제 보유 무기·등록된 연출 frame을 확인하고 `ReadPublished`로 최신 연출을 읽어 기존 원점 공식을 재사용합니다. 원본 사격 시작 후 연출에 진입해도 반영하며, 원본 stance 수명·FireContext·명중/피해 계산을 확장하지 않습니다. 좌표 미확보는 발사 거절이 아니며 기존 원점/다른 자세 처리로 이어집니다.
+- 두 버전 공통 변경이며 새 저장 필드·탐색·틱 훅·분석은 없습니다. 구체적인 빌드/실행 검증 범위는 개발 작업 기억의 후속 기록을 확인합니다.
+
+## 2026-11-16 — IW 전투 작업·운반 판정, DAC/VCR, RunAndGun 시작 인계
+
+- `RimKataImmersiveWarfareCombat.InitializeCombat/IsCombatWait/TryShootOrMeleeAdjacentPrefix`: 활성 IW의 실제 `SC_CombatWait` 정의·드라이버·인접 공격 선언을 준비 때 검증합니다. 그 작업만 기존 자동 전투 허용 범위에 연결하고, IW가 고른 인접 대상을 기존 RK 접수 함수가 받아들인 경우에만 같은 IW 시도의 원본 공격을 생략합니다. 다른 IW 작업이나 비자격자의 공격은 일괄 허용/차단하지 않습니다. 기존 IW 렌더 소유권은 별도 파일에 유지합니다.
+- `Patch_WaitAutoAttack_RimKataTargetSearch.Transpiler`, `RimKataSubdueAutomaticFire.BlocksAutoAttack`: 원래 운반 검사 호출을 남기고 반환값에 RK 제압 예외를 연결합니다. IW가 먼저 바꾼 정확한 운반 호출도 인식하며, 외부에서 이미 허용한 결과는 즉시 보존합니다. 순서 변경으로 다른 모드의 호출 탐지 지점을 없애지 않습니다.
+- `RimKataDynamicAnimeCombatCompat.RollDodgeChance/MeleeTranspiler`: `Rand.Chance(float)`와 같은 입출력으로 회피 결과를 기록합니다. 기존 분기 사이에 추가 인자를 삽입하지 않아 VCR의 원래 쳐내기 위치가 유지됩니다. 난수 굴림은 한 번이며 기존 공격 문맥을 사용합니다.
+- `RimKataRunAndGunCompat.Apply/MarkAcceptedTranspiler/CompleteOpening`: R&G의 마지막 실제 시작 접수 경로만 표시합니다. RK 준비/차단을 먼저 실행하고, 기존 원본 결과가 false인 접수에서만 준비 자료를 인계합니다. 거절/중첩/예외 문맥을 구분하고 CE의 기존 외곽 완료 경계를 재사용합니다. 시작 접수를 탄환 명중/피해 성공으로 바꾸지 않으며, 설치 실패는 전용 adapter에 격리합니다.
+- `RimKataNativeAttack.HandOffOriginalCast/AllowsOriginalCloseShootLine`, `Patch_Verb_CloseRimKataShootLine`: 원본 실행에 인계한 근접 대상만 기존 Verb별 실행 정보에 보관합니다. 동일 폰/무기/Job/대상/시작 셀과 현재 Touch를 확인해 인접 사선 제한만 연결합니다. 원본 명중·피해·쿨다운은 보존하며, FireContext 전체를 강제로 켜거나 다른 슬롯의 실행 상태를 빌리지 않습니다.
+- 새 저장 필드·Def·번역·전역 폰 순회·실시간 무기 분석은 없습니다. 양 버전 소스에 반영했고 구체적인 빌드/패치 조합/인게임 검증 범위는 같은 날짜 개발 작업 기억을 따릅니다.
+
 ## 2026-11-11 — 활성 멀티플레이어와 전투 명령·표시 복원
 
 - `RimKataMultiplayerCompat.Initialize/ShouldCaptureInput/CanExecuteCommands`: RunningMods에서 활성 공급자 하나를 선택한 뒤만 API·훅을 준비합니다. rwmt의 두 버전은 공통 adapter, Colony는 별도 1.7 API4, Together는 자체 전달 연결입니다. 설치 폴더 전체나 일반 폰을 탐색하여 켜는 기능이 아닙니다. 등록 실패를 로컬 명령 실행 성공으로 취급하지 않습니다.
