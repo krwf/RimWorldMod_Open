@@ -135,6 +135,10 @@ namespace KRWF.RimKata
                     ? Begin(request.verb, request.target.Cell)
                     : Begin(null, IntVec3.Invalid);
 
+        internal static ExecutionScope BeginOriginalExecution(Verb verb, LocalTargetInfo target)
+            => Begin(verb != null && !target.HasThing ? verb : null,
+                verb != null && !target.HasThing ? target.Cell : IntVec3.Invalid);
+
         private static ExecutionScope Begin(Verb verb, IntVec3 endpoint)
         {
             var previous = new ExecutionScope

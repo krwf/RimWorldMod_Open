@@ -245,10 +245,25 @@ namespace KRWF.RimKata
 
         internal static void AttackStarting(RimKataNativeAttack request)
         {
-            RimKataPawnCombatState combat = request.state;
-            if (request.reactiveMotion != null || combat == null || combat.flyingKick != null
-                || !combat.shakeOffPending) return;
+            if (request.reactiveMotion != null || request.state?.shakeOffPending != true) return;
             if (!RimKataReactiveAttack.HasAmmo(request.verb, request.weapon)) return;
+            BeginShakeOff(request.state, request.cycle, request.firedTarget, request);
+        }
+
+        internal static void OriginalShotFired(Pawn pawn, RimKataPawnCombatState combat,
+            RimKataWeaponCycleState cycle, Verb verb, Thing target)
+        {
+            if (combat?.pawn != pawn || combat.shakeOffPending != true
+                || cycle?.weapon != verb.EquipmentSource) return;
+            // The original weapon has already fired. Do not turn acceptance into
+            // a synthetic hit or replace its burst/completion callback with ours.
+            BeginShakeOff(combat, cycle, target, null);
+        }
+
+        private static void BeginShakeOff(RimKataPawnCombatState combat,
+            RimKataWeaponCycleState cycle, Thing target, RimKataNativeAttack request)
+        {
+            if (combat == null || combat.flyingKick != null || !combat.shakeOffPending) return;
             combat.shakeOffPending = false;
             Pawn pawn = combat.pawn;
             if (!IsFighting(combat) || pawn?.Spawned != true || pawn.Dead || pawn.Downed
@@ -257,8 +272,7 @@ namespace KRWF.RimKata
             var settings = RimKataTargetAccess.SettingsFor(pawn);
             if (settings?.shakeOffEnabled != true || !Rand.Chance(settings.GetShakeOffChance(pawn))) return;
             if (RimKataSubdueUtility.IsHolding(pawn) || RimKataBreachUtility.Get(pawn) != null) return;
-            Thing target = request.firedTarget;
-            bool secondary = request.cycle == combat.secondaryWeaponCycle;
+            bool secondary = cycle == combat.secondaryWeaponCycle;
             var state = Create(pawn, combat, target);
             state.kind = RimKataReactiveKind.ShakeOff;
             state.startAngle = Sector(target?.Spawned == true ? (target.Position - pawn.Position).AngleFlat : pawn.Rotation.AsAngle) * 45f;
@@ -266,14 +280,17 @@ namespace KRWF.RimKata
             state.originalTargetSecondary = secondary;
             state.turnSign = Rand.Bool ? 1 : -1;
             state.nextHit = 1;
-            if (secondary) state.secondaryAttack = request;
-            else state.primaryAttack = request;
-            request.BeginReactiveAttack(state);
-            SetPending(state, secondary, target, state.startTick);
+            if (request != null)
+            {
+                if (secondary) state.secondaryAttack = request;
+                else state.primaryAttack = request;
+                request.BeginReactiveAttack(state);
+                SetPending(state, secondary, target, state.startTick);
+            }
             Install(state, request);
             if (Get(pawn) != state || !Valid(state))
             {
-                request.Cancel();
+                request?.Cancel();
                 if (Get(pawn) == state) Remove(pawn, false);
                 return;
             }

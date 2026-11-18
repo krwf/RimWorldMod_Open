@@ -1,0 +1,97 @@
+{
+  "rimWorldVersion": "1.7",
+  "snapshotDate": "2026-11-18",
+  "capturedAtUtc": "2026-11-18T05:22:10.8536146+00:00",
+  "capturedAtKst": "2026-11-18 14:22:10 +09:00",
+  "purpose": "Installed 1.7 reference snapshot for later API comparison; not a runnable game capture. Default build references and earlier snapshots remain unchanged.",
+  "gameVersionFromVersionFile": "1.7.5013 rev95",
+  "versionFileSha256": "97ED6753F6B38AA9BC1D97B765FC2EC5DAECB48204E0560824140FF07BFB997B",
+  "steamBuildId": "26745278",
+  "steamBranch": "unstable",
+  "steamBaseDepot": "294104",
+  "steamBaseDepotManifest": "4699720479798187226",
+  "provenance": {
+    "source": "C:/Program Files (x86)/Steam/logs/content_log.txt",
+    "evidence": [
+      "[2026-11-18 11:01:30] AppID 294100 finished update, 6 mounted depots (BuildID 26745278) : 294104 (4699720479798187226),1149644 (7767844052230710715),294106 (6585419307279058464),367684 (3433599459752797288),294110 (6288051427134525809),294114 (4056480956179766232),"
+    ],
+    "note": "Local Steam installation time, not a public release date. Harmony is the currently installed 1.7 copy."
+  },
+  "previousComparison": "2026-11-06/manifest.json",
+  "scopeNote": "Four traditional game references plus the newly separate Waylith.Windowing API assembly and Harmony. Does not include all framework or native runtime dependencies.",
+  "verification": "All six DLL source-before/source-after/copy SHA256 hashes and Version.txt verified. Earlier reference files and project file hashes unchanged. No build or gameplay test performed by this archive operation.",
+  "files": [
+    {
+      "file": "Assembly-CSharp.dll",
+      "source": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\RimWorld\\Assembly-CSharp.dll",
+      "sourceLastWriteUtc": "2026-11-18T02:01:27.5610840Z",
+      "sourceLastWriteKst": "2026-11-18 11:01:27",
+      "fileVersion": "1.7.9818.2873",
+      "productVersion": "1.7.9818.2873+816c867b1cbf848c04defd4d3dbae67572bed3ef",
+      "assemblyVersion": "1.7.9818.2873",
+      "length": 15638016,
+      "sha256": "C2BCF5F51176F21C959E41CC1F6E98D3F8DF227D1E09B9D21D4FDCDC2525076D",
+      "changedFromPrevious": true
+    },
+    {
+      "file": "UnityStubs.dll",
+      "source": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\RimWorld\\UnityStubs.dll",
+      "sourceLastWriteUtc": "2026-11-18T02:01:27.5760985Z",
+      "sourceLastWriteKst": "2026-11-18 11:01:27",
+      "fileVersion": "1.0.0.0",
+      "productVersion": "1.0.0+816c867b1cbf848c04defd4d3dbae67572bed3ef",
+      "assemblyVersion": "1.0.0.0",
+      "length": 1028608,
+      "sha256": "93D53188710848A83E748C96EC4C6345742C414ED92B9BCFBF3D9E142CE5F83F",
+      "changedFromPrevious": true
+    },
+    {
+      "file": "Waylith.dll",
+      "source": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\RimWorld\\Waylith.dll",
+      "sourceLastWriteUtc": "2026-11-18T02:01:27.5760985Z",
+      "sourceLastWriteKst": "2026-11-18 11:01:27",
+      "fileVersion": "1.0.0.0",
+      "productVersion": "1.0.0+a1816a5de393f8036607a04acb31e1db12b3470a",
+      "assemblyVersion": "1.0.0.0",
+      "length": 1786368,
+      "sha256": "DCDFB8CB02EA63520641D536730BC6B7B7D44EA48742A4A22198FA840CCA9B9E",
+      "changedFromPrevious": true
+    },
+    {
+      "file": "Waylith.UnityCompat.dll",
+      "source": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\RimWorld\\Waylith.UnityCompat.dll",
+      "sourceLastWriteUtc": "2026-11-18T02:01:27.7892915Z",
+      "sourceLastWriteKst": "2026-11-18 11:01:27",
+      "fileVersion": "1.0.0.0",
+      "productVersion": "1.0.0+a1816a5de393f8036607a04acb31e1db12b3470a",
+      "assemblyVersion": "1.0.0.0",
+      "length": 53248,
+      "sha256": "594D2F700315D31769131521C08087793FDF8C35CCA17F472A3F352F4FE5137F",
+      "changedFromPrevious": true
+    },
+    {
+      "file": "Waylith.Windowing.dll",
+      "source": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\RimWorld\\Waylith.Windowing.dll",
+      "sourceLastWriteUtc": "2026-11-18T02:01:27.5760985Z",
+      "sourceLastWriteKst": "2026-11-18 11:01:27",
+      "fileVersion": "1.0.0.0",
+      "productVersion": "1.0.0+a1816a5de393f8036607a04acb31e1db12b3470a",
+      "assemblyVersion": "1.0.0.0",
+      "length": 2650112,
+      "sha256": "7BFD595523E56E7069C28FA9F4739036CE1C10EB0F712A6E84FF04F87FBEB7FB",
+      "changedFromPrevious": null
+    },
+    {
+      "file": "0Harmony.dll",
+      "source": "C:\\Program Files (x86)\\Steam\\steamapps\\workshop\\content\\294100\\2009463077\\1.7\\Assemblies\\0Harmony.dll",
+      "sourceLastWriteUtc": "2026-11-18T02:44:40.9551176Z",
+      "sourceLastWriteKst": "2026-11-18 11:44:40",
+      "fileVersion": "3.0.0.0",
+      "productVersion": "3.0.0.0-rc.6+4b00c0bdf73f47a14afa78636ce9ddb9dc70d1ad",
+      "assemblyVersion": "3.0.0.0",
+      "length": 2027008,
+      "sha256": "55335D0349F4AB63A00253AD413BA08E97A3A103E0DF752C6BD83BDF26DAA6C1",
+      "changedFromPrevious": true
+    }
+  ]
+}

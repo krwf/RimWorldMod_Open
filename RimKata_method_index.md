@@ -1,5 +1,16 @@
 # RimKata 소스 메서드 색인
 
+## 2026-11-18 — 원본 실행 수명·공통 전투 기능·본문 판정
+
+- `RimKataWeaponExecutionDiscovery.ReadInstructions/Visit/EntersLifecycle`: 같은 Harmony 명령 목록으로 본문과 EH를 판정합니다. baseline에 패치 후 Reflection wrapper의 EH를 섞지 않습니다. 실제 원본/추가 패치의 거절 조건은 보존합니다.
+- `RimKataNativeAttack.BeginOriginalTick/FinishOriginalTick/CancelOriginalCast/RetainOriginalCooldown`: 허용 Job 전환과 실제 중단을 구분하고 기존 Verb/stance로 원본 공격을 진행합니다. 대표 Verb/장비/폰 소유권 및 PS 목표 권한을 확인합니다. 중간 점사 대기를 제외한 최종 cooldown에만 의류 보정을 적용하고, 예외에도 stance/난사 scope를 복원합니다. `CancelOriginalCast`의 previousVerb는 대표 Verb 교체 시 이전 실행을 지목하는 용도입니다.
+- `OriginalCooldown`, `RimKataWeaponCycleState.ExposeData`: 저장 시 기존 cooldown 필드에 분리 원본 stance의 잔여 시간을 담습니다. 라이브 cycle에 별도 타이머를 생성하거나 저장 키를 늘리지 않습니다. 진행 중 warmup/burst 복구는 기존 정책을 유지합니다.
+- `RimKataDualWeaponController.AllowsOriginalAttackJob/PausesOriginalFire/IsWeaponCycleRunningForPortrait/TryApplyResponseCooldown`: 기존 허용 Job·일시적 발사 보류·실제 전투 판정·해당 슬롯 대응 대기를 원본 실행과 연결합니다. PS 목표 권한 상실은 무기한 pause가 아니라 종결입니다. 기절 burst의 바닐라 Reset은 pause보다 먼저 보존합니다.
+- `Patch_Verb_TryCastShot_RimKata.Postfix`, `RimKataNativeAttack.OriginalShotFired`, `RimKataReactiveMotion.OriginalShotFired/BeginShakeOff`: 최외곽 실제 성공 반환에서 원본 총의 떨치기 시작을 기존 조건에 연결합니다. 인계 접수를 발사 성공으로 세거나 원본 완료 callback/발수를 대체하지 않습니다. 완료 소유권이 필요한 특수 추가타의 기존 Original 제한은 유지합니다.
+- `RimKataCombatMath.ApplyApparelCooldown/ApparelCooldownFactor`: 원본 최종 쿨다운에 기존 원거리/근접 의류 보정을 1회 적용하며 준비 경로도 같은 계수 선택을 사용합니다. `RimKataDirectionalFire.BeginOriginalExecution`은 해당 무기의 명령 셀 문맥만 노출하며 PS는 실제 발사에서 다시 투영합니다.
+- `RimKataCloseFireAvailability.Enter/Exit/IgnoresMeleeThreat`, `Patch_VerbLaunchProjectile_RimKataCloseAvailability.TargetMethods/Transpiler`: 새 전용 소스입니다. 정확한 Verb의 RK 인접 사격 문맥과 적대 NPC 자격/옵션을 확인하여 근접 위협 제한의 필드 읽기만 조정합니다. 공유 VerbProperties 및 다른 Available 거절은 보존합니다. CE는 Verb 직접 상속으로 같은 검사를 재구현하므로 기존 활성 타입 색인에서 launcher의 직접 선언 Available도 선택합니다. CE 비활성 시 바닐라만 대상입니다.
+- 1.6/1.7 공통 소스에 동일 반영합니다. 검증/구현 상태는 개발 기억의 같은 날짜 구현 절을 참조합니다. 아래 과거 색인의 Job 동일성·수정 전 서명은 당시 기록입니다.
+
 ## 2026-11-16 — 구형 프로필 보존·신규 XML·멀티 전달
 
 - `RimKataProfileStore.Prepare/Initialize/CaptureProfiles/ExportRecords`: 개인 목록은 구형 Config와 신규 버전 XML을 합쳐 읽습니다. CaptureProfiles는 구형만 개인 Config에 저장하고 ExportRecords는 통합 목록의 독립 사본을 반환합니다. received 저장소는 수신 목록만 읽으며 로컬 파일·복구 생성·CRUD를 실행하지 않습니다. 기존 1.1.5 Config의 재이관은 없습니다.

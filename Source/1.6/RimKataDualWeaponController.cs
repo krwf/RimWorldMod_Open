@@ -130,8 +130,20 @@ namespace KRWF.RimKata
         public void ExposeData()
         {
             Scribe_References.Look(ref weapon, "weapon");
-            Scribe_Values.Look(ref cooldownTicksRemaining, "cooldownTicksRemaining");
-            Scribe_Values.Look(ref rangedCooldown, "rangedCooldown");
+            // Original casts keep their native stance while running. Persist its
+            // remaining recovery through the existing slot fields, without ticking
+            // a second timer or changing the live cycle merely because it is saved.
+            int originalCooldown = Scribe.mode == LoadSaveMode.Saving
+                ? RimKataNativeAttack.OriginalCooldown(this) : 0;
+            int savedCooldown = Math.Max(cooldownTicksRemaining, originalCooldown);
+            bool savedRangedCooldown = rangedCooldown || originalCooldown > 0;
+            Scribe_Values.Look(ref savedCooldown, "cooldownTicksRemaining");
+            Scribe_Values.Look(ref savedRangedCooldown, "rangedCooldown");
+            if (Scribe.mode == LoadSaveMode.LoadingVars)
+            {
+                cooldownTicksRemaining = savedCooldown;
+                rangedCooldown = savedRangedCooldown;
+            }
             Scribe_Values.Look(ref responseCooldownAppliedTick, "responseCooldownAppliedTick", -1);
             Scribe_Values.Look(ref warmupTicksRemaining, "warmupTicksRemaining", -1);
             Scribe_Values.Look(ref warmupTotalTicks, "warmupTotalTicks");
@@ -2471,6 +2483,7 @@ namespace KRWF.RimKata
 
             verb = boundVerb;
 
+            RimKataNativeAttack.CancelOriginalCast(pawn, cycle);
             cycle.ApplyResponseCooldown(
                 RimKataCombatMath.CooldownTicksForSingleShot(verb, pawn, true));
             cycle.cooldownFromVanillaOpening = false;
@@ -3248,6 +3261,7 @@ namespace KRWF.RimKata
             return cycle?.weapon != null
                 && (cycle.warmupTicksRemaining > 0
                     || cycle.NativeAttackPending
+                    || cycle.OriginalCastBusy
                     || cycle.cooldownTicksRemaining > 0
                     || ReadyToAct(cycle));
         }
@@ -6499,6 +6513,7 @@ namespace KRWF.RimKata
                 : Array.Empty<Verb>();
             if (previousVerb != cycle.boundVerb)
             {
+                if (previousVerb != null) RimKataNativeAttack.CancelOriginalCast(pawn, cycle, previousVerb);
                 cycle.nativeAttack?.Cancel();
                 if (cycle.nativeAttack?.Executing != true)
                     RimKataPreparedWeaponData.Restore(previousVerb);
@@ -7211,7 +7226,7 @@ namespace KRWF.RimKata
                 }
                 int normalWarmup = originalHandoff ? 0 : RimKataCombatMath.WarmupTicksForSingleShot(
                     cycle.plannedActionVerb);
-                int openingBonus = originalHandoff ? 0 : ResolveOpeningSupportBonus(
+                int openingBonus = ResolveOpeningSupportBonus(
                     pawn,
                     state,
                     cycle);
@@ -7336,6 +7351,16 @@ namespace KRWF.RimKata
                 attack.ClearCompletedReferences();
             return;
         }
+
+        internal static bool AllowsOriginalAttackJob(Pawn pawn)
+            => CombatTickPermissions.AllowsCurrentJob(pawn.CurJob)
+                && !RimKataTemporaryInactivity.IsInactive(pawn);
+
+        internal static bool PausesOriginalFire(Pawn pawn, RimKataPawnCombatState state)
+            => state.autoSubduePending || RimKataReactiveMotion.BlocksCombat(state)
+                || MovementBlocksFire(pawn, state) || ShouldPauseFireForDodge(pawn)
+                || StanceBlocksRimKata(pawn)
+                || RimKataPerspectiveShiftCompat.BlocksAutomaticAttack(pawn);
 
         internal static bool NativeAttackStillAllowed(RimKataNativeAttack attack)
         {

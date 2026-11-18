@@ -292,12 +292,7 @@ namespace KRWF.RimKata
                 originalBurstCount);
             float cooldownTicks = RimKataWeaponEffectStats.AdjustedCooldownTicks(verb, pawn);
             RimKataSettings settings = RimKataTargetAccess.SettingsFor(pawn);
-            // A ranged weapon's melee Verb still uses its ranged apparel permission.
-            bool meleeWeapon = verb.EquipmentSource?.def?.IsMeleeWeapon ?? true;
-            if (settings != null && RimKataEquipmentUtility.HasEnabledArmor(pawn, meleeWeapon))
-            {
-                cooldownTicks *= settings.GetArmorCooldownFactor(pawn);
-            }
+            cooldownTicks *= ApparelCooldownFactor(verb, pawn);
 
             if (settings != null && afterSuccessfulResponse && RimKataEquipmentUtility.IsWeaponEnabled(verb.EquipmentSource?.def))
             {
@@ -331,6 +326,18 @@ namespace KRWF.RimKata
         {
             float aimingFactor = RimKataWeaponEffectStats.GetStatValue(verb, verb.CasterPawn, StatDefOf.AimingDelayFactor);
             return AdjustedWarmupTicks(verb, aimingFactor);
+        }
+
+        internal static int ApplyApparelCooldown(Verb verb, Pawn pawn, int ticks)
+            => Mathf.Max(0, Mathf.RoundToInt(ticks * ApparelCooldownFactor(verb, pawn)));
+
+        private static float ApparelCooldownFactor(Verb verb, Pawn pawn)
+        {
+            RimKataSettings settings = RimKataTargetAccess.SettingsFor(pawn);
+            // A ranged weapon's melee Verb still uses its ranged apparel permission.
+            bool meleeWeapon = verb?.EquipmentSource?.def?.IsMeleeWeapon ?? true;
+            return settings != null && RimKataEquipmentUtility.HasEnabledArmor(pawn, meleeWeapon)
+                ? settings.GetArmorCooldownFactor(pawn) : 1f;
         }
 
         private static float AdjustedWarmupTicks(Verb verb, float aimingFactor)

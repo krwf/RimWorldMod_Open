@@ -233,13 +233,18 @@ namespace KRWF.RimKata
                     InspectNativeStatHelper(result, method, 0);
                 return;
             }
-            if (method.IsAbstract || method.ContainsGenericParameters || method.GetMethodBody() == null)
+            if (method.IsAbstract || method.ContainsGenericParameters)
+            {
+                Incomplete(result, "A firing method has no inspectable body.");
+                return;
+            }
+            List<CodeInstruction> codes = ReadInstructions(result, method);
+            if (codes.Count == 0)
             {
                 Incomplete(result, "A firing method has no inspectable body.");
                 return;
             }
             if (!gameMethod) result.Custom = true;
-            List<CodeInstruction> codes = ReadInstructions(result, method);
             result.Instructions += codes.Count;
             if (result.Instructions > MaximumInstructions)
             {
@@ -518,11 +523,12 @@ namespace KRWF.RimKata
             bool established = false;
             try
             {
-                MethodBody body = method.GetMethodBody();
-                if (body == null || body.ExceptionHandlingClauses.Count != 0) return false;
                 List<CodeInstruction> codes = ReadInstructions(result, method);
                 budget -= codes.Count;
                 if (budget < 0 || codes.Count == 0) return false;
+                // Harmony's reader carries the EH for this original/transpiled body.
+                // Reflection may instead expose the installed wrapper and its finalizers.
+                if (codes.Exists(code => code.blocks.Count != 0)) return false;
                 var labels = new Dictionary<Label, int>();
                 for (int i = 0; i < codes.Count; i++)
                     foreach (Label label in codes[i].labels) labels[label] = i;

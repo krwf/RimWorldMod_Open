@@ -208,15 +208,14 @@ namespace KRWF.RimKata
                 return verb.Available();
             }
 
-            bool ignoredMeleeThreat = verb.verbProps.ai_ProjectileLaunchingIgnoresMeleeThreats;
+            Verb previous = RimKataCloseFireAvailability.Enter(verb);
             try
             {
-                verb.verbProps.ai_ProjectileLaunchingIgnoresMeleeThreats = true;
                 return verb.Available();
             }
             finally
             {
-                verb.verbProps.ai_ProjectileLaunchingIgnoresMeleeThreats = ignoredMeleeThreat;
+                RimKataCloseFireAvailability.Exit(previous);
             }
         }
 

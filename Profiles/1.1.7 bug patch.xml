@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Defs>
   <KRWF.RimKata.RimKataSettingsProfileDef version="1">
-    <defName>RimKata_Profile_fd8ffbbfbe144dbfb1a61e71bddd0f60</defName>
-    <label>1.1.6 bug patch</label>
+    <defName>RimKata_Profile_2b561ba2a15a43689c1762742f88465b</defName>
+    <label>1.1.7 bug patch</label>
     <entries>
       <li>armorCooldownReductionFixed=0</li>
       <li>armorCooldownReductionGrowthPerLevelPercent=2</li>

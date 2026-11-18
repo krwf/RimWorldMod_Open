@@ -612,8 +612,9 @@ namespace KRWF.RimKata
             CurrentVerb = __state;
         }
 
-        public static void Postfix(Verb __instance, bool __result)
+        public static void Postfix(Verb __instance, bool __result, Verb __state)
         {
+            if (__result && __state != __instance) RimKataNativeAttack.OriginalShotFired(__instance);
             if (RimKataFireContext.ActiveVerb == __instance
                 && RimKataBreachCombat.AllowsAttack(__instance)
                 && (__result || __instance.IsMeleeAttack))

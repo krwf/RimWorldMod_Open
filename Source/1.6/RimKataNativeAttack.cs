@@ -28,8 +28,12 @@ namespace KRWF.RimKata
             internal Verb verb;
             internal Pawn pawn;
             internal Job job;
+            internal RimKataPawnCombatState combat;
             internal RimKataWeaponCycleState cycle;
+            internal Verb ownerVerb;
             internal Thing closeTarget;
+            internal bool directionalFire, firePaused;
+            internal IntVec3 directionalCell;
             internal Stance stance;
             internal Stance_Mobile mobile;
             internal int lastTick = -1;
@@ -41,6 +45,7 @@ namespace KRWF.RimKata
         {
             internal OriginalExecution execution;
             internal Stance previous;
+            internal RimKataDirectionalFire.ExecutionScope direction;
         }
 
         private static readonly ConditionalWeakTable<Verb, VerbBinding> bindings =
@@ -143,24 +148,18 @@ namespace KRWF.RimKata
                 && binding.original is OriginalExecution execution && !execution.cancelled
                 && (execution.stance is Stance_Busy || verb.state == VerbState.Bursting);
 
-        internal static void CancelOriginalCast(Pawn pawn, RimKataWeaponCycleState cycle)
+        internal static void CancelOriginalCast(Pawn pawn, RimKataWeaponCycleState cycle,
+            Verb previousVerb = null)
         {
-            Verb verb = cycle?.boundVerb;
+            Verb verb = previousVerb ?? cycle?.boundVerb;
             if (originalCount == 0 || originalGame != Current.Game || pawn == null || verb == null
                 || !bindings.TryGetValue(verb, out var binding)
                 || !(binding.original is OriginalExecution execution) || execution.cancelled
                 || execution.game != Current.Game || execution.verb != verb
-                || execution.pawn != pawn || execution.cycle != cycle || execution.job != pawn.CurJob
+                || execution.pawn != pawn || execution.cycle != cycle
                 || verb.CasterPawn != pawn || cycle.weapon != verb.EquipmentSource) return;
             try
             {
-                // This is an explicit stop, not handoff cleanup. Retain time already
-                // assigned by the original weapon without recalculating its cooldown.
-                if (execution.stance is Stance_Cooldown cooldown)
-                {
-                    cycle.cooldownTicksRemaining = Math.Max(cycle.cooldownTicksRemaining, cooldown.ticksLeft);
-                    cycle.rangedCooldown = !verb.IsMeleeAttack;
-                }
                 ClearOriginal(verb, binding);
                 verb.Reset();
             }
@@ -180,11 +179,40 @@ namespace KRWF.RimKata
             Pawn owner = execution.pawn;
             return owner?.Spawned == true && !owner.Dead && !owner.Downed
                 && verb.CasterPawn == owner && root == owner.Position
-                && owner.CurJob == execution.job
+                && execution.cycle.boundVerb == execution.ownerVerb
+                && RimKataDualWeaponController.AllowsOriginalAttackJob(owner)
                 && execution.cycle?.weapon == verb.EquipmentSource
                 && RimKataEligibilityCache.IsCachedQualifiedPawn(owner)
                 && target.Thing.Spawned && target.Thing.Map == owner.Map
                 && owner.CanReachImmediate(target, PathEndMode.Touch);
+        }
+
+        internal static bool HasOriginalCloseContext(Verb verb)
+            => originalCount != 0 && originalGame == Current.Game && verb?.Caster != null
+                && bindings.TryGetValue(verb, out var binding)
+                && binding.original?.closeTarget is Thing target
+                && AllowsOriginalCloseShootLine(verb, verb.Caster.Position, target);
+
+        internal static int OriginalCooldown(RimKataWeaponCycleState cycle)
+            => cycle?.boundVerb is Verb verb && originalCount != 0 && originalGame == Current.Game
+                && bindings.TryGetValue(verb, out var binding)
+                && binding.original?.cycle == cycle && !binding.original.cancelled
+                && binding.original.stance is Stance_Cooldown cooldown
+                    ? Math.Max(0, cooldown.ticksLeft) : 0;
+
+        internal static bool OriginalFirePaused(Verb verb)
+            => originalCount != 0 && originalGame == Current.Game && verb != null
+                && bindings.TryGetValue(verb, out var binding)
+                && binding.original?.firePaused == true;
+
+        internal static void OriginalShotFired(Verb verb)
+        {
+            if (originalCount == 0 || originalGame != Current.Game || verb == null
+                || !bindings.TryGetValue(verb, out var binding)
+                || binding.original is not OriginalExecution execution || execution.cancelled) return;
+            // Observe the real result; accepting an original cast is not a shot.
+            RimKataReactiveMotion.OriginalShotFired(execution.pawn, execution.combat,
+                execution.cycle, verb, verb.CurrentTarget.Thing);
         }
 
         internal static bool TryGetOriginalVisualData(Pawn pawn, RimKataWeaponCycleState cycle,
@@ -196,7 +224,7 @@ namespace KRWF.RimKata
                 || !bindings.TryGetValue(verb, out var binding)
                 || !(binding.original is OriginalExecution execution) || execution.cancelled
                 || execution.pawn != pawn || execution.cycle != cycle
-                || execution.job != pawn.CurJob
+                || cycle.boundVerb != execution.ownerVerb
                 || cycle.weapon != verb.EquipmentSource) return false;
             Stance_Busy busy = execution.stance as Stance_Busy;
             if (busy == null && verb.state != VerbState.Bursting) return false;
@@ -220,6 +248,8 @@ namespace KRWF.RimKata
         private static OriginalScope EnterOriginal(OriginalExecution execution)
         {
             var scope = new OriginalScope { execution = execution, previous = execution.pawn.stances.curStance };
+            scope.direction = RimKataDirectionalFire.BeginOriginalExecution(
+                execution.directionalFire ? execution.verb : null, execution.directionalCell);
             execution.pawn.stances.curStance = execution.stance ?? execution.mobile;
             return scope;
         }
@@ -230,23 +260,38 @@ namespace KRWF.RimKata
             if (originalCount == 0 || originalGame != Current.Game) return;
             if (!bindings.TryGetValue(verb, out var binding) || binding.original == null) return;
             OriginalExecution execution = binding.original;
-            if (execution.cancelled || execution.pawn?.Spawned != true
-                || execution.pawn.Dead || execution.pawn.Downed || execution.pawn.InMentalState
-                || !RimKataEligibilityCache.IsCachedQualifiedPawn(execution.pawn)
-                || execution.pawn.CurJob != execution.job
-                || execution.cycle.weapon != verb.EquipmentSource)
-            {
-                try { ClearOriginal(verb, binding); verb.Reset(); }
-                catch (Exception exception) { FailOriginalExecution(verb, execution, exception); }
-                return;
-            }
-            // Preserve the native pause/reset rules; a detached warmup cannot bypass stun.
-            if (execution.pawn.stances.stunner.Stunned) return;
-            scope = EnterOriginal(execution);
             try
             {
+                if (execution.cancelled || execution.pawn?.Spawned != true
+                    || execution.pawn.Dead || execution.pawn.Downed || execution.pawn.InMentalState
+                    || !RimKataEligibilityCache.IsCachedQualifiedPawn(execution.pawn)
+                    || !RimKataDualWeaponController.AllowsOriginalAttackJob(execution.pawn)
+                    || !RimKataPerspectiveShiftCompat.AllowsCycleTarget(
+                        execution.pawn, execution.cycle, verb.CurrentTarget.Thing)
+                    || execution.cycle.weapon != verb.EquipmentSource
+                    || execution.cycle.boundVerb != execution.ownerVerb
+                    || verb.CasterPawn != execution.pawn)
+                {
+                    ClearOriginal(verb, binding);
+                    verb.Reset();
+                    return;
+                }
+                // A new Goto is still the same weapon's attack. Only an unsupported
+                // job or an explicit stop ends it; neither slot borrows the other's time.
+                execution.job = execution.pawn.CurJob;
+                // Let native VerbTick cancel a stunned burst. A warmup remains
+                // suspended without exposing its stance to another weapon.
+                if (execution.pawn.stances.stunner.Stunned)
+                {
+                    execution.firePaused = false;
+                    return;
+                }
+                execution.firePaused = RimKataDualWeaponController.PausesOriginalFire(
+                    execution.pawn, execution.combat);
+                scope = EnterOriginal(execution);
                 int tick = Find.TickManager.TicksGame;
-                if (execution.lastTick != tick && execution.stance != null)
+                if (execution.lastTick != tick && execution.stance != null
+                    && (!execution.firePaused || execution.stance is Stance_Cooldown))
                 {
                     execution.lastTick = tick;
                     execution.stance.StanceTick();
@@ -254,7 +299,8 @@ namespace KRWF.RimKata
             }
             catch (Exception exception)
             {
-                FinishOriginalTick(verb, scope, exception);
+                if (scope.execution != null) FinishOriginalTick(verb, scope, exception);
+                else FailOriginalExecution(verb, execution, exception);
                 scope = default;
             }
         }
@@ -266,12 +312,31 @@ namespace KRWF.RimKata
             Pawn pawn = execution.pawn;
             Stance result = pawn.stances.curStance;
             bool ownStance = result is Stance_Busy busy && busy.verb == verb;
-            if (result != execution.stance)
-                execution.warmupTotalTicks = ownStance && result is Stance_Warmup warmup
-                    ? Math.Max(0, warmup.ticksLeft) : 0;
-            execution.stance = ownStance ? result : null;
-            // A new dodge/stun/foreign stance owns itself; never overwrite it.
-            if (ownStance || result is Stance_Mobile) pawn.stances.curStance = scope.previous;
+            try
+            {
+                if (result != execution.stance)
+                {
+                    execution.warmupTotalTicks = ownStance && result is Stance_Warmup warmup
+                        ? Math.Max(0, warmup.ticksLeft) : 0;
+                    // Adjust the original result once, at the new stance boundary.
+                    if (ownStance && verb.state != VerbState.Bursting
+                        && result is Stance_Cooldown cooldown)
+                        cooldown.ticksLeft = RimKataCombatMath.ApplyApparelCooldown(
+                            verb, pawn, cooldown.ticksLeft);
+                }
+                execution.stance = ownStance ? result : null;
+                // A native completion callback may Reset before this new
+                // cooldown has reached the binding. Keep its actual remainder.
+                if (execution.cancelled) RetainOriginalCooldown(execution);
+            }
+            catch (Exception failure)
+            { exception = exception == null ? failure : new AggregateException(exception, failure); }
+            finally
+            {
+                // A new dodge/stun/foreign stance owns itself; never overwrite it.
+                if (ownStance || result is Stance_Mobile) pawn.stances.curStance = scope.previous;
+                RimKataDirectionalFire.EndNativeExecution(scope.direction);
+            }
             if (exception != null)
             {
                 FailOriginalExecution(verb, execution, exception);
@@ -303,12 +368,24 @@ namespace KRWF.RimKata
             if (execution == null) return;
             RemoveOriginal(binding);
             execution.cancelled = true;
+            RetainOriginalCooldown(execution);
             if (execution.stance is Stance_Warmup warmup)
             {
                 // Interrupt cleans the original aim effecter without firing the shot.
                 OriginalScope scope = EnterOriginal(execution);
                 try { warmup.Interrupt(); }
                 finally { FinishOriginalTick(verb, scope, null); }
+            }
+        }
+
+        private static void RetainOriginalCooldown(OriginalExecution execution)
+        {
+            if (execution.cycle?.weapon == execution.verb.EquipmentSource
+                && execution.stance is Stance_Cooldown cooldown)
+            {
+                execution.cycle.cooldownTicksRemaining = Math.Max(
+                    execution.cycle.cooldownTicksRemaining, cooldown.ticksLeft);
+                execution.cycle.rangedCooldown = !execution.verb.IsMeleeAttack;
             }
         }
 
@@ -465,24 +542,21 @@ namespace KRWF.RimKata
             bool accepted = false;
             try
             {
-                if (verb.state != VerbState.Idle || !verb.Available()) return;
-                bool separate = state?.dualEngagementActive == true;
-                if (!separate)
-                {
-                    if (pawn.stances?.curStance is Stance_Busy busy && !(busy is Stance_RimKataAim))
-                        return;
-                    if (!closeShot)
-                    {
-                        accepted = RimKataWeaponExecutionRuntime.TryStartOriginalCast(verb, target);
-                        return;
-                    }
-                }
+                if (verb.state != VerbState.Idle || !PrepareDirectionalTarget()
+                    || !(closeShot ? RimKataEligibility.IsRangedVerbAvailableInCloseCombat(pawn, verb)
+                        : verb.Available())) return;
+                if (state?.dualEngagementActive != true
+                    && pawn.stances?.curStance is Stance_Busy busy && !(busy is Stance_RimKataAim))
+                    return;
                 // Pawn-wide incapacitation is still handled by CanContinue. Only
                 // weapon warmup/cooldown is moved into this Verb's existing binding.
                 var original = new OriginalExecution
                 {
                     game = Current.Game, verb = verb, pawn = pawn, job = job, cycle = cycle,
+                    combat = state, ownerVerb = cycle.boundVerb,
                     closeTarget = closeShot ? target.Thing : null,
+                    directionalFire = cycle.HasDirectionalFire && !target.HasThing,
+                    directionalCell = target.HasThing ? IntVec3.Invalid : target.Cell,
                     lastTick = Find.TickManager.TicksGame,
                     mobile = new Stance_Mobile { stanceTracker = pawn.stances }
                 };
@@ -544,6 +618,12 @@ namespace KRWF.RimKata
 
         internal bool PrepareShot()
         {
+            if (!PrepareDirectionalTarget()) return false;
+            return PrepareShotBody();
+        }
+
+        private bool PrepareDirectionalTarget()
+        {
             if (!target.HasThing && cycle?.HasDirectionalFire == true
                 && reactiveMotion == null && subdueState == null && kickAttack == null && huntingSession == null
                 && RimKataPerspectiveShiftCompat.HasManualFireInput(pawn))
@@ -558,6 +638,11 @@ namespace KRWF.RimKata
                 cycle.plannedDirectionalFireCell = shot.Cell;
                 currentTarget(verb) = shot;
             }
+            return true;
+        }
+
+        private bool PrepareShotBody()
+        {
             if (subdueState != null)
             {
                 try
@@ -638,6 +723,23 @@ namespace KRWF.RimKata
         internal static bool TryBeginBurstShot(Verb verb, out RimKataNativeAttack scope)
         {
             scope = null;
+            if (OriginalFirePaused(verb)) return false;
+            if (originalCount != 0 && originalGame == Current.Game
+                && bindings.TryGetValue(verb, out var originalBinding)
+                && originalBinding.original is OriginalExecution original
+                && original.directionalFire
+                && RimKataPerspectiveShiftCompat.HasManualFireInput(original.pawn))
+            {
+                if (!RimKataDirectionalFire.TryGetShotTarget(original.pawn, original.cycle, verb, out var shot))
+                {
+                    CancelOriginalCast(original.pawn, original.cycle);
+                    return false;
+                }
+                currentTarget(verb) = shot;
+                original.directionalCell = shot.Cell;
+                if (RimKataDirectionalFire.activeVerb == verb)
+                    RimKataDirectionalFire.activeEndpoint = shot.Cell;
+            }
             if (!bindings.TryGetValue(verb, out VerbBinding binding)
                 || binding.request is not RimKataNativeAttack request
                 || !request.Pending || request.Executing)
@@ -1161,6 +1263,7 @@ namespace KRWF.RimKata
             List<CodeInstruction> codes = new List<CodeInstruction>(instructions);
             MethodInfo warmup = AccessTools.Method(typeof(RimKataWeaponExecutionRuntime), nameof(RimKataWeaponExecutionRuntime.WarmupComplete));
             MethodInfo ready = AccessTools.Method(typeof(RimKataNativeAttack), nameof(RimKataNativeAttack.CanBeginNativeTick));
+            MethodInfo paused = AccessTools.Method(typeof(RimKataNativeAttack), nameof(RimKataNativeAttack.OriginalFirePaused));
             Label regular = generator.DefineLabel();
             FieldInfo stateField = AccessTools.Field(typeof(Verb), nameof(Verb.state));
             Label? afterBurst = null;
@@ -1184,6 +1287,9 @@ namespace KRWF.RimKata
             }
 
             // A new burst already fired this tick; resume at native effecter maintenance.
+            yield return new CodeInstruction(OpCodes.Ldarg_0);
+            yield return new CodeInstruction(OpCodes.Call, paused);
+            yield return new CodeInstruction(OpCodes.Brtrue, afterBurst.Value);
             yield return new CodeInstruction(OpCodes.Ldarg_0);
             yield return new CodeInstruction(OpCodes.Call, ready);
             yield return new CodeInstruction(OpCodes.Brfalse, regular);
