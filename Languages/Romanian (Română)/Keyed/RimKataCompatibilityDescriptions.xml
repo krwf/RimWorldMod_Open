@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <KRWF_RimKata_PatchContents>Detalii despre corecții</KRWF_RimKata_PatchContents>
+  <KRWF_RimKata_CompatibilityDescriptionIntro>Corecțiile dedicate de compatibilitate se aplică doar modurilor care intră în conflict cu RimKata sau necesită integrare suplimentară.</KRWF_RimKata_CompatibilityDescriptionIntro>
+  <KRWF_RimKata_CompatibilityPartial>Aplicat parțial</KRWF_RimKata_CompatibilityPartial>
+  <KRWF_RimKata_CompatibilityNotApplied>Indisponibil</KRWF_RimKata_CompatibilityNotApplied>
+  <KRWF_RimKata_CompatPSControl>Integrează comenzile, tragerea în mișcare, cele două arme și posturile speciale la controlul direct în PS.</KRWF_RimKata_CompatPSControl>
+  <KRWF_RimKata_CompatIWRendering>Păstrează afișarea armei principale din IW și integrează afișarea armei secundare.</KRWF_RimKata_CompatIWRendering>
+  <KRWF_RimKata_CompatIWCombat>Conectează așteptarea în luptă și atacurile corp la corp din IW la lupta RimKata.</KRWF_RimKata_CompatIWCombat>
+  <KRWF_RimKata_CompatSidearmsUnarmed>Conectează depozitarea și reechiparea ambelor arme când se impune lupta neînarmată.</KRWF_RimKata_CompatSidearmsUnarmed>
+  <KRWF_RimKata_CompatSidearmsSecondary>Permite echiparea unei arme secundare cu butonul din mijloc al mouse-ului.</KRWF_RimKata_CompatSidearmsSecondary>
+  <KRWF_RimKata_CompatPocketSandExchange>Păstrează arma secundară la schimbarea armelor.</KRWF_RimKata_CompatPocketSandExchange>
+  <KRWF_RimKata_CompatMeleeAnimationRendering>Integrează afișarea animată a armei secundare.</KRWF_RimKata_CompatMeleeAnimationRendering>
+  <KRWF_RimKata_CompatMeleeAnimationReplay>Conectează redarea atacurilor animate corp la corp cu sloturile de arme.</KRWF_RimKata_CompatMeleeAnimationReplay>
+  <KRWF_RimKata_CompatDACDefense>Integrează eschivarea, pararea, rănile superficiale și alegerea armei.</KRWF_RimKata_CompatDACDefense>
+  <KRWF_RimKata_CompatInkDefense>Integrează eschivarea corp la corp, pararea și reacțiile la daune suplimentare.</KRWF_RimKata_CompatInkDefense>
+  <KRWF_RimKata_CompatMonolynStorage>Permite echiparea ca arme secundare a armelor păstrate în codex sau felinar.</KRWF_RimKata_CompatMonolynStorage>
+  <KRWF_RimKata_CompatReboundSecondary>Conectează verificările de reflectare și daunele armei secundare.</KRWF_RimKata_CompatReboundSecondary>
+  <KRWF_RimKata_CompatRunAndGunOpening>Transferă tragerea în mișcare către începerea luptei RimKata.</KRWF_RimKata_CompatRunAndGunOpening>
+  <KRWF_RimKata_CompatMuzzleFlashPose>Conectează poziția flăcării de la gura țevii pentru arme secundare și posturi speciale.</KRWF_RimKata_CompatMuzzleFlashPose>
+  <KRWF_RimKata_CompatRatkinRendering>Conectează mărimea și reculul armelor Ratkin cu afișarea fiecărui slot.</KRWF_RimKata_CompatRatkinRendering>
+  <KRWF_RimKata_CompatSYSRendering>Integrează afișarea tecilor SYS pentru arma secundară.</KRWF_RimKata_CompatSYSRendering>
+  <KRWF_RimKata_CompatPocketSandSecondary>Permite echiparea unei arme secundare cu butonul din mijloc al mouse-ului.</KRWF_RimKata_CompatPocketSandSecondary>
+  <KRWF_RimKata_CompatCEAmmo>Conectează verificarea muniției și reîncărcarea automată.</KRWF_RimKata_CompatCEAmmo>
+  <KRWF_RimKata_CompatCEAssistedReload>Conectează reîncărcarea asistată a armei secundare.</KRWF_RimKata_CompatCEAssistedReload>
+  <KRWF_RimKata_CompatCELoadout>Include arma secundară în greutate, volum și generarea echipamentului.</KRWF_RimKata_CompatCELoadout>
+  <KRWF_RimKata_CompatCEReload>Permite sarcinilor de reîncărcare să folosească arma secundară.</KRWF_RimKata_CompatCEReload>
+  <KRWF_RimKata_CompatCEGizmos>Afișează comenzile de muniție și reîncărcare ale armei secundare.</KRWF_RimKata_CompatCEGizmos>
+  <KRWF_RimKata_CompatCEFireModes>Conectează comenzile modurilor de tragere și ochire ale armei secundare.</KRWF_RimKata_CompatCEFireModes>
+  <KRWF_RimKata_CompatCEFiring>Conectează ciclul de tragere și ajustările de precizie RimKata cu tragerea CE.</KRWF_RimKata_CompatCEFiring>
+  <KRWF_RimKata_CompatCEMelee>Conectează apărarea RimKata cu atacurile corp la corp CE.</KRWF_RimKata_CompatCEMelee>
+  <KRWF_RimKata_CompatCERiposte>Conectează apărarea RimKata cu daunele de contraatac CE.</KRWF_RimKata_CompatCERiposte>
+  <KRWF_RimKata_CompatCEProjectiles>Conectează eschivarea și interceptarea RimKata cu proiectilele CE.</KRWF_RimKata_CompatCEProjectiles>
+  <KRWF_RimKata_CompatCEDirectionalFire>Conectează focul dispersat RimKata cu tragerea CE.</KRWF_RimKata_CompatCEDirectionalFire>
+  <KRWF_RimKata_CompatCEGroundPose>Conectează posturile speciale RimKata cu tragerea CE.</KRWF_RimKata_CompatCEGroundPose>
+  <KRWF_RimKata_CompatMultiplayerRwmt>Sincronizează comenzile RimKata, inclusiv arme secundare, atacuri concentrate, foc dispersat și imobilizare.</KRWF_RimKata_CompatMultiplayerRwmt>
+  <KRWF_RimKata_CompatMultiplayerColony>Procesează lupta RimKata pe gazdă și transmite stările armelor, posturilor și imobilizării celorlalți jucători.</KRWF_RimKata_CompatMultiplayerColony>
+  <KRWF_RimKata_CompatMultiplayerTogether>Păstrează starea RimKata la transferul personajelor și sarcinilor și conectează autoritatea comenzilor și starea luptei în timpul vizitelor și raidurilor.</KRWF_RimKata_CompatMultiplayerTogether>
+  <KRWF_RimKata_CompatMultiplayerProfiles>Transferă profilurile gazdei, păstrând profilurile personale separate.</KRWF_RimKata_CompatMultiplayerProfiles>
+  <KRWF_RimKata_CompatCESummary>Integrează muniția, reîncărcarea, modurile de tragere, comenzile, greutatea și volumul armei secundare. Conectează eschivarea, interceptarea, focul dispersat și posturile speciale RimKata cu tragerea, apărarea corp la corp și procesarea proiectilelor CE.</KRWF_RimKata_CompatCESummary>
+</LanguageData>

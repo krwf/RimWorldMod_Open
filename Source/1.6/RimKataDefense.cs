@@ -427,7 +427,7 @@ namespace KRWF.RimKata
             if (defender?.Map == null
                 || attacker == null
                 || attacker.Map != defender.Map
-                || RimKataTargetAccess.SettingsFor(defender)?.responseEnabled == false
+                || !RimKataFeatureAccess.Enabled(defender, RimKataCombatFeature.Response)
                 || (defenseEligibilityVerified
                     ? defender.kindDef?.canMeleeAttack != true
                     : !RimKataEligibility.CanUseMeleeResponse(defender))
@@ -473,7 +473,7 @@ namespace KRWF.RimKata
             Pawn defender = projectile?.intendedTarget.Pawn;
             if (defender == null
                 || !RimKataEligibilityCache.IsCachedQualifiedPawn(defender)
-                || (!RimKataEligibility.CanRollRangedDodgeVerified(defender, false)
+                || (!RimKataEligibility.CanTryRangedAvoidanceVerified(defender, false)
                     && !RimKataGroundPoseUtility.IsProne(defender))
                 || projectile.Destroyed || !projectile.Spawned
                 || defender.Map != projectile.Map
@@ -503,7 +503,7 @@ namespace KRWF.RimKata
             Projectile projectile, Pawn defender, bool alreadyAvoided)
         {
             if (defender == null || ExplosiveDodgeTarget(projectile) != defender
-                || (!RimKataEligibility.CanRollRangedDodge(defender, false)
+                || (!RimKataEligibility.CanTryRangedAvoidance(defender, false)
                     && !RimKataGroundPoseUtility.IsProne(defender))
                 || !RimKataProjectileMissUtility.TryPrepareMiss(projectile, defender, out var flight))
             {
@@ -512,7 +512,7 @@ namespace KRWF.RimKata
 
             if (!alreadyAvoided
                 && !RimKataGroundPoseUtility.TryProneMiss(defender)
-                && !(RimKataEligibility.CanRollRangedDodge(defender, false)
+                && !(RimKataEligibility.CanTryRangedAvoidance(defender, false)
                     && TryRangedDodge(defender, projectile.Launcher, projectile)))
             {
                 return false;
@@ -538,7 +538,7 @@ namespace KRWF.RimKata
             bool sliding = RimKataReactiveMotion.HasSlidingMotion(defender);
             float immediateTumbleChance = settings?.ImmediateTumbleChance ?? 0f;
             if (!sliding && component != null
-                && settings?.tumbleEnabled != false
+                && RimKataFeatureAccess.Enabled(defender, RimKataCombatFeature.Tumble)
                 && !component.IsCloseCombatActive(defender)
                 && immediateTumbleChance > 0f
                 && Rand.Chance(immediateTumbleChance))
@@ -550,11 +550,14 @@ namespace KRWF.RimKata
                 return true;
             }
 
+            // An independently qualified tumble never grants the ordinary ranged
+            // dodge chance when its own immediate roll failed.
+            if (!RimKataFeatureAccess.Enabled(defender, RimKataCombatFeature.RangedDodge)) return false;
             int dodgeDurationTicks = settings?.GetRangedDodgeDurationTicks(defender) ?? RimKataSettings.DefaultRangedDodgeDurationTicks;
 
             if (component?.IsRangedDodgeDelayActive(defender) == true)
             {
-                if (settings?.tumbleEnabled == false
+                if (!RimKataFeatureAccess.Enabled(defender, RimKataCombatFeature.Tumble)
                     || !component.CanTryAdditionalDodge(defender)
                     || !RimKataCombatMath.RollConfiguredChance(
                         defender,
@@ -870,7 +873,7 @@ namespace KRWF.RimKata
                 return false;
             }
 
-            if (RimKataEligibility.CanRollRangedDodgeVerified(
+            if (RimKataEligibility.CanTryRangedAvoidanceVerified(
                     defender,
                     false)
                 && TryRangedDodge(

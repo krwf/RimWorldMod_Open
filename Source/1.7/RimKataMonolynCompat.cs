@@ -23,6 +23,7 @@ namespace KRWF.RimKata
         {
             Type ability = RimKataActiveModTypes.Find("ASEL.CompAbilityEffect_WeaponCodex");
             if (ability == null) return;
+            RimKataCompatibilityCatalog.Expect("Monolyn", ability, "Monolyn", "MonolynStorage");
             var harmony = new Harmony("krwf.rimkata.monolyn");
             try
             {
@@ -47,10 +48,12 @@ namespace KRWF.RimKata
                 weaponSwap = DefDatabase<EffecterDef>.GetNamedSilentFail("MNWeaponSwap");
                 RimKataStartupPatches.Patch(harmony, apply,
                     transpiler: new HarmonyMethod(typeof(RimKataMonolynCompat), nameof(MenuTranspiler)));
+                RimKataCompatibilityCatalog.Set("Monolyn", "MonolynStorage");
             }
             catch (Exception exception)
             {
                 harmony.UnpatchAll(harmony.Id);
+                RimKataCompatibilityCatalog.Set("Monolyn", "MonolynStorage", false);
                 Log.Warning("[RimKata] Monolyn secondary weapon menu integration was not applied.\n" + exception);
             }
         }
@@ -96,7 +99,7 @@ namespace KRWF.RimKata
         {
             Pawn pawn = ability.parent?.pawn;
             if (pawn?.health == null || pawn.Dead || !pawn.IsPlayerControlled
-                || !RimKataEligibility.HasRimKataAccess(pawn)) return options;
+                || !RimKataEligibility.HasAnyRimKataAccess(pawn)) return options;
             ThingComp storage = findCodex(pawn);
             List<Thing> weapons = storage == null ? null : storedWeapons(storage);
             if (weapons == null) return options;
@@ -166,7 +169,8 @@ namespace KRWF.RimKata
                     previousRemoved = previous.holdingOwner == null;
                     if (!previousRemoved) return;
                 }
-                equipped = RimKataWeaponSlotUtility.TryEquipSecondary(pawn, weapon);
+                if (!weapon.Destroyed && !weapon.Spawned && weapon.holdingOwner == null)
+                    equipped = RimKataWeaponSlotUtility.TryEquipSecondary(pawn, weapon);
             }
             finally
             {
@@ -196,11 +200,12 @@ namespace KRWF.RimKata
 
         private static void StorePrevious(Pawn pawn, ThingComp storage, List<Thing> weapons, ThingWithComps weapon)
         {
+            if (!RimKataEquipmentRecovery.NeedsRecovery(weapon) || weapons.Contains(weapon)) return;
             // Match Monolyn's Dogma exclusion and capacity; retain inventory/drop fallback.
             if (weapon.def.weaponTags?.Contains("Dogma") != true && weapons.Count < storageCapacity(storage.props))
                 weapons.Add(weapon);
-            else if (pawn.inventory?.innerContainer.TryAddOrTransfer(weapon, false) != true)
-                GenPlace.TryPlaceThing(weapon, pawn.Position, pawn.Map, ThingPlaceMode.Near);
+            else
+                RimKataEquipmentRecovery.Restore(pawn, weapon);
         }
 
         private static void PlayEffect(EffecterDef def, Pawn pawn)

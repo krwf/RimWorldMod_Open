@@ -24,6 +24,53 @@ namespace KRWF.RimKata
         private static FieldInfo logMissesField;
         private static Type explosiveCompType;
         private static bool applied;
+        private static bool installing;
+
+        // Track only hooks added by this attempt. A failed compatibility group
+        // must not remove other RimKata patches sharing the same Harmony owner.
+        internal sealed class Installation
+        {
+            private readonly Harmony harmony;
+            private readonly List<KeyValuePair<MethodBase, MethodInfo>> added =
+                new List<KeyValuePair<MethodBase, MethodInfo>>();
+
+            internal Installation(Harmony harmony) => this.harmony = harmony;
+
+            internal void Patch(MethodBase original, HarmonyMethod prefix = null,
+                HarmonyMethod postfix = null, HarmonyMethod finalizer = null)
+            {
+                if (original == null) throw new ArgumentNullException(nameof(original));
+                Patches existing = Harmony.GetPatchInfo(original);
+                prefix = Missing(original, prefix, existing?.Prefixes);
+                postfix = Missing(original, postfix, existing?.Postfixes);
+                finalizer = Missing(original, finalizer, existing?.Finalizers);
+                if (prefix == null && postfix == null && finalizer == null) return;
+                RimKataStartupPatches.Patch(harmony, original, prefix, postfix, finalizer: finalizer);
+            }
+
+            private HarmonyMethod Missing(MethodBase original, HarmonyMethod hook, IEnumerable<Patch> existing)
+            {
+                if (hook == null) return null;
+                if (existing != null)
+                    foreach (Patch patch in existing)
+                        if (patch.owner == harmony.Id && patch.PatchMethod == hook.method) return null;
+                // Record before installation: a wrapper failure can happen after
+                // Harmony has already published part of its patch metadata.
+                added.Add(new KeyValuePair<MethodBase, MethodInfo>(original, hook.method));
+                return hook;
+            }
+
+            internal void Complete() => added.Clear();
+
+            internal void Rollback()
+            {
+                for (int i = added.Count - 1; i >= 0; i--)
+                    try { harmony.Unpatch(added[i].Key, added[i].Value); }
+                    catch (Exception exception)
+                    { Log.Error("[RimKata] CE projectile hook cleanup failed for " + added[i].Key + ": " + exception); }
+                added.Clear();
+            }
+        }
 
         internal sealed class ImpactScope
         {
@@ -54,9 +101,10 @@ namespace KRWF.RimKata
 
         internal static void Apply(Harmony harmony)
         {
-            if (applied) return;
+            if (applied || installing) return;
             ProjectileType = RimKataActiveModTypes.Find("CombatExtended.ProjectileCE");
             if (ProjectileType == null) return;
+            RimKataCompatibilityCatalog.Expect("CE", ProjectileType, "Combat Extended", "CEProjectiles");
             BulletType = RimKataActiveModTypes.Find("CombatExtended.BulletCE");
             VerbType = RimKataActiveModTypes.Find("CombatExtended.Verb_LaunchProjectileCE");
             explosiveCompType = RimKataActiveModTypes.Find("CombatExtended.CompProperties_ExplosiveCE");
@@ -74,26 +122,53 @@ namespace KRWF.RimKata
                 || !RimKataCombatExtendedTrajectory.Initialize())
                 throw new InvalidOperationException("CE projectile API did not match.");
 
-            RimKataStartupPatches.Patch(harmony, AccessTools.Method(ProjectileType, "Launch",
-                    new[] { typeof(Thing), typeof(Vector2), typeof(Thing) }),
-                prefix: Patch(nameof(LaunchPrefix)), postfix: Patch(nameof(LaunchPostfix)));
-            RimKataStartupPatches.Patch(harmony, AccessTools.Method(ProjectileType, "Throw"), postfix: Patch(nameof(LaunchPostfix)));
-            RimKataStartupPatches.Patch(harmony, AccessTools.Method(ProjectileType, "CanCollideWith"), prefix: Patch(nameof(CanCollidePrefix)));
-            RimKataStartupPatches.Patch(harmony, AccessTools.Method(ProjectileType, "CheckForCollisionBetween"),
-                postfix: Patch(nameof(CollisionPostfix)));
-            Type laserType = RimKataActiveModTypes.Find("CombatExtended.Lasers.LaserBeamCE");
-            MethodInfo rayImpact = AccessTools.DeclaredMethod(laserType, "Impact", new[] { typeof(Thing), typeof(Vector3) });
-            if (rayImpact != null)
-                RimKataStartupPatches.Patch(harmony, rayImpact, prefix: Patch(nameof(RayImpactPrefix)), finalizer: Patch(nameof(RayImpactFinalizer)));
-            foreach (Type type in AccessTools.GetTypesFromAssembly(ProjectileType.Assembly))
+            var installation = new Installation(harmony);
+            installing = true;
+            try
             {
-                if (!ProjectileType.IsAssignableFrom(type)) continue;
-                MethodInfo impact = AccessTools.DeclaredMethod(type, "Impact", new[] { typeof(Thing) });
-                if (impact != null && !impact.IsAbstract)
-                    RimKataStartupPatches.Patch(harmony, impact, prefix: Patch(nameof(ImpactPrefix)), finalizer: Patch(nameof(ImpactFinalizer)));
+                installation.Patch(AccessTools.Method(ProjectileType, "Launch",
+                        new[] { typeof(Thing), typeof(Vector2), typeof(Thing) }),
+                    prefix: Patch(nameof(LaunchPrefix)), postfix: Patch(nameof(LaunchPostfix)));
+                installation.Patch(AccessTools.Method(ProjectileType, "Throw"), postfix: Patch(nameof(LaunchPostfix)));
+                installation.Patch(AccessTools.Method(ProjectileType, "CanCollideWith"), prefix: Patch(nameof(CanCollidePrefix)));
+                installation.Patch(AccessTools.Method(ProjectileType, "CheckForCollisionBetween"),
+                    postfix: Patch(nameof(CollisionPostfix)));
+                Type laserType = RimKataActiveModTypes.Find("CombatExtended.Lasers.LaserBeamCE");
+                MethodInfo rayImpact = AccessTools.DeclaredMethod(laserType, "Impact", new[] { typeof(Thing), typeof(Vector3) });
+                if (rayImpact != null)
+                    installation.Patch(rayImpact, prefix: Patch(nameof(RayImpactPrefix)), finalizer: Patch(nameof(RayImpactFinalizer)));
+                foreach (Type type in AccessTools.GetTypesFromAssembly(ProjectileType.Assembly))
+                {
+                    if (!ProjectileType.IsAssignableFrom(type)) continue;
+                    MethodInfo impact = AccessTools.DeclaredMethod(type, "Impact", new[] { typeof(Thing) });
+                    if (impact != null && !impact.IsAbstract)
+                        installation.Patch(impact, prefix: Patch(nameof(ImpactPrefix)), finalizer: Patch(nameof(ImpactFinalizer)));
+                }
+                RimKataCombatExtendedProjectileHooks.Apply(installation);
+                LongEventHandler.ExecuteWhenFinished(() =>
+                {
+                    try
+                    {
+                        using (RimKataStartupDiagnostics.Measure("preparation", "ce_map_components"))
+                            RimKataCombatExtendedProjectileHooks.RegisterMapComponents();
+                        RimKataCompatibilityCatalog.Set("CE", "CEProjectiles");
+                        applied = true;
+                        installation.Complete();
+                    }
+                    catch (Exception exception)
+                    {
+                        installation.Rollback();
+                        Log.Error("[RimKata] CE projectile map registration failed.\n" + exception);
+                    }
+                    finally { installing = false; }
+                });
             }
-            applied = true;
-            RimKataCombatExtendedProjectileHooks.Apply(harmony);
+            catch
+            {
+                installation.Rollback();
+                installing = false;
+                throw;
+            }
         }
 
         private static HarmonyMethod Patch(string method) => new HarmonyMethod(
@@ -141,9 +216,11 @@ namespace KRWF.RimKata
             return CurrentProjectile != null && record?.target == defender && record.avoided;
         }
 
-        private static void LaunchPrefix(Thing __instance, Thing launcher, Vector2 origin)
+        private static void LaunchPrefix(Thing __instance, Thing launcher, Vector2 origin, Thing equipment)
         {
             if (!RimKataFireContext.SuppressCloseLaunch && RimKataFireContext.Shooter == launcher
+                && RimKataFireContext.ActiveVerb != null
+                && equipment == RimKataFireContext.ActiveVerb.EquipmentSource
                 && RimKataFireContext.InterceptionShot)
                 RimKataCombatExtendedTrajectory.AimInterception(__instance,
                     RimKataFireContext.InterceptionTarget, origin, RimKataFireContext.ActiveVerb);
@@ -310,13 +387,13 @@ namespace KRWF.RimKata
             Pawn defender = record.target;
             if (defender?.Map == null || shot?.Spawned != true || shot.Destroyed
                 || shot.Map != defender.Map || !IsExplosive(shot)
-                || (!RimKataEligibility.CanRollRangedDodge(defender, false)
+                || (!RimKataEligibility.CanTryRangedAvoidance(defender, false)
                     && !RimKataGroundPoseUtility.IsProne(defender))) return false;
             Thing attacker = Launcher(shot);
             if (attacker == defender || (attacker?.Faction != null && attacker.Faction == defender.Faction)) return false;
             if (!RimKataCombatExtendedTrajectory.TryPrepareMiss(shot, defender, out Vector3 destination)) return false;
             if (!record.avoided && !(confirmedImpact && RimKataGroundPoseUtility.TryProneMiss(defender))
-                && !(RimKataEligibility.CanRollRangedDodge(defender, false)
+                && !(RimKataEligibility.CanTryRangedAvoidance(defender, false)
                     && RimKataDefenseUtility.TryRangedDodge(defender, attacker, null))) return false;
             if (!RimKataCombatExtendedTrajectory.Redirect(shot, destination)) return false;
             record.missedTarget = defender;
@@ -367,7 +444,7 @@ namespace KRWF.RimKata
                 && RimKataCombatExtendedProjectiles.IsOwnedShot(shot);
             RimKataCloseProjectileState close = capture ? RimKataCombatExtendedProjectiles.CaptureCloseShot(shot) : null;
             if (!explosive && !interceptor && close == null
-                && (target == null || !RimKataEligibility.HasRimKataAccess(target))) return;
+                && (target == null || !RimKataEligibility.HasAnyRimKataAccess(target))) return;
             var record = new RimKataCEProjectileState { projectile = shot, target = target,
                 closeShot = close, lastCell = shot.Position,
                 explosive = explosive, activeExplosive = explosive && !RimKataCombatExtendedProjectiles.Landed(shot),

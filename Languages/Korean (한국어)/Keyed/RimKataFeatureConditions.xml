@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <KRWF_RimKata_CompatibilityFeatures>호환 요소</KRWF_RimKata_CompatibilityFeatures>
+  <KRWF_RimKata_RoEDualWield>RoE - 양손 무기</KRWF_RimKata_RoEDualWield>
+  <KRWF_RimKata_RoEMovingFire>RoE - 이동 사격</KRWF_RimKata_RoEMovingFire>
+  <KRWF_RimKata_NoCompatibilityFeatures>지원하는 호환 모드가 활성화되어 있지 않습니다.</KRWF_RimKata_NoCompatibilityFeatures>
+  <KRWF_RimKata_CompatibilityUnavailable>이 호환 패치를 적용할 수 없습니다.</KRWF_RimKata_CompatibilityUnavailable>
+  <KRWF_RimKata_AllConditions>일괄 충족</KRWF_RimKata_AllConditions>
+  <KRWF_RimKata_AllRequirements>선택한 조건을 모두 충족해야\n해당 기능을 사용할 수 있습니다.</KRWF_RimKata_AllRequirements>
+  <KRWF_RimKata_CompactCount>{0}개</KRWF_RimKata_CompactCount>
+</LanguageData>

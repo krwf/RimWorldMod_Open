@@ -1,5 +1,111 @@
 # RimKata 소스 메서드 색인
 
+## 2026-11-21 — f5d4417 메서드별 검수 대응
+
+- `RimKataMultiplayerTogetherSnapshot.PlacementTransfer/Commit/Placement.Capture/ReleasePreviousCarry`: 소유자 이동 전에 원 소유·맵·셀을 기록하고 실패로 분리된 폰만 복원합니다. 일반 홀더 인계는 Together 본체 소관이며, 이미 인계된 폰을 다시 생성하거나 가져오지 않습니다. 지난 RK carry/thrown의 정리와 새 소유권을 구분합니다.
+- `RimKataEquipmentRecovery.Restore`, `RimKataWeaponSlotUtility.TryEquipSecondary`, 인벤토리·Simple Sidearms·Monolyn의 장착 실패 경계: 기존 소유자는 바닐라 `TryAddOrTransfer`로 인계하고 원 소유·원 지면·인벤토리·근처 지면의 실패 복구 결과를 확인합니다. 모든 반환 경로가 거절되면 명시 오류로 종료하며 숨겨진 보관소나 매틱 재시도를 추가하지 않습니다. 외부 수용량·Dogma 제한을 우회하지 않습니다.
+- `RimKataWeaponSlotUtility.CompleteAcceptedSecondary`: 정상 반환과 수용 후 알림 예외 모두에서 현재 폰의 실제 equipment 소유·포함 여부·원 주무기·다른 부무기 부재를 확인한 뒤 등록을 완료합니다. 콜백 중 다른 소유자로 인계된 무기를 다시 가져오지 않으며 원래 반환값과 예외를 유지합니다.
+- `RimKataSecondaryWeaponRegistry.TryMakeSecondaryRecoveryJob/HasSecondaryRecoveryJob`: 제안만 하고 채택되지 않은 `JobIssued`를 기존 회수 진입에서 다시 구분합니다. 현재 실행·예약된 같은 회수는 중복 발급하지 않습니다.
+- `Patch_PawnDeSpawn_RimKataEligibilityCache.Prefix/Finalizer`, `RimKataDormantHostileMovementRegistry.NotifyDespawned`: 실제 맵 이탈 후에만 자격을 정리하며, 취소·이탈 전 예외·이미 재등장한 폰의 현재 게시를 보존합니다. 맵 수신자 제거는 `entry.publishedMap`을 사용합니다.
+- `RimKataMod.CommitChildSettings`, `RuntimeSettingsSnapshot.RestoreUnchangedValues`, `RimKataSettingsWindow.PostClose`: 확인한 하위 창의 변경만 저장·부모 취소 기준에 병합하고 부모의 미확정 입력은 유지합니다. 하위 적용 실패에는 취소 기준을 전진시키지 않으며 자동 재시도·부분 변경 롤백을 만들지 않습니다. `SanitizeModFeatures`는 프로필/Config 공통 내구도 감소량 1~999 정규화 경계입니다.
+- `RimKataCombatExtendedProjectiles.LaunchPrefix`: 원본 CE `equipment` 인수와 활성 Verb의 실물 무기가 같은 경우에만 기존 요격 보정을 사용합니다. `RimKataRangedAttackStatus.TryReadCycle`은 예열 중 실제 방향 사격 셀을 전달합니다.
+- `RimKataWeaponEffectStats.IsSupported/PrepareSupportedStat`: 준비 단계에서 하위 스탯 거절과 순환을 상위로 전달하고 완료 결과만 게시합니다. 분리 불가 효과는 기존 Original 효과 경계로 넘기며 정상 발사 등록·진입점을 폐기하지 않습니다.
+- `Patch_Targeter_RimKataDirectionalOrder.Prefix/Finalizer`, `Patch_Verb_RimKataDirectionalFireOrder.Prefix`: 실제 Targeter의 개인·그룹 명령 발행 범위에만 해당 Verb를 연결하고 중첩·예외 시 이전 문맥을 복원합니다. 전역으로 열린 조준 UI만 보고 다른 호출을 가로채지 않습니다.
+- `Patch_PawnMeleeAttempt_RimKataBreach.Prefix`, `Patch_MiningHit_RimKataBreach.Prefix`: 교체 시도 뒤 이전 Job과 driver가 모두 같은 경우만 원래 공격을 허용합니다. `RimKataResponseVisualParticipantCache.ClearPush`는 같은 잠금 아래 현재 visual과 예상 visual을 비교하여 자기 게시만 지웁니다.
+- `RimKataAllowedWeaponStore.IsDataFailure/RefreshPlan.Commit/PublishSaved`: 잘못된 XML 구조도 항목별 실패로 처리합니다. 최초 확인에서 실제 저장에 성공한 항목은 뒤 항목의 실패와 무관하게 Loaded에 게시하고, 미시도 항목은 별도 일부 저장 확인 전까지 쓰지 않습니다.
+- 미사용 일반 메서드 21개를 양버전에서 제거했습니다: `ActivationStatItem.TryRead(Pawn,out float)`, `BreachUtility.NotifyMeleeAttempt(Pawn)/OwnDoor`, `BreachRender.TryPose`, `ResponseVisualParticipantCache.IsParticipant/IsBodyVisualParticipant`, `CrawlFireUtility.TryGetAim`, `DirectionalFire.TryGetShotTarget`의 3인자 오버로드, `FeatureAccess.ForgetPawn`, `GeneProbability.IsCreepJoinerEntry`, `MultiplayerCompat.AllowsSimulation`, `MultiplayerTogetherSnapshot.IsApplying`, `PersonalActivation.ReadSkills/ReadTraits`, `SettingsDrawer.DrawSimpleIntRow`, `StatActivation.TryReadCondition`, `WeaponDrawCapture.CaptureScope.Replay(bool)`, `WeaponEffectDiscovery.TryAnalyze`의 2인자 오버로드, `WeaponEffects.HasEffects`, `WeaponExecutionRuntime.IsSampling`, `WeaponStateObservers.Prepare`입니다. 살아 있는 `TryReadSkills/TryReadTraits`, `ReplayHeldWeapon`, `TryPrepare`와 각 다른 오버로드는 보존합니다. 아래 과거 색인에 남은 동명 설명은 삭제 전 기록이며 현재 진입점으로 해석하지 않습니다.
+- 보고서9번과 폭발물의 플레이어 팩션 판정은 변경하지 않았습니다. 구현 및 검증 환경·제약은 개발 기억의 같은 날짜 f5d4417 대응 절을 참조합니다.
+
+## 2026-11-21 — 853005f 재검수: 콜백 인수·타이밍·완료 증거
+
+- `RimKataWeaponEffectDiscovery.Graph.BodyArguments/AddPatch/Inspect`: 콜백 구현에 현재 Verb로 증명된 명시적 인수를 전달합니다. 콜백 객체 자체는 소유자로 승격하지 않습니다. 일반 Prefix의 인수 교체와 내부 호출의 InnerPrefix 교체를 구분하며, 읽기 전용 인수의 증거는 유지합니다.
+- `RimKataWeaponTimingProof.Sources.Inspect/TryReaders`: 실제 Warmup/Tick에서 도달한 필드 쓰기의 수신자·값 출처·분기·후속 쓰기를 준비 단계에서 검사합니다. 유지용 카운터 쓰기와 초기 타이밍 정의를 구분하고, 증명하지 못한 발수·간격은 reader/단발 변환으로 재구성하지 않습니다. 전투 중 getter 샘플링이나 IL 분석을 추가하지 않습니다.
+- `RimKataWeaponExecutionPlans.Apply/TryUseBaseline/BindReaders/Register/TryRestore`: 발사 실행의 유효성과 타이밍 재구성 가능성을 별도로 전달합니다. 기본 구현을 선택할 때 기존 진입점·완료·burst 소유 동등성을 유지하고 검증된 getter 충돌은 거절합니다. 타이밍 미확정은 reader를 비우고 변환을 끄는 근거이며, 그 자체로 정상 발사 등록·효과 연결을 실패 처리하는 근거가 아닙니다.
+- `RimKataWeaponExecutionDiscovery.Incomplete`, `RimKataWeaponTimingProof.Sources.Invalidate`, `RimKataWeaponTimingProof.FailedShotCount`: 읽지 못한 경로·방문 중단 뒤 부분 타이밍 자료를 확정값으로 사용하지 않습니다. 자기 발사 성공/실패와 짝지어진 남은 발수 감소 및 실제 Tick의 간격 감소를 유지용 쓰기로 구분합니다.
+- `RimKataWeaponCompletionProof.Inspect`, `RimKataWeaponExecutionDiscovery.VisitMethod/ProvesLifecycle`: 자기 완료 delegate의 실제 호출, 다른 Verb의 호출, 단순 읽기와 미확정 delegate를 구분합니다. 별도로 증명된 동기 자기 발사·Idle 반환은 유지합니다.
+- `RimKataWeaponExecutionDiscovery.ExcludesType`, `RimKataWeaponEffectDiscovery.Graph.ExcludesWeapon`: 분석에서 제외한 타입 가드 Prefix도 의존성으로 기록합니다. 해당 Prefix에 붙은 패치 변경은 관련 디스크 캐시를 재검증하며, 전투 중 전체 재분석을 만들지 않습니다.
+- 최종 구현 범위·중간 실패·양버전/실제 게임/독립 fixture 검증 구분은 개발 기억의 같은 날짜 853005f 대응 절을 참조합니다.
+
+## 2026-11-21 — 64d32ed 추가 검수: 수신자·원본 실행·실패 의존성
+
+- `RimKataWeaponReceiverProof.Calls/OwnInstance/PatchArguments`: 사전 준비에서 IL 인자 비트로 현재 실물 무기의 Verb 수신자를 전달합니다. 동일 타입만으로 자기 무기를 가정하지 않으며 반환값·필드·주소 노출·분기 합류는 미확정으로 남깁니다. 전투 중 호출용 분석기가 아닙니다.
+- `RimKataWeaponExecutionDiscovery.Visit/VisitMethod/IsFiringSlot/EntersLifecycle`, `RimKataWeaponEffectDiscovery.Graph.Add/AddPatch`: 같은 메서드도 수신자 문맥이 다르면 검증하며 500개 고유 메서드·30단계와 별도 1,000문맥 상한을 지킵니다. 메서드/점사 결과 목록은 고유하게 유지합니다. 미확정 가상 수신자는 실제 분석 대상에서만 불완전으로 남기고, 원래 그대로 호출하던 native opaque helper 경계까지 실패로 확대하지 않습니다. 발사 루트는 가상 base slot도 비교합니다.
+- `RimKataWeaponDefinitionGuard.ExcludesPatch/ProvesEquipmentGetter/ProvesGetterPrefix/Prove`: 증명 성공뿐 아니라 실패에 실제 사용한 조회 메서드·후크도 의존성으로 남깁니다. 실패 의존성은 재검증 근거이며 제외 성공 근거가 아닙니다. 실행 캐시 schema 6은 이전 수신자 판정을 재사용하지 않습니다.
+- `RimKataWeaponEffectCallbacks.TryImplementations/Capture/Closure/ClearPreparationScratch`: 닫힌 제네릭 수신자 집합을 완료로 오인하지 않습니다. 실패는 해당 효과의 기존 Original 경계로 전달합니다. 동일 준비 스냅샷의 선언 어셈블리 참조 관계와 임시 지문만 공유하며, 실제 수신자 디스크 지문과 분리합니다. 새 어셈블리·동적 파생형·미완료 로드 검사를 유지합니다.
+- `RimKataNativeAttack.OwnsOriginalCast`, `RimKataDualWeaponController.ShouldSuppressVanillaCast`: 현재 폰·슬롯·실물 무기·Verb의 살아 있는 원본 실행만 외부 중복 개시를 막습니다. 자기 원본 시작, 다른 무기/슬롯, 취소·완료된 요청은 막지 않습니다. 기존 `TryGetOriginalAttackState` 소유 검증을 재사용합니다.
+- `RimKataCrawlFire.PrepareBurstStep`, `RimKataRulesOfEngagementMovingFire.BeginOpening/EndOpening`: 포복 점사 취소의 외부 Reset 실패는 해당 항목에서 기록 후 종료하며 기존 쿨다운과 정리를 유지합니다. RoE opening은 실제 Begin 진입 여부로 복원하여 진입 전 예외가 바깥 문맥을 지우지 않게 합니다. 자세/외부 수식/예외 자체는 변경하지 않습니다.
+- 검증 과정에서의 실패와 실제 게임/합성 시험 구분, 최종 해시는 개발 기억의 같은 날짜 추가 검수 대응 절에 기록합니다.
+
+## 2026-11-21 — 무기별 추가 패치 분기·효과 콜백 준비 경계
+
+- `RimKataWeaponDefinitionGuard.ExcludesPatch/Fingerprint`: 해당 무기 Def의 확장 부재와 부작용 없는 반환을 증명하는 준비 전용 검사입니다. 실제 패치는 유지하며 확장 유무가 다른 무기는 분석 결과를 공유하지 않습니다.
+- `RimKataWeaponExecutionDiscovery.Analyze/VisitPatch/EntersLifecycle`, `RimKataWeaponExecutionPlans.Prepare/Apply`: 무기 정의와 guard 근거를 전달하고 추가 분석 의존 지문을 보존합니다. 불완전 분석을 성공으로 바꾸거나 전투 중 재분석하지 않습니다.
+- `RimKataWeaponEffectCallbacks.FromVerbLookup/FromVerbCallSite/FromInstanceList/TryImplementations/Fingerprint`, `RimKataWeaponEffectDiscovery.Graph.Inspect`: 실제 Verb 키 또는 그 인스턴스 필드의 수신자와 연결 목록을 확인한 가상 콜백 구현만 기존 안전 검사로 넘깁니다. native 본문에 삽입된 호출은 정확한 codeIndex/조회 호출 위치의 증명만 공유합니다. 반환값은 새로운 소유권 증거로 사용하지 않으며 ref/out으로 바뀔 수 있는 local의 증거는 무효화합니다. 콜백 객체를 무기의 효과 소유자에 편입시키지 않습니다. 무기 이름별 허용 목록이 아닙니다.
+- `RimKataWeaponEffectCache.BaseFingerprint/TryRestore/Snapshot/Store`: 효과 실행 메서드와 준비 증명의 `DependencyMethods`를 구분하여 schema 6으로 기록합니다. 준비 때만 외부 코드 지문을 검증하며 런타임은 기존 준비 결과를 읽습니다. 구현/실제 시험 결과는 개발 기억의 같은 날짜 회귀 보완 항목을 참조합니다.
+- `RimKataWeaponEffectCallbacks.Fingerprint/SnapshotsMatch`: 준비용 후보 어셈블리 전체 지문과 디스크 저장용 실제 호환 타입·선언 구현 지문을 구분합니다. 관련 없는 런타임 보조 어셈블리의 매 실행 MVID 변화로 캐시를 놓치지 않으며, 실제 파생형/구현 변경·미완료 타입 로드·동적 파생형은 계속 검증합니다. 타입 목록이 안정되지 않으면 제한된 횟수 후 실패하며 전투 중 순회를 추가하지 않습니다.
+
+## 2026-11-21 — 5014 재검수: 복원·중첩 취소·외부 사격 인계
+
+- `RimKataDownedWeaponRegistry.FinalizeInit`, `RimKataCrawlFireUtility.NotifyRetained/Reset/CancelCast/ReportFailure`, `Stance_RimKataCrawlWarmup.StanceTick`: 복원은 개별 폰별 예외 격리, 실물 소유와 발사 준비 실패는 별개입니다. 외부 Reset 실패에도 명시 취소된 Verb는 Idle로 끝내고 준비값/자세를 정리합니다. 런타임 `firePreparationFailed`는 실패 무기의 신규 포복 실행만 제외하며 명시 복원 성공 때 해제됩니다.
+- `RimKataRulesOfEngagementMovingFire.AcceptExternalOpening/IsNativeMovingStance/AdoptStance/Active`, `RimKataRunAndGunCompat.MarkAccepted/IsMovingFireStance`: RunAndGun이 bool 결과를 설정하지 않고 수락한 시작도 native 소유에 전달합니다. 동일 폰·슬롯·실물 무기·Verb의 남은 실행만 보존합니다.
+- `RimKataMuzzleFlashCompat.BeginFlash/EndFlash`, `RimKataDynamicAnimeCombatCompat.GlancingPrefix/GlancingFinalizer`, `RimKataReboundCompat.ImpactPrefix/CeImpactPrefix/ImpactFinalizer`: 이전 상태와 실제 진입 표시를 함께 넘겨 선행 Prefix 취소로 생략된 호출은 바깥 문맥을 복원/삭제하지 않습니다. 외부 계산과 비CE 선택 정책은 유지합니다.
+- CE 설치 롤백의 동일 MethodInfo·다른 owner 공유 조건은 별도 설계 대상으로 보류했습니다. 제품 적용/검증 범위는 같은 날짜 개발 기억을 확인합니다.
+
+## 2026-11-21 — 전체 검수 대응: 호출 소유권·예외 격리·조회 비용
+
+- `RimKataProjectileImpactContext.Enter`, `Patch_Projectile_Impact_Context.Apply/Prefix/Finalizer`: 설치 시 새 인자형을 조회하고 실제 진입한 호출만 충돌 문맥을 해제합니다. `Patch_Verb_OrderForceTarget_RimKata`의 `OrderScope`와 `Patch_PawnRenderUtility_RimKataDeflection`의 `DrawScope`도 이전 값과 진입 여부를 함께 보존합니다.
+- `RimKataWeaponSlotUtility.RemoveInvalidSecondary`, `RimKataDualWeaponController.BindCurrentWeapons`: 드롭 거절로 실제 장비에 남은 무기는 등록을 유지합니다. 바인딩만 무효화하고 현재 허용·그립 조건을 충족하지 못한 부 무기는 전투에 연결하지 않습니다. 소유 기록 보존은 사용 허용 복원이 아닙니다.
+- `RimKataNativeAttack.TryGetOriginalAttackState`, `RimKataRangedAttackStatus.TryReadCycle`: 현재 게임·폰·전투·슬롯·Verb·무기 소유권이 일치하는 원본 조준/점사/쿨다운을 공개 조회에 전달합니다. 반대 슬롯의 공용 stance를 가져오거나 새 준비 작업을 실행하지 않습니다.
+- `RimKataCombatExtendedProjectiles.Installation.Patch/Missing/Rollback/Complete`, `Apply`, `RimKataCombatExtendedProjectileHooks.RegisterMapComponents`: 이번 설치가 추가한 훅만 추적하며 필수 훅과 지연 맵 등록이 끝나야 완료를 게시합니다. 기존 훅과 다른 호환 패치는 유지하고 자동 반복 설치는 만들지 않습니다.
+- `RimKataCrawlFireMapComponent.MapComponentTick`, `RimKataCrawlFireUtility.FailTick/ReportFailure/Cancel/NotifyPathStopped`: 사수별 예외를 격리하고 실제 발사 통지·쿨다운을 보존합니다. 외부 Reset 예외에도 자기 Aim/시작/타깃과 등록 정리를 완료하여 다른 사수와 호출자의 후속 정리를 이어갑니다.
+- `RimKataRulesOfEngagementEquipment.EquipmentRemovedPostfix/PawnRemovedPostfix/ForgetPawn/RefreshPawn`: 실제 보유 종료·파괴·영구 제거만 참가자/소유 링크를 정리합니다. Despawn이나 정상 상단 보유는 종료가 아닙니다.
+- `RimKataFeatureAccess.Prepare/RefreshPawn`: 공급원 활성 비트는 설정 준비 수명, 조회 사전은 한 폰의 한 평가 수명입니다. 비활성 종류의 사전과 반복 bool 배열 생성을 줄이며 실제 상태 갱신은 유지합니다.
+- `RimKataMapComponent.StartProjectileWakeTraversal`: 기존 자격자 게시 목록에서 수집합니다. 기능 전용 자격자를 포함하고 기존 실행 필터와 1틱 전달을 유지합니다. 새 수집 순서는 자격자 캐시 순서이므로 옛 맵 spawn 순서와 다를 수 있습니다.
+- `RimKataActivationStatCatalog.Comparable`: 온도/온도 차이의 내부 섭씨값만 소수 한 자리로 반올림합니다. `Dialog_RimKataDefSelector.FilteredCandidates/InvalidateFilteredCandidates/DoWindowContents`: 실제 필터 변경에서만 목록을 재생성하고 창 크기·스크롤의 표시 범위는 현재 이벤트에서 계산합니다.
+- 구현 및 실제 검증 범위는 같은 날짜 개발 기억의 완료 절을 확인합니다. 동적 메시, 묶음 설치 최적화, Together 전송 최적화는 이번 대상이 아닙니다.
+
+## 2026-11-20 — 기능별 자격·호환 설정·미저장 분석 수명 보완
+
+- `RimKataFeatureAccess.HasCombatWeaponAccess/PrepareSettingsChange`, `RimKataActivationSettings.StopUnavailableCombat`: 무기 기능 권한과 일시적 실행 가능 상태를 구분합니다. 기능 전용 사용자 및 난사 Job의 실제 기능 권한을 후속 정리에 전달하고, 방어 기능만으로 공격 권한을 확장하지 않습니다.
+- `RimKataStatActivation.TryReadQualified/Evaluate/Notify/Process`: 적용되는 폰별 변경 종류만 감시·예약합니다. 미사용 프로필의 주기 스탯 때문에 일반 폰 Watch를 생성하지 않으며 건강/기록 사건과 미완료 자격 게시 복구는 유지합니다.
+- `RimKataMod.ApplyCombatFeatureSettingsChange`, `RimKataWeaponSlotUtility.NotifyCombatFeaturesChanged`, `RimKataStrengthUtility.RefreshAll/InitializeCaravans`, `RimKataCaravanEquipment.NotifyEquipmentChanged`: 최신 규칙 준비와 상단 조건 게시를 장비 정리보다 먼저 수행합니다. 이미 자격을 갱신한 설정 호출만 중복을 생략하고 기존 공개 무인자 호출은 보존합니다.
+- `Patch_PawnPathFollower_RimKataDodgeMovement.Transpiler`, `RimKataRulesOfEngagementEquipment.RefreshParticipants`, `RimKataCombatExtendedLoadout.InventoryPostfix`: IW보다 먼저 원 호출에 회피 gate를 연결하고 RoE ON 전환에서 현재 부 슬롯 권한자를 재인계합니다. CE 중량은 실제 소유 부무기를 계산하며 공유 전투 자격은 완화하지 않습니다.
+- `RimKataMultiplayerSettings.Write`, `RimKataMultiplayerTogetherQualifications.Capture/Validate/GlobalAccess/AccessSource/FeatureEnabled/AnyFeatureAccess/CachedAccess`: 기능 조건 지문과 호스트의 전역 자격·공급원·기능 결과를 분리 전달/소비합니다. Together Snapshot v2이며 일반 프로필/세이브 형식 변경이 아닙니다.
+- `RimKataEquipmentMemory.View.ContainsPublishedAnalysis`, `RimKataWeaponExecutionPlans.StorePrepared/Load/Unload/ReleasePublishedAnalysis/DiscardAnalysis`, `RimKataWeaponExecutionRuntime.PrepareConnections/SaveRegistrationDecisions`: 임시 저장과 최종 반영을 구분하여 미저장 분석만 같은 프로세스에 보존합니다. 실행 인스턴스·효과 소유권·ready/reader 해제는 유지하며 재장착에서 재분석·쓰기 재시도하지 않습니다. 명시 갱신·허용 해제는 이전 분석을 폐기합니다.
+- 구체적인 시험 조건·제한·완료 상태는 같은 날짜 개발 기억의 외부 검수 대응 절을 확인합니다.
+
+## 2026-11-20 — 분석 예외 격리·기본 실행 보존
+
+- `RimKataWeaponExecutionDiscovery.Visit/VisitMethod/AnalysisException`, `ReadInstructions`: 기본/추가 발사 분석의 예외를 해당 단계·메서드의 불완전 결과로 확정합니다. 실패 본문은 같은 분석 안에서 다시 읽지 않으며 스탯 조회도 미확인으로 남깁니다. `EntersLifecycle/ProvesLifecycle`은 독립 완료 근거를 검증하고 읽지 못한 메서드를 성공 근거로 삼지 않습니다. `ExcludesType(Result, MethodInfo)`는 읽지 못한 Prefix를 제외된 훅으로 처리하지 않습니다.
+- `RimKataWeaponExecutionPlans.Refresh/Register/FailRegistration/Store`: 성공한 기본 자료를 추가 분석 전에 보존합니다. 현재 경로를 확보하지 못한 실패 기록에는 기본 절만 보관하고 정상 현재 경로 적중으로 복원하지 않습니다. 준비 성공 뒤 저장 예외는 실행 승인/준비를 취소하지 않습니다. 기존 schema와 무기별 실패 격리를 유지합니다.
+- `RimKataWeaponExecutionRuntime.AcquireDefinition`: 거절하지 않은 기본 선택도 실제 실행 묶음 준비를 거친 뒤 등록·저장합니다. 명시적 거절과 전용 호환 계약은 자동 복귀로 덮지 않습니다. 주 슬롯 원본/부 슬롯 복제와 실행 중 완료 조건은 기존 처리를 유지합니다.
+- `RimKataWeaponEffects.PrepareWeapon`: 같은 Def의 효과가 이미 연결됐더라도 현재 Verb의 스탯 조회 자료를 먼저 확인합니다. 불완전 효과 근거가 성공한 발사 등록을 취소하지 않습니다. 양 버전 구현/검증 상태와 실제 게임 범위는 같은 날짜 개발 기억의 후속 구현 절을 확인합니다.
+
+## 2026-11-20 — 호환 내용 안내·조건 제목
+
+- `RimKataCompatibilityCatalog.Expect/Set/Snapshot`: 기존 전용 호환 설치 경계에서 감지·기능별 성공 결과를 기록하고 실제 활성 모드 이름으로 읽기 전용 목록을 만듭니다. UI 조회에서 분석/재패치하지 않습니다. CE·멀티는 모드별 한 항목이며 RoE 플래그와 일반 자동 인식은 설명 목록에서 제외합니다.
+- 각 전용 호환 `Apply/Initialize` 및 기존 실패 경계: 표시 결과만 전달합니다. 정상 반환·타입 존재를 설치 성공으로 간주하지 않으며 무예외 transpiler 포기도 구분합니다. 기존 전투/렌더/통신 제어는 그대로입니다.
+- `Dialog_RimKataCompatibilityDescriptions.DoWindowContents/Measure`: 70% 초기 크기의 읽기 전용 안내 창, 굵은 모드명과 성공 부분 설명, 실패/부분 상태, 폭 변경에 따른 재측정과 스크롤을 담당합니다. 창 닫기는 설정 저장을 수행하지 않습니다.
+- `Dialog_RimKataCompatibilityFeatures.DoWindowContents`, `RimKataSettingsDrawer.Draw`: RoE 유무와 비RoE 카탈로그 개수로 플래그/패치 내용 버튼/메인 버튼의 표시를 구분합니다.
+- `Dialog_RimKataActivationFeatures.FeatureTitleHeight/InitialSize/DoWindowContents`: 기능별 제목만 Medium 글자 크기로 측정·표시합니다. 검증 범위, 1.7 자동 드래그 미확인 및 변경 전에도 재현된 이동 자세 게이트 오류는 개발 기억의 같은 날짜 기록을 참조합니다.
+
+## 2026-11-20 — 조건 창의 진영별 개수·배치
+
+- `RimKataFeatureWindowUtility.CountLabel`: 공통 짧은 개수 번역으로 단일 개수 또는 아군·적군 순서의 괄호 표시를 만듭니다. 다른 창의 기존 선택됨 키는 유지합니다.
+- `Dialog_RimKataCombatFeatures.ConditionLabel/InitialSize/DoWindowContents`: 공통 조건 수와 진영별 특성 수를 합산하여 아군·적군 각각의 적용 조건 수를 표시합니다. 조건 존재/체크박스 숨김은 기존 `SelectedCount` 기준이며, 스크롤이 없을 때 우측 스크롤바 공간을 비우지 않습니다.
+- `Dialog_RimKataActivationFeatures.ExplanationHeight/ContentHeight/DrawSelectionButtons`: 기능명·두 줄 설명 높이와 개수가 붙은 선택 버튼 너비를 반영합니다. 특성은 진영별, 스탯은 활성 항목만 표시하고 저장·판정·공급원 처리 경계는 유지합니다. 검증 범위는 개발 기억의 같은 날짜 기록을 참조합니다.
+
+## 2026-11-19 — 기능별 AND 조건·RoE 호환·프로필 v2
+
+- `RimKataFeatureActivationRule.Copy/ExposeData`, `RimKataFeatureAccess.Rebuild/Prepare/RefreshPawn/Enabled`: 22개 전투 기능의 프로필별 조건을 준비하고 기존 자격·스탯 갱신 경계에서 폰별 결과를 게시합니다. 전투 조회는 게시된 결과만 사용합니다. 제약 해제 → 설정된 AND → 조건 없는 기능의 기존 OR/플래그 순서이며, AND 실패에 OR 우회는 없습니다. 참가 등록과 전역 자격·공통 강화 효과는 분리합니다.
+- `RimKataFeatureAccess.NotifyChanged/CanOperateCombatWeapons`: 실제로 허용된 기능만 무기 사이클·자세·장착 정규화에 전달합니다. 즉시 공중제비의 방어 입구는 일반 원거리 회피와 분리하고, 자동 제압은 제압 허용도 요구합니다. 기존 폰 이벤트와 스탯 감시를 재사용하며 새로운 전 폰 틱 순회는 추가하지 않습니다.
+- `Dialog_RimKataCombatFeatures`, `Dialog_RimKataActivationFeatures`: 각 기능의 일괄 충족 편집 사본을 확인 시 반영합니다. 선택 조건이 있으면 해당 기존 체크박스를 숨깁니다. 기능 전용 창의 특성/스탯 편집은 전역 활성 요소의 Def 제거·소스 제거 경로를 실행하지 않습니다.
+- `RimKataRulesOfEngagementEquipment.Apply/RefreshPawn/RefreshParticipants`: 활성 RoE의 실제 offhand 소유를 RK 부 슬롯과 인계합니다. 통합 메뉴는 하나의 실제 장착 Job만 발급하며, 사용자 OFF·기능 상실·로드 정규화 앞에서는 RoE 소유로 복귀합니다. 일반 폰은 원래 RoE 경로를 유지합니다.
+- `RimKataRulesOfEngagementMovingFire.Apply`: RoE 이동 사격을 해당 폰의 최종 RK MovingFire 권한과 호환 플래그로 선택합니다. 저장된 RoE walkFire 토글을 변경하지 않습니다. 이미 시작된 native warmup/burst/cooldown은 해당 실제 Verb의 완료까지 보존합니다. 작은 외부 callback이 기존 Harmony wrapper에 인라인된 경우를 고려해 관련 원본 wrapper만 자체 owner로 재생성합니다.
+- `Dialog_RimKataCompatibilityFeatures`: 활성 RoE 두 항목의 설치 가능 여부와 사용자 선택을 분리합니다. 호환 플래그 기본 ON, 적용 불가 회색, RoE 미설치 시 항목 없음입니다.
+- `RimKataFeatureProfileCodec.Encode/Decode`, `RimKataSettingsProfile.Capture/ApplyTo/FromEntries`: 기존 entries 전송 구조에 기능별 조건을 XML 이스케이프된 단일 값으로 담습니다. 이전 프로필에 조건이 없으면 직전 프로필 조건을 비웁니다. `RimKataProfileStore.WriteProfile`은 성공한 저장에만 v2를 반영하고 파일명·ID·출처를 유지합니다. `RimKataProfileMenu.DisplayName`은 v0만 노란색으로 표시합니다.
+- 검증 상태와 구체적인 결과는 개발 기억의 같은 날짜 구현 절을 확인합니다. 인덱스의 메서드 존재만으로 실제 게임 동작을 통과한 것으로 간주하지 않습니다.
+
 ## 2026-11-18 — 원본 실행 수명·공통 전투 기능·본문 판정
 
 - `RimKataWeaponExecutionDiscovery.ReadInstructions/Visit/EntersLifecycle`: 같은 Harmony 명령 목록으로 본문과 EH를 판정합니다. baseline에 패치 후 Reflection wrapper의 EH를 섞지 않습니다. 실제 원본/추가 패치의 거절 조건은 보존합니다.

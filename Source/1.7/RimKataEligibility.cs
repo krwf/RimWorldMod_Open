@@ -42,11 +42,17 @@ namespace KRWF.RimKata
                 && !RimKataTemporaryInactivity.IsInactive(pawn);
         }
 
+        internal static bool HasAnyRimKataAccess(Pawn pawn)
+            => HasRimKataAccess(pawn) || pawn?.health != null && !pawn.Dead
+                && RimKataEligibility.FactionEffectsEnabled(pawn) && RimKataFeatureAccess.HasAnyFeatureAccess(pawn);
+
+        internal static bool HasActiveAnyRimKataAccess(Pawn pawn)
+            => HasAnyRimKataAccess(pawn) && !RimKataTemporaryInactivity.IsInactive(pawn);
+
         public static bool RandomAttackEnabledForPawn(Pawn pawn)
         {
             return pawn != null
-                && RimKataTargetAccess.SettingsFor(pawn)?.randomAttackEnabled != false
-                && HasActiveRimKataAccess(pawn);
+                && RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.RandomAttack);
         }
 
         public static bool FactionEffectsEnabled(Pawn pawn)
@@ -113,7 +119,7 @@ namespace KRWF.RimKata
             out bool workMovementDefenseException)
         {
             workMovementDefenseException = false;
-            if (!HasActiveRimKataAccess(pawn)
+            if (!HasActiveAnyRimKataAccess(pawn)
                 || !IsConsciousAndMobile(pawn))
             {
                 return false;
@@ -144,18 +150,27 @@ namespace KRWF.RimKata
             bool shieldAbsorbed)
         {
             return pawn != null
-                && RimKataTargetAccess.SettingsFor(pawn)?.rangedDodgeEnabled != false
+                && RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.RangedDodge)
                 && !shieldAbsorbed;
         }
 
         public static bool CanRollMeleeDodge(Pawn pawn)
         {
-            return CanUseDefense(pawn);
+            return HasActiveRimKataAccess(pawn) && CanUseDefense(pawn);
         }
+
+        internal static bool CanTryRangedAvoidance(Pawn pawn, bool shieldAbsorbed)
+            => CanTryRangedAvoidanceVerified(pawn, shieldAbsorbed) && CanUseDefense(pawn);
+
+        internal static bool CanTryRangedAvoidanceVerified(Pawn pawn, bool shieldAbsorbed)
+            => !shieldAbsorbed && (RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.RangedDodge)
+                || RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.Tumble));
+
 
         public static bool CanUseMeleeResponse(Pawn pawn)
         {
             return CanUseDefense(pawn)
+                && RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.Response)
                 && pawn.kindDef?.canMeleeAttack == true;
         }
 
@@ -167,13 +182,13 @@ namespace KRWF.RimKata
 
         internal static bool CanUseProjectileInterception(Pawn pawn)
         {
-            return RimKataTargetAccess.SettingsFor(pawn)?.explosiveInterceptionEnabled != false
+            return RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.ExplosiveInterception)
                 && CanOperateCombatWeapon(pawn);
         }
 
         internal static bool CanOperateCombatWeapon(Pawn pawn)
         {
-            return HasActiveRimKataAccess(pawn)
+            return RimKataFeatureAccess.CanOperateCombatWeapons(pawn)
                 && IsConsciousAndMobile(pawn)
                 && !pawn.WorkTagIsDisabled(WorkTags.Violent);
         }
@@ -192,7 +207,7 @@ namespace KRWF.RimKata
 
         public static bool IsRangedVerbAvailableInCloseCombat(Pawn pawn, Verb verb)
         {
-            if (RimKataTargetAccess.SettingsFor(pawn)?.closeFireEnabled == false
+            if (!RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.CloseFire)
                 || pawn == null
                 || verb == null
                 || verb.IsMeleeAttack

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <KRWF_RimKata_CompatibilityFeatures>Zgodność</KRWF_RimKata_CompatibilityFeatures>
+  <KRWF_RimKata_RoEDualWield>RoE - Dwie bronie</KRWF_RimKata_RoEDualWield>
+  <KRWF_RimKata_RoEMovingFire>RoE - Strzelanie w ruchu</KRWF_RimKata_RoEMovingFire>
+  <KRWF_RimKata_NoCompatibilityFeatures>Żaden obsługiwany zgodny mod nie jest aktywny.</KRWF_RimKata_NoCompatibilityFeatures>
+  <KRWF_RimKata_CompatibilityUnavailable>Nie udało się zastosować tej łatki zgodności.</KRWF_RimKata_CompatibilityUnavailable>
+  <KRWF_RimKata_AllConditions>Wszystkie warunki</KRWF_RimKata_AllConditions>
+  <KRWF_RimKata_AllRequirements>Aby użyć tej funkcji, trzeba spełnić\nwszystkie wybrane warunki.</KRWF_RimKata_AllRequirements>
+  <KRWF_RimKata_CompactCount>{0}</KRWF_RimKata_CompactCount>
+</LanguageData>

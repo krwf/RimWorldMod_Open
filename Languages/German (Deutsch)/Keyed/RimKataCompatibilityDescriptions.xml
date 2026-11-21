@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <KRWF_RimKata_PatchContents>Patchdetails</KRWF_RimKata_PatchContents>
+  <KRWF_RimKata_CompatibilityDescriptionIntro>Spezielle Kompatibilitätspatches werden nur auf Mods angewendet, die mit RimKata in Konflikt stehen oder zusätzliche Integration benötigen.</KRWF_RimKata_CompatibilityDescriptionIntro>
+  <KRWF_RimKata_CompatibilityPartial>Teilweise angewendet</KRWF_RimKata_CompatibilityPartial>
+  <KRWF_RimKata_CompatibilityNotApplied>Nicht verfügbar</KRWF_RimKata_CompatibilityNotApplied>
+  <KRWF_RimKata_CompatPSControl>Verbindet Eingaben, Feuern in Bewegung, zwei Waffen und besondere Haltungen bei direkter Steuerung mit PS.</KRWF_RimKata_CompatPSControl>
+  <KRWF_RimKata_CompatIWRendering>Behält IWs Darstellung der Hauptwaffe bei und integriert die Darstellung der Nebenwaffe.</KRWF_RimKata_CompatIWRendering>
+  <KRWF_RimKata_CompatIWCombat>Verbindet IWs Kampfwartezeiten und Nahkampfangriffe mit RimKatas Kampf.</KRWF_RimKata_CompatIWCombat>
+  <KRWF_RimKata_CompatSidearmsUnarmed>Verbindet das Verstauen und Wiederanlegen beider Waffen bei erzwungenem unbewaffnetem Kampf.</KRWF_RimKata_CompatSidearmsUnarmed>
+  <KRWF_RimKata_CompatSidearmsSecondary>Ermöglicht das Anlegen einer Nebenwaffe per Mittelklick.</KRWF_RimKata_CompatSidearmsSecondary>
+  <KRWF_RimKata_CompatPocketSandExchange>Behält die Nebenwaffe beim Waffenwechsel bei.</KRWF_RimKata_CompatPocketSandExchange>
+  <KRWF_RimKata_CompatMeleeAnimationRendering>Integriert die Animationsdarstellung der Nebenwaffe.</KRWF_RimKata_CompatMeleeAnimationRendering>
+  <KRWF_RimKata_CompatMeleeAnimationReplay>Verbindet die Wiedergabe animierter Nahkampfangriffe mit den Waffenplätzen.</KRWF_RimKata_CompatMeleeAnimationReplay>
+  <KRWF_RimKata_CompatDACDefense>Verbindet Ausweichen, Parieren, Streifschäden und Waffenauswahl.</KRWF_RimKata_CompatDACDefense>
+  <KRWF_RimKata_CompatInkDefense>Verbindet Nahkampfausweichen, Parieren und Reaktionen auf zusätzlichen Schaden.</KRWF_RimKata_CompatInkDefense>
+  <KRWF_RimKata_CompatMonolynStorage>Ermöglicht das Anlegen von Waffen aus Kodex oder Laterne als Nebenwaffen.</KRWF_RimKata_CompatMonolynStorage>
+  <KRWF_RimKata_CompatReboundSecondary>Verbindet Reflexionsprüfungen und Schaden der Nebenwaffe.</KRWF_RimKata_CompatReboundSecondary>
+  <KRWF_RimKata_CompatRunAndGunOpening>Übergibt das Feuern in Bewegung an den Beginn des RimKata-Kampfs.</KRWF_RimKata_CompatRunAndGunOpening>
+  <KRWF_RimKata_CompatMuzzleFlashPose>Verbindet die Mündungsfeuerpositionen für Nebenwaffen und besondere Haltungen.</KRWF_RimKata_CompatMuzzleFlashPose>
+  <KRWF_RimKata_CompatRatkinRendering>Verbindet Größe und Rückstoß von Ratkin-Waffen mit der Darstellung jedes Waffenplatzes.</KRWF_RimKata_CompatRatkinRendering>
+  <KRWF_RimKata_CompatSYSRendering>Integriert die SYS-Scheidendarstellung für die Nebenwaffe.</KRWF_RimKata_CompatSYSRendering>
+  <KRWF_RimKata_CompatPocketSandSecondary>Ermöglicht das Anlegen einer Nebenwaffe per Mittelklick.</KRWF_RimKata_CompatPocketSandSecondary>
+  <KRWF_RimKata_CompatCEAmmo>Verbindet Munitionsprüfungen und automatisches Nachladen.</KRWF_RimKata_CompatCEAmmo>
+  <KRWF_RimKata_CompatCEAssistedReload>Verbindet unterstütztes Nachladen für die Nebenwaffe.</KRWF_RimKata_CompatCEAssistedReload>
+  <KRWF_RimKata_CompatCELoadout>Berücksichtigt die Nebenwaffe bei Gewicht, Volumen und Ausrüstungserzeugung.</KRWF_RimKata_CompatCELoadout>
+  <KRWF_RimKata_CompatCEReload>Ermöglicht Nachladeaufträgen die Verwendung der Nebenwaffe.</KRWF_RimKata_CompatCEReload>
+  <KRWF_RimKata_CompatCEGizmos>Zeigt Munitions- und Nachladebefehle für die Nebenwaffe.</KRWF_RimKata_CompatCEGizmos>
+  <KRWF_RimKata_CompatCEFireModes>Verbindet Feuer- und Zielmodusbefehle für die Nebenwaffe.</KRWF_RimKata_CompatCEFireModes>
+  <KRWF_RimKata_CompatCEFiring>Verbindet RimKatas Feuerzyklus und Genauigkeitsanpassungen mit CE-Schüssen.</KRWF_RimKata_CompatCEFiring>
+  <KRWF_RimKata_CompatCEMelee>Verbindet RimKatas Verteidigung mit CE-Nahkampfangriffen.</KRWF_RimKata_CompatCEMelee>
+  <KRWF_RimKata_CompatCERiposte>Verbindet RimKatas Verteidigung mit CE-Ripostenschaden.</KRWF_RimKata_CompatCERiposte>
+  <KRWF_RimKata_CompatCEProjectiles>Verbindet RimKatas Ausweichen und Abfangen mit CE-Projektilen.</KRWF_RimKata_CompatCEProjectiles>
+  <KRWF_RimKata_CompatCEDirectionalFire>Verbindet RimKatas Streufeuer mit CE-Schüssen.</KRWF_RimKata_CompatCEDirectionalFire>
+  <KRWF_RimKata_CompatCEGroundPose>Verbindet RimKatas besondere Haltungen mit CE-Schüssen.</KRWF_RimKata_CompatCEGroundPose>
+  <KRWF_RimKata_CompatMultiplayerRwmt>Synchronisiert RimKata-Befehle wie Nebenwaffen anlegen, konzentrierte Angriffe, Streufeuer und Überwältigen.</KRWF_RimKata_CompatMultiplayerRwmt>
+  <KRWF_RimKata_CompatMultiplayerColony>Führt RimKata-Kämpfe beim Host aus und sendet Waffen-, Haltungs- und Überwältigungszustände an andere Spieler.</KRWF_RimKata_CompatMultiplayerColony>
+  <KRWF_RimKata_CompatMultiplayerTogether>Bewahrt den RimKata-Zustand bei Figuren- und Auftragsübertragungen und verbindet Befehlsrechte und Kampfzustand bei Besuchen und Überfällen.</KRWF_RimKata_CompatMultiplayerTogether>
+  <KRWF_RimKata_CompatMultiplayerProfiles>Überträgt Hostprofile und hält persönliche Profile getrennt.</KRWF_RimKata_CompatMultiplayerProfiles>
+  <KRWF_RimKata_CompatCESummary>Verbindet Munition, Nachladen, Feuermodi, Befehle, Gewicht und Volumen der Nebenwaffe. Verknüpft RimKatas Ausweichen, Abfangen, Streufeuer und besondere Haltungen mit CEs Schüssen, Nahkampfverteidigung und Projektilverarbeitung.</KRWF_RimKata_CompatCESummary>
+</LanguageData>

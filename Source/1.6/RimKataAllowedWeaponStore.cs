@@ -449,9 +449,19 @@ namespace KRWF.RimKata
             {
                 if (!Ready || published || failed.Count != 0)
                     throw new InvalidOperationException("Weapon refresh is not ready for a complete save.");
-                foreach (KeyValuePair<ThingDef, RimKataAllowedWeaponDef> entry in records)
-                    Save(entry);
-                PublishSaved();
+                try
+                {
+                    foreach (KeyValuePair<ThingDef, RimKataAllowedWeaponDef> entry in records)
+                        Save(entry);
+                }
+                finally
+                {
+                    // The first confirmation already accepted every successful write.
+                    // Publish those files even if a later write fails; do not write or
+                    // retry any remaining entry without the partial-save confirmation.
+                    PublishSaved(false);
+                }
+                published = true;
             }
 
             internal void CommitPartial(out int savedCount, out int failedCount)
@@ -488,7 +498,7 @@ namespace KRWF.RimKata
                 }
             }
 
-            private void PublishSaved()
+            private void PublishSaved(bool complete = true)
             {
                 foreach (ThingDef definition in saved)
                 {
@@ -497,7 +507,7 @@ namespace KRWF.RimKata
                 }
                 // The subsequent preparation pass must not retry failed entries implicitly.
                 foreach (ThingDef definition in failed) RetryOnRefresh.Add(definition);
-                published = true;
+                published = complete;
             }
         }
 
@@ -540,6 +550,7 @@ namespace KRWF.RimKata
         }
 
         private static bool IsDataFailure(Exception exception) => exception is XmlException
+            || exception is InvalidDataException
             || exception is IOException || exception is UnauthorizedAccessException
             || exception is FormatException || exception is OverflowException;
 

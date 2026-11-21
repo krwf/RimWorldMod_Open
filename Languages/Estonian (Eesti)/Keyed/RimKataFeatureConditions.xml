@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <KRWF_RimKata_CompatibilityFeatures>Ühilduvus</KRWF_RimKata_CompatibilityFeatures>
+  <KRWF_RimKata_RoEDualWield>RoE - Kaks relva</KRWF_RimKata_RoEDualWield>
+  <KRWF_RimKata_RoEMovingFire>RoE - Liikumisel tulistamine</KRWF_RimKata_RoEMovingFire>
+  <KRWF_RimKata_NoCompatibilityFeatures>Ükski toetatud ühilduv mod pole aktiivne.</KRWF_RimKata_NoCompatibilityFeatures>
+  <KRWF_RimKata_CompatibilityUnavailable>Seda ühilduvusparandust ei saanud rakendada.</KRWF_RimKata_CompatibilityUnavailable>
+  <KRWF_RimKata_AllConditions>Kõik tingimused</KRWF_RimKata_AllConditions>
+  <KRWF_RimKata_AllRequirements>Selle funktsiooni kasutamiseks peavad\nkõik valitud tingimused olema täidetud.</KRWF_RimKata_AllRequirements>
+  <KRWF_RimKata_CompactCount>{0}</KRWF_RimKata_CompactCount>
+</LanguageData>

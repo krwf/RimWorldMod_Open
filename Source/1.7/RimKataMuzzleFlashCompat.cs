@@ -16,6 +16,12 @@ namespace KRWF.RimKata
             internal Vector3 center;
         }
 
+        private struct FlashState
+        {
+            internal FlashScope previous;
+            internal bool entered;
+        }
+
         [ThreadStatic] private static FlashScope current;
 
         internal static void Apply(Harmony harmony)
@@ -24,6 +30,7 @@ namespace KRWF.RimKata
             if (utility == null)
                 return;
 
+            RimKataCompatibilityCatalog.Expect("MuzzleFlash", utility, "Muzzle Flash", "MuzzleFlashPose");
             Type flashDef = RimKataActiveModTypes.Find("MuzzleFlash.MuzzleFlashDef");
             Type burstPatch = RimKataActiveModTypes.Find("MuzzleFlash.Patch.HarmonyPatch_Verb");
             MethodInfo burst = burstPatch == null ? null : AccessTools.Method(
@@ -51,10 +58,12 @@ namespace KRWF.RimKata
                 RimKataStartupPatches.Patch(adapter, spawn, prefix: Patch(nameof(SpawnFlashPrefix)));
                 RimKataStartupPatches.Patch(adapter, primary, postfix: Patch(nameof(IsPrimaryVerbPostfix)));
                 RimKataStartupPatches.Patch(adapter, available, postfix: Patch(nameof(FlashAvailablePostfix)));
+                RimKataCompatibilityCatalog.Set("MuzzleFlash", "MuzzleFlashPose");
             }
             catch
             {
                 adapter.UnpatchAll(adapter.Id);
+                RimKataCompatibilityCatalog.Set("MuzzleFlash", "MuzzleFlashPose", false);
                 throw;
             }
         }
@@ -62,13 +71,16 @@ namespace KRWF.RimKata
         private static HarmonyMethod Patch(string name) =>
             new HarmonyMethod(typeof(RimKataMuzzleFlashCompat), name);
 
-        private static void BeginFlash(Verb __0, out FlashScope __state)
+        private static void BeginFlash(Verb __0, out FlashState __state)
         {
-            __state = current;
+            __state = new FlashState { previous = current, entered = true };
             current = new FlashScope { verb = __0 };
         }
 
-        private static void EndFlash(FlashScope __state) => current = __state;
+        private static void EndFlash(FlashState __state)
+        {
+            if (__state.entered) current = __state.previous;
+        }
 
         private static void SpawnFlashPrefix(ref Vector3 __2)
         {

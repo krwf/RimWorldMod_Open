@@ -48,6 +48,7 @@ namespace KRWF.RimKata
             public bool statsKnown = true;
             public bool publicationTarget;
             public bool sourcesPending;
+            public bool featuresChanged;
             public MapUsers publicationUsers;
             public int publicationSteps;
             public int statsTooltipTick = -1;
@@ -85,7 +86,7 @@ namespace KRWF.RimKata
             if (!pawn.Spawned) return;
             try
             {
-                if (entry.sourcesPending || !entry.traitsKnown || !entry.skillsKnown || !entry.statsKnown)
+                if (RimKataFeatureAccess.HasRules || entry.sourcesPending || !entry.traitsKnown || !entry.skillsKnown || !entry.statsKnown)
                     NotifyPawnSpawned(pawn);
                 else PublishAccess(pawn, entry.accessState == AccessGranted);
             }
@@ -163,6 +164,12 @@ namespace KRWF.RimKata
                 hasSource = RefreshAccessSources(pawn, entry, refreshStats: refreshPersonal);
             }
             UpdateRegisteredUser(pawn, hasSource);
+            if (entry.featuresChanged)
+            {
+                entry.featuresChanged = false;
+                RimKataFeatureAccess.NotifyChanged(pawn);
+            }
+            RimKataRulesOfEngagementEquipment.RefreshPawn(pawn);
             if (wasQualified && IsCachedQualifiedPawn(pawn))
                 RimKataDormantHostileMovementRegistry.NotifyAccessChanged(pawn, true);
         }
@@ -176,7 +183,11 @@ namespace KRWF.RimKata
             if (id > 0 && page < RimKataFlyingKickApproach.pages.Length
                 && RimKataFlyingKickApproach.pages[page]?[id & RimKataFlyingKickApproach.PageMask]?.pawn == pawn)
                 RimKataFlyingKickApproach.NotifyDespawned(pawn);
-            if (TryGetEntry(pawn, out Entry entry)) RemovePublishedAccess(pawn, entry);
+            if (TryGetEntry(pawn, out Entry entry))
+            {
+                RimKataDormantHostileMovementRegistry.NotifyDespawned(pawn, entry.publishedMap);
+                RemovePublishedAccess(pawn, entry);
+            }
         }
 
         internal static void NotifyTargetChanged(Pawn pawn)
@@ -228,6 +239,7 @@ namespace KRWF.RimKata
             RimKataSecondaryHandRequirement.Reset();
             RimKataEquippedWeaponPlans.Clear();
             RimKataStatActivation.ResetGame();
+            RimKataFeatureAccess.ResetGame();
             RimKataWeaponEffects.ResetGame();
             RimKataWeaponExecutionRuntime.ResetGame();
             RimKataStrengthUtility.ResetGame();
@@ -262,7 +274,7 @@ namespace KRWF.RimKata
             List<Map> maps = Find.Maps;
             // A side previously disabled may contain stat candidates that were never
             // qualified. Rebuild registration once at this settings boundary, not in tick.
-            if (RimKataStatActivation.Enabled)
+            if (RimKataStatActivation.Enabled || RimKataFeatureAccess.HasRules)
             {
                 foreach (Map map in maps)
                 {
@@ -301,7 +313,24 @@ namespace KRWF.RimKata
                 IReadOnlyList<Pawn> pawns = maps[i].mapPawns.AllPawnsSpawned;
                 for (int j = 0; j < pawns.Count; j++)
                 {
-                    NotifyPawnSpawned(pawns[j], refreshPersonal: RimKataStatActivation.Enabled);
+                    NotifyPawnSpawned(pawns[j], refreshPersonal: RimKataStatActivation.Enabled || RimKataFeatureAccess.HasRules);
+                }
+            }
+        }
+
+        internal static void RefreshFeatureSettings()
+        {
+            if (Current.Game == null) return;
+            foreach (Map map in Find.Maps)
+            {
+                IReadOnlyList<Pawn> pawns = map.mapPawns.AllPawnsSpawned;
+                for (int i = 0; i < pawns.Count; i++)
+                {
+                    Pawn pawn = pawns[i];
+                    if (pawn.health == null || pawn.Dead) continue;
+                    Entry entry = entries.GetValue(pawn, CreateEntry);
+                    entry.featuresChanged = true;
+                    NotifyPawnSpawned(pawn, refreshPersonal: true);
                 }
             }
         }
@@ -314,7 +343,7 @@ namespace KRWF.RimKata
             bool unrestricted = RimKataTargetAccess.IsEnabled(pawn);
             if (entry.unrestricted != unrestricted) entry.qualificationTooltip = null;
             entry.unrestricted = unrestricted;
-            bool permittedSource = hasSource || unrestricted;
+            bool permittedSource = hasSource || unrestricted || RimKataFeatureAccess.HasAnyFeatureAccess(pawn);
             if (entry.publishedMap != null && entry.publishedMap != map)
                 RemovePublishedAccess(pawn, entry);
             if (map == null) return;
@@ -362,7 +391,8 @@ namespace KRWF.RimKata
                     TryPublicationStep(pawn, entry, PublishParticipant,
                         () => RimKataResponseVisualParticipantCache.NotifyQualificationChanged(pawn, false));
                 TryPublicationStep(pawn, entry, PublishStrength,
-                    () => RimKataStrengthUtility.NotifyQualificationChanged(pawn, qualified));
+                    () => RimKataStrengthUtility.NotifyQualificationChanged(pawn,
+                        qualified && RimKataEligibility.HasRimKataAccess(pawn)));
                 if (qualified)
                 {
                     // Participant consumers must not see a grant before its core data is ready.
@@ -847,7 +877,9 @@ namespace KRWF.RimKata
             entry.sourcesPending = true;
             try
             {
+                bool previousAccess = entry.accessState == AccessGranted;
                 bool hasSource = StoreAccess(entry, ResolveAccess(pawn, entry, refreshStats));
+                entry.featuresChanged |= RimKataFeatureAccess.RefreshPawn(pawn) || previousAccess != hasSource;
                 entry.sourcesPending = false;
                 return hasSource;
             }
@@ -866,7 +898,8 @@ namespace KRWF.RimKata
 
         private static bool ResolveAccess(Pawn pawn, Entry entry, bool refreshStats = false)
         {
-            if (ResolveOtherSources(pawn, entry))
+            bool otherSource = ResolveOtherSources(pawn, entry);
+            if (otherSource && !RimKataFeatureAccess.NeedsStats(pawn))
             {
                 // Another source keeps access valid; stat-only monitoring is unnecessary.
                 entry.statsKnown = true;
@@ -875,7 +908,8 @@ namespace KRWF.RimKata
             }
             entry.statsKnown = RimKataStatActivation.TryReadQualified(pawn,
                 out bool qualified, refresh: refreshStats);
-            return entry.statsQualified = qualified;
+            entry.statsQualified = qualified;
+            return otherSource || qualified;
         }
 
         private static bool ResolveOtherSources(Pawn pawn, Entry entry)
@@ -945,7 +979,7 @@ namespace KRWF.RimKata
                 if (skills) entry.skillsKnown = false;
                 bool previous = entry.accessState == AccessGranted;
                 bool hasAccess = RefreshAccessSources(pawn, entry);
-                changed = previous != hasAccess || !entry.qualificationPublished;
+                changed = previous != hasAccess || entry.featuresChanged || !entry.qualificationPublished;
                 entry.qualificationTooltip = null;
                 // Reuse source results in FinishAccessInvalidation without re-reading skills/traits.
             }
@@ -962,7 +996,7 @@ namespace KRWF.RimKata
             {
                 bool previous = entry.accessState == AccessGranted;
                 bool hasAccess = RefreshAccessSources(pawn, entry);
-                changed = previous != hasAccess || !entry.qualificationPublished;
+                changed = previous != hasAccess || entry.featuresChanged || !entry.qualificationPublished;
                 entry.statsTooltipTick = -1;
                 entry.qualificationTooltip = null;
             }
@@ -1045,6 +1079,7 @@ namespace KRWF.RimKata
                 return;
             }
 
+            hasAccess |= RimKataFeatureAccess.HasAnyFeatureAccess(pawn);
             if (hasAccess)
             {
                 RegisteredUser registeredUser = registeredUsers.GetValue(
@@ -1182,9 +1217,26 @@ namespace KRWF.RimKata
     [HarmonyPatch(typeof(Pawn), nameof(Pawn.DeSpawn))]
     internal static class Patch_PawnDeSpawn_RimKataEligibilityCache
     {
-        private static void Prefix(Pawn __instance)
+        private static void Prefix(Pawn __instance, out bool __state)
         {
-            RimKataEligibilityCache.NotifyPawnDespawned(__instance);
+            __state = __instance.Spawned;
+        }
+
+        private static Exception Finalizer(Pawn __instance, bool __state, Exception __exception)
+        {
+            // publishedMap retains the old map even after the native despawn clears Map.
+            // A cancelled despawn, or a callback that has already respawned the pawn,
+            // must retain its current qualification and participants.
+            if (__state && !__instance.Spawned)
+            {
+                try { RimKataEligibilityCache.NotifyPawnDespawned(__instance); }
+                catch (Exception exception)
+                {
+                    Log.Error("[RimKata] Could not finish qualification cleanup after despawning pawn "
+                        + __instance.thingIDNumber + ": " + exception);
+                }
+            }
+            return __exception;
         }
     }
 

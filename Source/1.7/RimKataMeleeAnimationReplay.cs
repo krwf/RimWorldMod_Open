@@ -50,6 +50,8 @@ namespace KRWF.RimKata
                 mainTexture = Shader.PropertyToID("_MainTex"); mainColor = Shader.PropertyToID("_Color");
                 RimKataMeleeAnimationAttackBridge.Apply(harmony);
                 enabled = true;
+                RimKataCompatibilityCatalog.Set("MeleeAnimation", "MeleeAnimationReplay",
+                    RimKataMeleeAnimationAttackBridge.Installed);
             }
             catch (Exception exception) { Disable(exception); }
         }
@@ -396,6 +398,7 @@ namespace KRWF.RimKata
         private static void Disable(Exception exception)
         {
             enabled = false;
+            RimKataCompatibilityCatalog.Set("MeleeAnimation", "MeleeAnimationReplay", false);
             Log.Warning("[RimKata] Independent Melee Animation playback disabled; shared rendering remains available. " + exception);
         }
 

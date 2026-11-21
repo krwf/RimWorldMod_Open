@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <KRWF_RimKata_CompatibilityFeatures>Kompatibilitet</KRWF_RimKata_CompatibilityFeatures>
+  <KRWF_RimKata_RoEDualWield>RoE - To våben</KRWF_RimKata_RoEDualWield>
+  <KRWF_RimKata_RoEMovingFire>RoE - Skydning i bevægelse</KRWF_RimKata_RoEMovingFire>
+  <KRWF_RimKata_NoCompatibilityFeatures>Ingen understøttet kompatibel mod er aktiv.</KRWF_RimKata_NoCompatibilityFeatures>
+  <KRWF_RimKata_CompatibilityUnavailable>Denne kompatibilitetsrettelse kunne ikke anvendes.</KRWF_RimKata_CompatibilityUnavailable>
+  <KRWF_RimKata_AllConditions>Alle betingelser</KRWF_RimKata_AllConditions>
+  <KRWF_RimKata_AllRequirements>Alle valgte betingelser skal være opfyldt\nfor at bruge denne funktion.</KRWF_RimKata_AllRequirements>
+  <KRWF_RimKata_CompactCount>{0}</KRWF_RimKata_CompactCount>
+</LanguageData>

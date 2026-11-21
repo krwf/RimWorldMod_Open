@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <KRWF_RimKata_CompatibilityFeatures>Compatibilidade</KRWF_RimKata_CompatibilityFeatures>
+  <KRWF_RimKata_RoEDualWield>RoE - Duas armas</KRWF_RimKata_RoEDualWield>
+  <KRWF_RimKata_RoEMovingFire>RoE - Disparo em movimento</KRWF_RimKata_RoEMovingFire>
+  <KRWF_RimKata_NoCompatibilityFeatures>Nenhum mod compatível suportado está ativo.</KRWF_RimKata_NoCompatibilityFeatures>
+  <KRWF_RimKata_CompatibilityUnavailable>Não foi possível aplicar esta correção de compatibilidade.</KRWF_RimKata_CompatibilityUnavailable>
+  <KRWF_RimKata_AllConditions>Todos os requisitos</KRWF_RimKata_AllConditions>
+  <KRWF_RimKata_AllRequirements>É necessário cumprir todos os requisitos\nselecionados para usar esta função.</KRWF_RimKata_AllRequirements>
+  <KRWF_RimKata_CompactCount>{0}</KRWF_RimKata_CompactCount>
+</LanguageData>

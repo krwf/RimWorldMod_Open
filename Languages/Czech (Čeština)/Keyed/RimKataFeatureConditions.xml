@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <KRWF_RimKata_CompatibilityFeatures>Kompatibilita</KRWF_RimKata_CompatibilityFeatures>
+  <KRWF_RimKata_RoEDualWield>RoE - Dvě zbraně</KRWF_RimKata_RoEDualWield>
+  <KRWF_RimKata_RoEMovingFire>RoE - Střelba za pohybu</KRWF_RimKata_RoEMovingFire>
+  <KRWF_RimKata_NoCompatibilityFeatures>Není aktivní žádný podporovaný kompatibilní mod.</KRWF_RimKata_NoCompatibilityFeatures>
+  <KRWF_RimKata_CompatibilityUnavailable>Tuto opravu kompatibility se nepodařilo použít.</KRWF_RimKata_CompatibilityUnavailable>
+  <KRWF_RimKata_AllConditions>Všechny podmínky</KRWF_RimKata_AllConditions>
+  <KRWF_RimKata_AllRequirements>Pro použití této funkce musí být splněny\nvšechny vybrané podmínky.</KRWF_RimKata_AllRequirements>
+  <KRWF_RimKata_CompactCount>{0}</KRWF_RimKata_CompactCount>
+</LanguageData>

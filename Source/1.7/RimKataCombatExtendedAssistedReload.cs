@@ -69,6 +69,7 @@ namespace KRWF.RimKata
                 Install(AccessTools.Method(typeof(RimKataMapComponent), nameof(RimKataMapComponent.MapComponentTick)), nameof(TickPostfix), true);
                 Install(AccessTools.Method(typeof(RimKataMapComponent), nameof(RimKataMapComponent.MapRemoved)), nameof(MapRemovedPrefix), false);
                 Install(AccessTools.Method(typeof(RimKataMapComponent), nameof(RimKataMapComponent.ExposeData)), nameof(ExposePostfix), true);
+                RimKataCompatibilityCatalog.Set("CE", "CEAssistedReload");
             }
             catch (Exception exception)
             {

@@ -14,7 +14,7 @@ namespace KRWF.RimKata
     // The map index is seeded once; later lookups use spawn events and known holders.
     internal static class RimKataMultiplayerTogetherSnapshot
     {
-        internal const int SchemaVersion = 1;
+        internal const int SchemaVersion = 2;
         private const int Magic = 0x524B5350, MaximumRecords = 8192, MaximumPacket = 2 * 1024 * 1024;
         private static readonly Dictionary<Map, Context> contexts = new Dictionary<Map, Context>();
         private static bool initialized;
@@ -64,7 +64,6 @@ namespace KRWF.RimKata
             initialized = true;
         }
 
-        internal static bool IsApplying(Map map) => map != null && applyingMap == map;
         internal static void MarkDirty(Map map)
         {
             if (map != null && contexts.TryGetValue(map, out Context context)) unchecked { ++context.dirty; }
@@ -214,8 +213,14 @@ namespace KRWF.RimKata
             // A participant leaving a motion needs its final canonical placement once.
             foreach (Pawn pawn in positioned.Concat(context.positioned).Distinct())
                 if (pawn != null && !pawn.Destroyed && !pawn.Dead && pawn.MapHeld == map)
-                { RegisterKnownThing(map, pawn); packet.placements.Add(Placement.Capture(pawn)); }
-            context.positioned.Clear(); context.positioned.UnionWith(positioned.Where(p => p != null));
+                {
+                    Placement placement = Placement.Capture(pawn);
+                    if (placement == null) continue; // Together owns transfers into ordinary holders.
+                    RegisterKnownThing(map, pawn);
+                    packet.placements.Add(placement);
+                }
+            context.positioned.Clear();
+            context.positioned.UnionWith(packet.placements.Where(p => positioned.Contains(p.pawn)).Select(p => p.pawn));
             var required = new HashSet<Thing>();
             foreach (var state in packet.combat)
             { required.Add(state.pawn); required.Add(state.primaryWeaponCycle?.weapon); required.Add(state.secondaryWeaponCycle?.weapon); }
@@ -390,8 +395,23 @@ namespace KRWF.RimKata
                     else { thing.Position = record.position; thing.Rotation = record.rotation; }
                     context.managed.Add(thing);
                 }
-                foreach (Placement placement in packet.placements) placement.DetachForTransfer();
-                foreach (Placement placement in packet.placements) placement.Apply(map);
+                var transfers = packet.placements.Select(p => new PlacementTransfer(p.pawn)).ToArray();
+                try
+                {
+                    foreach (Placement placement in packet.placements) placement.DetachForTransfer();
+                    foreach (Placement placement in packet.placements) placement.Apply(map);
+                }
+                catch
+                {
+                    // A failed callback must not strand this or a later, already detached pawn.
+                    // Successfully placed pawns and ownership acquired by another callback stay put.
+                    foreach (PlacementTransfer transfer in transfers) transfer.RestoreDetached();
+                    throw;
+                }
+                foreach (var old in subdue.active)
+                    if (Belongs(context, old.pawn)
+                        && !packet.placements.Any(p => p.pawn == old.target))
+                        ReleasePreviousCarry(old.pawn, old.target, map);
                 var liveSpecials = new HashSet<int>(packet.special.Select(s => s.id));
                 foreach (Thing old in (ending ? context.generated : context.managed)
                     .Where(t => !liveSpecials.Contains(t.thingIDNumber)).ToArray())
@@ -444,6 +464,17 @@ namespace KRWF.RimKata
         private static int Shift(int tick, int offset) => tick < 0 ? tick
             : (int)Math.Max(0L, Math.Min(int.MaxValue, (long)tick + offset));
 
+        private static void ReleasePreviousCarry(Pawn carrier, Pawn target, Map map)
+        {
+            ThingOwner contents = carrier?.carryTracker?.innerContainer;
+            if (target == null || target.Destroyed || target.Spawned
+                || contents == null || target.holdingOwner != contents) return;
+            // No new RK placement owns this pawn. Release only the old RK carry;
+            // a native holder handoff that has already happened remains untouched.
+            if (!contents.TryDrop(target, carrier.PositionHeld, map, ThingPlaceMode.Near, out _))
+                throw new InvalidOperationException("RK previous carried pawn could not be released.");
+        }
+
         private static void RemoveGenerated(Context context, Thing thing)
         {
             if (thing is RimKataPushMotion push) finishingPush(push) = true;
@@ -463,7 +494,7 @@ namespace KRWF.RimKata
 
         private static void PreserveDetached(Thing thing, IntVec3 cell, Map map)
         {
-            if (thing.Destroyed || thing.Spawned) return;
+            if (thing.Destroyed || thing.Spawned || thing.holdingOwner != null) return;
             if (Find.Maps.Contains(map) && cell.InBounds(map)) GenSpawn.Spawn(thing, cell, map, thing.Rotation);
             else if (thing is Pawn pawn && !Find.WorldPawns.Contains(pawn))
                 Find.WorldPawns.PassToWorld(pawn, PawnDiscardDecideMode.Decide);
@@ -555,6 +586,56 @@ namespace KRWF.RimKata
             }
         }
 
+        private sealed class PlacementTransfer
+        {
+            private readonly Pawn pawn;
+            private readonly ThingOwner owner;
+            private readonly Map map;
+            private readonly IntVec3 position;
+            private readonly Rot4 rotation;
+            private readonly bool wasPlaced;
+
+            internal PlacementTransfer(Pawn pawn)
+            {
+                this.pawn = pawn;
+                owner = pawn.holdingOwner;
+                map = pawn.MapHeld;
+                position = pawn.PositionHeld;
+                rotation = pawn.Rotation;
+                wasPlaced = pawn.Spawned || owner != null;
+            }
+
+            private bool Detached => wasPlaced && !pawn.Destroyed && !pawn.Dead
+                && !pawn.Spawned && pawn.holdingOwner == null;
+
+            internal void RestoreDetached()
+            {
+                if (!Detached) return;
+                try
+                {
+                    if (owner != null && (!(owner.Owner is Thing thing) || !thing.Destroyed))
+                        owner.TryAdd(pawn, false);
+                    if (!Detached) return;
+                    if (map != null && Find.Maps.Contains(map) && position.InBounds(map))
+                        GenSpawn.Spawn(pawn, position, map, rotation);
+                }
+                catch (Exception exception)
+                {
+                    Log.Warning("[RimKata] Together could not restore a detached pawn's previous placement: " + exception);
+                }
+                if (!Detached) return;
+                try
+                {
+                    if (!Find.WorldPawns.Contains(pawn))
+                        Find.WorldPawns.PassToWorld(pawn, PawnDiscardDecideMode.KeepForever);
+                }
+                catch (Exception exception)
+                {
+                    Log.Error("[RimKata] Together could not preserve detached pawn " + pawn.ThingID + ": " + exception);
+                }
+            }
+        }
+
         internal sealed class Placement : IExposable
         {
             public Pawn pawn, carrier;
@@ -572,6 +653,7 @@ namespace KRWF.RimKata
                 { result.kind = 1; result.carrier = tracker.pawn; }
                 else if (pawn.ParentHolder is RimKataThrownPawn thrown)
                 { result.kind = 2; result.container = thrown; }
+                else if (pawn.ParentHolder != null) return null;
                 else throw new InvalidDataException("Unsupported RK pawn holder.");
                 return result;
             }

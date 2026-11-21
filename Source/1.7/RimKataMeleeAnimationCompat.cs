@@ -41,6 +41,8 @@ namespace KRWF.RimKata
         {
             Type renderer = RimKataActiveModTypes.Find("AM.AnimRenderer");
             if (renderer == null) return;
+            RimKataCompatibilityCatalog.Expect("MeleeAnimation", renderer, "Melee Animation",
+                "MeleeAnimationRendering", "MeleeAnimationReplay");
 
             Type part = RimKataActiveModTypes.Find(renderer.Assembly, "AnimPartData");
             Type snapshot = RimKataActiveModTypes.Find(renderer.Assembly, "AnimPartSnapshot");
@@ -119,9 +121,11 @@ namespace KRWF.RimKata
             catch
             {
                 failed = true;
+                RimKataCompatibilityCatalog.Set("MeleeAnimation", "MeleeAnimationRendering", false);
                 throw;
             }
             EquipmentRenderingEnabled = true;
+            RimKataCompatibilityCatalog.Set("MeleeAnimation", "MeleeAnimationRendering");
             RimKataMeleeAnimationReplay.Apply(harmony);
         }
 
@@ -444,6 +448,7 @@ namespace KRWF.RimKata
         {
             if (failed) return;
             failed = true;
+            RimKataCompatibilityCatalog.Set("MeleeAnimation", "MeleeAnimationRendering", false);
             current = null;
             Log.Warning("[RimKata] Melee Animation secondary rendering disabled after an error: " + exception);
         }

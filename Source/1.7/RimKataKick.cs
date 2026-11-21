@@ -76,7 +76,7 @@ namespace KRWF.RimKata
                 if (now < kick.cooldownUntil) return;
             }
             if (wasStaggered && !observed) return;
-            if (RimKataTargetAccess.SettingsFor(pawn)?.kickEnabled != true
+            if (!RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.Kick)
                 || !ReadyPawn(pawn)) return;
             Thing closeTarget = CloseTarget(pawn, combat);
             if (closeTarget == null) return;
@@ -181,7 +181,7 @@ namespace KRWF.RimKata
                 return;
             }
             var settings = RimKataTargetAccess.SettingsFor(pawn);
-            if (settings?.kickEnabled != true || !ReadyPawn(pawn)
+            if (!RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.Kick) || !ReadyPawn(pawn)
                 || pawn.stances.stagger.Staggered || !InTouch(pawn, target)) return;
             Rot4 facing = pawn.Rotation;
             Rot4 strikeFacing = facing == Rot4.South ? Rand.Bool ? Rot4.East : Rot4.West : facing;

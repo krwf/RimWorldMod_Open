@@ -21,7 +21,7 @@ namespace KRWF.RimKata
         public string Id { get; }
         public string Name { get; private set; }
         public RimKataSettingsProfile Values { get; private set; }
-        public int Version { get; }
+        public int Version { get; private set; }
         internal RimKataProfileOrigin Origin { get; }
         internal RimKataSettings RuntimeSettings { get; private set; }
         internal string FilePath { get; set; }
@@ -46,11 +46,13 @@ namespace KRWF.RimKata
             RuntimeSettings = new RimKataSettings();
             values.ApplyTo(RuntimeSettings);
         }
+
+        internal void AcceptSavedVersion(int version) => Version = version;
     }
 
     public sealed class RimKataProfileStore
     {
-        internal const int CurrentProfileVersion = 1;
+        internal const int CurrentProfileVersion = 2;
         private const string ProfileTypeName = "KRWF.RimKata.RimKataSettingsProfileDef";
         private const string NormalId = "RimKata_Profile_Normal";
         private const string OpId = "RimKata_Profile_Op";
@@ -520,7 +522,7 @@ namespace KRWF.RimKata
                     {
                         writer.WriteStartElement("Defs");
                         writer.WriteStartElement(ProfileTypeName);
-                        writer.WriteAttributeString("version", profile.Version.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                        writer.WriteAttributeString("version", CurrentProfileVersion.ToString(System.Globalization.CultureInfo.InvariantCulture));
                         writer.WriteElementString("defName", profile.Id);
                         writer.WriteElementString("label", name);
                         writer.WriteStartElement("entries");
@@ -542,6 +544,8 @@ namespace KRWF.RimKata
                     File.Move(temporary, destination);
                     profile.FilePath = destination;
                 }
+                // Only a successful XML write upgrades a version 1 profile.
+                profile.AcceptSavedVersion(CurrentProfileVersion);
             }
             catch
             {

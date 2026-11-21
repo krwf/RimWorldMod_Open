@@ -96,6 +96,8 @@ namespace KRWF.RimKata
             RunCompatibility("compat_rebound", "ProjectileInversion.API", RimKataReboundCompat.Apply);
             RunCompatibility("compat_pocketsand", "PocketSand.JobDriver_Equip", RimKataPocketSandCompat.Apply);
             RunCompatibility("compat_simple_sidearms", "SimpleSidearms.rimworld.CompSidearmMemory", RimKataSimpleSidearmsCompat.Apply);
+            Run("discovery", "compat_roe_equipment", () => RimKataRulesOfEngagementEquipment.Apply(harmony));
+            Run("discovery", "compat_roe_moving_fire", () => RimKataRulesOfEngagementMovingFire.Apply(harmony));
             RunCompatibility("compat_monolyn", "ASEL.CompAbilityEffect_WeaponCodex", RimKataMonolynCompat.Apply);
             LongEventHandler.ExecuteWhenFinished(() => RunCompatibility("compat_perspective_shift",
                 "PerspectiveShift.Avatar", () => RimKataPerspectiveShiftCompat.Apply(harmony)));
@@ -165,6 +167,7 @@ namespace KRWF.RimKata
             private readonly RimKataSkillActivationRule[] skillActivationRules;
             private readonly RimKataStatActivationRule[] statActivationRules;
             private readonly bool showDebugGizmo;
+            private readonly bool roeDualWieldCompatEnabled, roeMovingFireCompatEnabled;
             private readonly float aiSecondaryWeaponChancePercent;
             private readonly string activeProfileId;
             private readonly string[] enabledWeaponDefNames;
@@ -192,6 +195,8 @@ namespace KRWF.RimKata
                 statActivationRules = settings?.statActivationRules?.OrderBy(rule => rule?.key, StringComparer.Ordinal)
                     .Select(rule => rule?.Copy()).ToArray();
                 showDebugGizmo = settings?.showDebugGizmo == true;
+                roeDualWieldCompatEnabled = settings?.roeDualWieldCompatEnabled != false;
+                roeMovingFireCompatEnabled = settings?.roeMovingFireCompatEnabled != false;
                 aiSecondaryWeaponChancePercent = settings?.aiSecondaryWeaponChancePercent ?? 0f;
                 activeProfileId = settings?.ActiveProfileId;
                 enabledWeaponDefNames = CaptureList(settings?.enabledWeaponDefNames);
@@ -224,6 +229,8 @@ namespace KRWF.RimKata
                     && SkillRulesMatch(skillActivationRules, settings.skillActivationRules)
                     && StatRulesMatch(statActivationRules, settings.statActivationRules)
                     && showDebugGizmo == settings.showDebugGizmo
+                    && roeDualWieldCompatEnabled == settings.roeDualWieldCompatEnabled
+                    && roeMovingFireCompatEnabled == settings.roeMovingFireCompatEnabled
                     && aiSecondaryWeaponChancePercent == settings.aiSecondaryWeaponChancePercent
                     && string.Equals(activeProfileId, settings.ActiveProfileId, StringComparison.Ordinal)
                     && EquipmentMatches(settings);
@@ -245,6 +252,24 @@ namespace KRWF.RimKata
                 settings.enableFriendlyPawnEffects = enableFriendlyPawnEffects;
                 settings.enableHostilePawnEffects = enableHostilePawnEffects;
                 settings.aiSecondaryWeaponChancePercent = aiSecondaryWeaponChancePercent;
+            }
+
+            internal void RestoreUnchangedValues(RimKataSettings settings, RuntimeSettingsSnapshot beforeChange)
+            {
+                // All three captures have the same sorted profile keys. Only the child
+                // window's changes may advance the main window's cancellation baseline.
+                List<string> baseline = scalarSettings.CopyEntries();
+                List<string> before = beforeChange.scalarSettings.CopyEntries();
+                List<string> after = RimKataSettingsProfile.Capture(settings).CopyEntries();
+                for (int i = 0; i < after.Count; i++)
+                    if (after[i] == before[i]) after[i] = baseline[i];
+                RimKataSettingsProfile.FromEntries(after).ApplyTo(settings);
+                if (settings.enableFriendlyPawnEffects == beforeChange.enableFriendlyPawnEffects)
+                    settings.enableFriendlyPawnEffects = enableFriendlyPawnEffects;
+                if (settings.enableHostilePawnEffects == beforeChange.enableHostilePawnEffects)
+                    settings.enableHostilePawnEffects = enableHostilePawnEffects;
+                if (settings.aiSecondaryWeaponChancePercent == beforeChange.aiSecondaryWeaponChancePercent)
+                    settings.aiSecondaryWeaponChancePercent = aiSecondaryWeaponChancePercent;
             }
 
             private static string[] CaptureList(List<string> values)
@@ -320,6 +345,8 @@ namespace KRWF.RimKata
         private readonly RimKataSettingsUiBuffers uiBuffers = new RimKataSettingsUiBuffers();
         private Vector2 scrollPosition;
         private RuntimeSettingsSnapshot settingsBeforeEdit;
+        private bool applyingChildSettings;
+        private bool childSettingsSaveRequested;
         private bool confirmSettingsOnClose;
         private bool profilesInitializationAttempted;
 
@@ -430,6 +457,11 @@ namespace KRWF.RimKata
         private void PersistSettings()
         {
             if (RimKataProfileTransport.IsReceived) return;
+            if (applyingChildSettings)
+            {
+                childSettingsSaveRequested = true;
+                return;
+            }
             Settings.SanitizeGeneProbabilityRules();
             Settings.SanitizeStrengthRules();
             Settings.SanitizePersonalActivation();
@@ -550,8 +582,11 @@ namespace KRWF.RimKata
             {
                 RimKataEquipmentUtility.InvalidateCaches();
             }
+            RimKataFeatureAccess.PrepareSettingsChange();
             RimKataStrengthUtility.NotifySettingsChanged(false);
-            RimKataWeaponSlotUtility.NotifyCombatFeaturesChanged();
+            RimKataEligibilityCache.RefreshFeatureSettings();
+            RimKataWeaponSlotUtility.NotifyCombatFeaturesChanged(refreshEligibility: false);
+            RimKataRulesOfEngagementEquipment.RefreshParticipants();
             RimKataCrawlFireUtility.NotifySettingsChanged();
             RefreshSettingsSnapshot();
         }
@@ -579,9 +614,51 @@ namespace KRWF.RimKata
             RefreshSettingsSnapshot();
         }
 
+        internal static void CommitChildSettings(Action apply)
+        {
+            RimKataMod mod = instance;
+            if (mod?.settingsBeforeEdit == null || mod.applyingChildSettings)
+            {
+                apply();
+                return;
+            }
+
+            RuntimeSettingsSnapshot baseline = mod.settingsBeforeEdit;
+            RuntimeSettingsSnapshot before = RuntimeSettingsSnapshot.Capture(Settings);
+            bool completed = false;
+            mod.applyingChildSettings = true;
+            mod.childSettingsSaveRequested = false;
+            try
+            {
+                apply();
+                completed = true;
+            }
+            finally
+            {
+                mod.applyingChildSettings = false;
+                bool save = mod.childSettingsSaveRequested;
+                mod.childSettingsSaveRequested = false;
+                if (completed)
+                {
+                    RuntimeSettingsSnapshot edited = RuntimeSettingsSnapshot.Capture(Settings);
+                    try
+                    {
+                        baseline.RestoreUnchangedValues(Settings, before);
+                        mod.settingsBeforeEdit = RuntimeSettingsSnapshot.Capture(Settings);
+                        if (save) mod.PersistSettings();
+                    }
+                    finally
+                    {
+                        // Keep the parent's pending input visible even if the child save fails.
+                        edited.RestoreValues(Settings);
+                    }
+                }
+            }
+        }
+
         internal static void RefreshSettingsSnapshot()
         {
-            if (instance?.settingsBeforeEdit != null)
+            if (instance?.settingsBeforeEdit != null && !instance.applyingChildSettings)
             {
                 instance.settingsBeforeEdit = RuntimeSettingsSnapshot.Capture(Settings);
             }

@@ -10,7 +10,7 @@ namespace KRWF.RimKata
 {
     internal static class RimKataCombatExtendedProjectileHooks
     {
-        internal static void Apply(Harmony harmony)
+        internal static void Apply(RimKataCombatExtendedProjectiles.Installation harmony)
         {
             Postfix(harmony, typeof(RimKataTargeting), "IsProjectile", nameof(IsProjectilePostfix));
             Postfix(harmony, typeof(RimKataTargeting), "IsProjectileVerb", nameof(IsProjectileVerbPostfix));
@@ -33,27 +33,34 @@ namespace KRWF.RimKata
             Postfix(harmony, typeof(RimKataMapComponent), "HasHostileProjectileInRange", nameof(HostileInRangePostfix));
             Postfix(harmony, typeof(RimKataMapComponent), "TryGetValidHostileProjectile", nameof(FirstProjectilePostfix));
             Postfix(harmony, typeof(RimKataMapComponent), "AppendValidHostileProjectiles", nameof(AppendProjectilesPostfix));
-            LongEventHandler.ExecuteWhenFinished(() =>
-            {
-                using (RimKataStartupDiagnostics.Measure("preparation", "ce_map_components")) RegisterMapComponents();
-            });
         }
 
         private static HarmonyMethod Hook(string name) => new HarmonyMethod(
             typeof(RimKataCombatExtendedProjectileHooks), name) { priority = Priority.First };
-        private static void Prefix(Harmony harmony, Type type, string name, string hook) =>
-            RimKataStartupPatches.Patch(harmony, AccessTools.Method(type, name), prefix: Hook(hook));
-        private static void Postfix(Harmony harmony, Type type, string name, string hook) =>
-            RimKataStartupPatches.Patch(harmony, AccessTools.Method(type, name), postfix: Hook(hook));
+        private static void Prefix(RimKataCombatExtendedProjectiles.Installation harmony, Type type, string name, string hook) =>
+            harmony.Patch(AccessTools.Method(type, name), prefix: Hook(hook));
+        private static void Postfix(RimKataCombatExtendedProjectiles.Installation harmony, Type type, string name, string hook) =>
+            harmony.Patch(AccessTools.Method(type, name), postfix: Hook(hook));
 
-        private static void RegisterMapComponents()
+        internal static void RegisterMapComponents()
         {
             // CustomMapComponent is excluded from Map.FillComponents discovery and needs explicit registration.
-            foreach (MapGeneratorDef generator in DefDatabase<MapGeneratorDef>.AllDefsListForReading)
+            var added = new List<MapGeneratorDef>();
+            try
             {
-                generator.customMapComponents ??= new List<Type>();
-                if (!generator.customMapComponents.Contains(typeof(RimKataCEProjectileMapComponent)))
+                foreach (MapGeneratorDef generator in DefDatabase<MapGeneratorDef>.AllDefsListForReading)
+                {
+                    generator.customMapComponents ??= new List<Type>();
+                    if (generator.customMapComponents.Contains(typeof(RimKataCEProjectileMapComponent))) continue;
+                    added.Add(generator);
                     generator.customMapComponents.Add(typeof(RimKataCEProjectileMapComponent));
+                }
+            }
+            catch
+            {
+                foreach (MapGeneratorDef generator in added)
+                    generator.customMapComponents.Remove(typeof(RimKataCEProjectileMapComponent));
+                throw;
             }
         }
 
@@ -79,7 +86,7 @@ namespace KRWF.RimKata
             if (!RimKataCombatExtendedProjectiles.IsProjectile(projectile)) return true;
             __result = RimKataCombatExtendedProjectiles.IsActiveExplosive(projectile)
                 && projectile.Map == pawn?.Map && RimKataTargeting.IsProjectileVerb(verb)
-                && RimKataTargetAccess.SettingsFor(pawn)?.explosiveInterceptionEnabled != false
+                && RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.ExplosiveInterception)
                 && RimKataTargeting.IsEnemyProjectileLauncher(pawn, projectile)
                 && pawn.Position.DistanceToSquared(projectile.Position) <= rangeSquared
                 && verb.TryFindShootLineFromTo(pawn.Position, projectile.Position, out _);
@@ -176,7 +183,7 @@ namespace KRWF.RimKata
         }
         private static bool CanSearch(RimKataMapComponent component, Pawn pawn, Verb verb, float rangeSquared) =>
             pawn?.Map == component.map && verb != null && !verb.IsMeleeAttack && rangeSquared > 0f
-            && RimKataTargetAccess.SettingsFor(pawn)?.explosiveInterceptionEnabled != false;
+            && RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.ExplosiveInterception);
         private static void FirstProjectilePostfix(RimKataMapComponent __instance, Pawn pawn, Verb verb,
             float rangeSquared, ref Thing candidate, ref bool __result)
         {

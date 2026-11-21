@@ -62,7 +62,7 @@ namespace KRWF.RimKata
         {
             Pawn pawn = meleeVerb?.CasterPawn;
             if (pawn == null
-                || RimKataTargetAccess.SettingsFor(pawn)?.closeFireEnabled == false
+                || !RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.CloseFire)
                 || !RimKataEligibility.CanBeginGunKataAttack(pawn))
             {
                 return false;
@@ -198,7 +198,7 @@ namespace KRWF.RimKata
                     out IntVec3 destination))
             {
                 RimKataSettings settings = RimKataTargetAccess.SettingsFor(pawn);
-                if (settings?.slidingEnabled == true)
+                if (RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.Sliding))
                 {
                     Map map = pawn.Map;
                     Job job = pawn.CurJob;
@@ -549,6 +549,7 @@ namespace KRWF.RimKata
     }
 
     [HarmonyPatch(typeof(Pawn_PathFollower), nameof(Pawn_PathFollower.PatherTick))]
+    [HarmonyBefore("lordfelix.SmartCombat")]
     public static class Patch_PawnPathFollower_RimKataDodgeMovement
     {
         private static readonly MethodInfo FullBodyBusyGetter = AccessTools.PropertyGetter(

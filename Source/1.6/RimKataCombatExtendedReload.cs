@@ -47,6 +47,7 @@ namespace KRWF.RimKata
 
                 RimKataStartupPatches.Patch(harmony, failureCheck, transpiler: new HarmonyMethod(failureTranspiler));
                 RimKataStartupPatches.Patch(harmony, equippedGetter, postfix: new HarmonyMethod(equippedPostfix));
+                RimKataCompatibilityCatalog.Set("CE", "CEReload");
                 return true;
             }
             catch (Exception exception)

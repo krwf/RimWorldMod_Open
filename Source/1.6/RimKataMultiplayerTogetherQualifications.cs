@@ -11,10 +11,15 @@ namespace KRWF.RimKata
     // is therefore a host result, not a second calculation against the guest's player faction.
     internal static class RimKataMultiplayerTogetherQualifications
     {
+        private const int FeatureCount = 22;
+        private const uint ValidFeatures = (1u << FeatureCount) - 1;
+
         internal sealed class View : IExposable
         {
             public Pawn pawn;
             public bool hostile, unrestricted, enhancedGrip;
+            public bool globalAccess, accessSource;
+            public uint features;
             public string profileKey;
             internal RimKataSettings settings;
             public View() { }
@@ -24,6 +29,9 @@ namespace KRWF.RimKata
                 Scribe_Values.Look(ref hostile, "hostile");
                 Scribe_Values.Look(ref unrestricted, "unrestricted");
                 Scribe_Values.Look(ref enhancedGrip, "enhancedGrip");
+                Scribe_Values.Look(ref globalAccess, "globalAccess", false);
+                Scribe_Values.Look(ref accessSource, "accessSource", false);
+                Scribe_Values.Look(ref features, "features", 0u);
                 Scribe_Values.Look(ref profileKey, "profileKey");
             }
         }
@@ -47,13 +55,15 @@ namespace KRWF.RimKata
             if (initialized) return;
             Patch(typeof(RimKataEligibilityCache), "IsCachedQualifiedPawn", nameof(Qualified));
             Patch(typeof(RimKataEligibilityCache), "IsRegisteredUser", nameof(Qualified));
-            Patch(typeof(RimKataEligibilityCache), "HasAnyAccessSource", nameof(Qualified));
+            Patch(typeof(RimKataEligibilityCache), "HasAnyAccessSource", nameof(AccessSource));
             Patch(typeof(RimKataEligibilityCache), "TryGetCachedAccess", nameof(CachedAccess));
             Patch(typeof(RimKataEligibilityCache), "TryGetRegisteredSecondaryWeapon", nameof(Secondary));
             Patch(typeof(RimKataEligibilityCache), "GetQualifiedPawns", nameof(QualifiedPawns));
             Patch(typeof(RimKataEligibilityCache), "NotifyPawnSpawned", nameof(AllowLocalPublication));
             Patch(typeof(RimKataEligibilityCache), "SetQualified", nameof(AllowLocalPublication));
-            Patch(typeof(RimKataEligibility), "HasRimKataAccess", nameof(Qualified));
+            Patch(typeof(RimKataEligibility), "HasRimKataAccess", nameof(GlobalAccess));
+            Patch(typeof(RimKataFeatureAccess), "Enabled", nameof(FeatureEnabled));
+            Patch(typeof(RimKataFeatureAccess), "HasAnyFeatureAccess", nameof(AnyFeatureAccess));
             Patch(typeof(RimKataEligibility), "IsHostileToPlayerFaction", nameof(Hostile));
             Patch(typeof(RimKataTargetAccess), "IsEnabled", nameof(Unrestricted));
             Patch(typeof(RimKataTargetAccess), "SettingsFor", nameof(Settings));
@@ -80,12 +90,18 @@ namespace KRWF.RimKata
                 RimKataSettings settings = RimKataTargetAccess.SettingsFor(pawn);
                 if (!keysBySettings.TryGetValue(settings, out string profileKey))
                     throw new InvalidOperationException("The active RimKata profile changed during the Together session.");
+                uint features = 0;
+                for (int i = 0; i < FeatureCount; i++)
+                    if (RimKataFeatureAccess.Enabled(pawn, (RimKataCombatFeature)i)) features |= 1u << i;
                 result.Add(new View
                 {
                     pawn = pawn,
                     hostile = RimKataEligibility.IsHostileToPlayerFaction(pawn),
                     unrestricted = RimKataTargetAccess.IsEnabled(pawn),
                     enhancedGrip = RimKataStrengthUtility.HasEnhancedGrip(pawn),
+                    globalAccess = RimKataEligibility.HasRimKataAccess(pawn),
+                    accessSource = RimKataEligibilityCache.HasAnyAccessSource(pawn),
+                    features = features,
                     profileKey = profileKey
                 });
             }
@@ -101,6 +117,10 @@ namespace KRWF.RimKata
             {
                 if (value?.pawn == null || !seen.Add(value.pawn))
                     throw new InvalidOperationException("The host RimKata qualification list has a missing or duplicate pawn.");
+                if ((value.features & ~ValidFeatures) != 0
+                    || ((value.features & (1u << (int)RimKataCombatFeature.AutoSubdue)) != 0
+                        && (value.features & (1u << (int)RimKataCombatFeature.Subdue)) == 0))
+                    throw new InvalidOperationException("The host RimKata feature permissions are invalid.");
                 ResolveProfile(value.profileKey);
             }
         }
@@ -181,10 +201,37 @@ namespace KRWF.RimKata
             __result = Find(pawn) != null;
             return false;
         }
+        private static bool GlobalAccess(Pawn pawn, ref bool __result)
+        {
+            if (!Replica(pawn)) return true;
+            __result = Find(pawn)?.globalAccess == true;
+            return false;
+        }
+        private static bool AccessSource(Pawn pawn, ref bool __result)
+        {
+            if (!Replica(pawn)) return true;
+            __result = Find(pawn)?.accessSource == true;
+            return false;
+        }
+        private static bool FeatureEnabled(Pawn pawn, RimKataCombatFeature feature, ref bool __result)
+        {
+            if (!Replica(pawn)) return true;
+            // This is the host's final permission, not a second AND/OR evaluation
+            // against the guest's faction or local skill/stat snapshot.
+            __result = (uint)feature < FeatureCount
+                && ((Find(pawn)?.features ?? 0u) & (1u << (int)feature)) != 0;
+            return false;
+        }
+        private static bool AnyFeatureAccess(Pawn pawn, ref bool __result)
+        {
+            if (!Replica(pawn)) return true;
+            __result = (Find(pawn)?.features ?? 0u) != 0;
+            return false;
+        }
         private static bool CachedAccess(Pawn pawn, ref bool cachedAccess, ref bool __result)
         {
             if (!Replica(pawn)) return true;
-            cachedAccess = Find(pawn) != null;
+            cachedAccess = Find(pawn)?.accessSource == true;
             __result = true;
             return false;
         }

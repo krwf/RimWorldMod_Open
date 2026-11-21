@@ -145,6 +145,10 @@ namespace KRWF.RimKata
             {
                 return null;
             }
+            // Settings publication can bind a weapon while RoE still owns its native cast.
+            // Preserve the accepted burst properties and cached count until that cast ends.
+            if (RimKataRulesOfEngagementMovingFire.PreservesNativeMovingFire(verb.CasterPawn, verb))
+                return TryGetPrepared(verb, out RimKataPreparedWeaponValues retained) ? retained : null;
             RimKataWeaponExecutionPlan plan = RimKataWeaponExecutionRuntime.Bind(verb);
             bool enabled = ConversionEnabled(verb, plan);
             bool dynamic = UsesDynamicTiming(plan);
@@ -280,7 +284,7 @@ namespace KRWF.RimKata
         private static bool ConversionEnabled(Verb verb, RimKataWeaponExecutionPlan plan)
         {
             return (plan == null || plan.AllowConversion)
-                && RimKataTargetAccess.SettingsFor(verb.CasterPawn)?.singleShotConversionEnabled != false;
+                && RimKataFeatureAccess.Enabled(verb.CasterPawn, RimKataCombatFeature.SingleShotConversion);
         }
 
         private static bool UsesDynamicTiming(RimKataWeaponExecutionPlan plan)

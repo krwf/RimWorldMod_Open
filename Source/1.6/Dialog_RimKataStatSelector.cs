@@ -21,6 +21,7 @@ namespace KRWF.RimKata
         private const float ButtonHeight = 30f;
         private const float BottomHeight = ButtonHeight * 2f + Gap;
         private readonly RimKataSettings settings;
+        private readonly bool editOnly;
         private readonly List<Row> rows = new List<Row>();
         private readonly List<Row> filtered = new List<Row>();
         private readonly Dictionary<string, RimKataStatActivationRule> rules =
@@ -38,9 +39,10 @@ namespace KRWF.RimKata
         private float allowedWidth;
         private float comparisonWidth;
 
-        public Dialog_RimKataStatSelector(RimKataSettings settings)
+        public Dialog_RimKataStatSelector(RimKataSettings settings, bool editOnly = false)
         {
             this.settings = settings;
+            this.editOnly = editOnly;
             foreach (RimKataStatActivationRule rule in settings.statActivationRules
                 ?? Enumerable.Empty<RimKataStatActivationRule>())
             {
@@ -142,6 +144,7 @@ namespace KRWF.RimKata
                 || original.enabled != rule.enabled || original.comparison != rule.comparison || original.value != rule.value);
             if (!changed) return;
             settings.statActivationRules = selected;
+            if (editOnly) return;
             RimKataActivationSettings.Apply(true);
             RimKataMod.CommitListSettings();
         }
@@ -257,7 +260,7 @@ namespace KRWF.RimKata
                 active: filtered.Count > 0)) ConfirmReset(true);
             RimKataFeatureWindowUtility.DrawCenteredExplanation(new Rect(rect.x + resetWidth + Gap, rect.y,
                 Mathf.Max(0f, rect.width - resetWidth - filteredWidth - Gap * 2f), rect.height),
-                "KRWF_RimKata_AnyRequirement".Translate());
+                (editOnly ? "KRWF_RimKata_AllRequirements" : "KRWF_RimKata_AnyRequirement").Translate());
             float closeWidth = Mathf.Max(90f, Text.CalcSize("Close".Translate()).x + 28f);
             float confirmWidth = Mathf.Max(90f, Text.CalcSize("Confirm".Translate()).x + 28f);
             float x = rect.center.x - (closeWidth + Gap + confirmWidth) * 0.5f;

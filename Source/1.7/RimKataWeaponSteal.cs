@@ -184,7 +184,7 @@ namespace KRWF.RimKata
                 || defender.Map != map
                 || !IsUnarmed(defender)
                 || !RimKataEligibility.CanUseMeleeResponse(defender)
-                || RimKataTargetAccess.SettingsFor(defender)?.responseEnabled == false
+                || !RimKataFeatureAccess.Enabled(defender, RimKataCombatFeature.Response)
                 || weapon?.Spawned != true
                 || weapon.Map != map
                 || weapon.Position != entry.dropPosition

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <KRWF_RimKata_PatchContents>Yama ayrıntıları</KRWF_RimKata_PatchContents>
+  <KRWF_RimKata_CompatibilityDescriptionIntro>Özel uyumluluk yamaları yalnızca RimKata ile çakışan veya ek bütünleştirme gerektiren modlara uygulanır.</KRWF_RimKata_CompatibilityDescriptionIntro>
+  <KRWF_RimKata_CompatibilityPartial>Kısmen uygulandı</KRWF_RimKata_CompatibilityPartial>
+  <KRWF_RimKata_CompatibilityNotApplied>Kullanılamıyor</KRWF_RimKata_CompatibilityNotApplied>
+  <KRWF_RimKata_CompatPSControl>PS ile doğrudan kontrol sırasında girdileri, hareketli ateşi, çift silahı ve özel duruşları bağlar.</KRWF_RimKata_CompatPSControl>
+  <KRWF_RimKata_CompatIWRendering>IW'nin ana silah görüntüsünü korur ve ikincil silah görüntüsünü bağlar.</KRWF_RimKata_CompatIWRendering>
+  <KRWF_RimKata_CompatIWCombat>IW'nin savaş beklemesini ve yakın dövüş saldırılarını RimKata savaşına bağlar.</KRWF_RimKata_CompatIWCombat>
+  <KRWF_RimKata_CompatSidearmsUnarmed>Silahsız dövüş zorlandığında iki silahın kaldırılmasını ve geri alınmasını bağlar.</KRWF_RimKata_CompatSidearmsUnarmed>
+  <KRWF_RimKata_CompatSidearmsSecondary>Orta fare tuşuyla ikincil silah kuşanmayı sağlar.</KRWF_RimKata_CompatSidearmsSecondary>
+  <KRWF_RimKata_CompatPocketSandExchange>Silah değiştirirken ikincil silahı korur.</KRWF_RimKata_CompatPocketSandExchange>
+  <KRWF_RimKata_CompatMeleeAnimationRendering>İkincil silahın animasyon görüntüsünü bağlar.</KRWF_RimKata_CompatMeleeAnimationRendering>
+  <KRWF_RimKata_CompatMeleeAnimationReplay>Yakın dövüş saldırı animasyonlarının oynatılmasını silah yuvalarına bağlar.</KRWF_RimKata_CompatMeleeAnimationReplay>
+  <KRWF_RimKata_CompatDACDefense>Kaçınma, savuşturma, sıyırma hasarı ve silah seçimini bağlar.</KRWF_RimKata_CompatDACDefense>
+  <KRWF_RimKata_CompatInkDefense>Yakın dövüşte kaçınma, savuşturma ve ek hasar tepkilerini bağlar.</KRWF_RimKata_CompatInkDefense>
+  <KRWF_RimKata_CompatMonolynStorage>Kodeks veya fenerde saklanan silahların ikincil silah olarak kuşanılmasını sağlar.</KRWF_RimKata_CompatMonolynStorage>
+  <KRWF_RimKata_CompatReboundSecondary>İkincil silahın yansıtma kontrollerini ve hasarını bağlar.</KRWF_RimKata_CompatReboundSecondary>
+  <KRWF_RimKata_CompatRunAndGunOpening>Hareketli ateşi RimKata savaşının başlangıcına devreder.</KRWF_RimKata_CompatRunAndGunOpening>
+  <KRWF_RimKata_CompatMuzzleFlashPose>İkincil silahlar ve özel duruşlar için namlu alevi konumlarını bağlar.</KRWF_RimKata_CompatMuzzleFlashPose>
+  <KRWF_RimKata_CompatRatkinRendering>Ratkin silahlarının boyutunu ve geri tepmesini her yuvanın görüntüsüne bağlar.</KRWF_RimKata_CompatRatkinRendering>
+  <KRWF_RimKata_CompatSYSRendering>SYS kın görüntüsünü ikincil silaha bağlar.</KRWF_RimKata_CompatSYSRendering>
+  <KRWF_RimKata_CompatPocketSandSecondary>Orta fare tuşuyla ikincil silah kuşanmayı sağlar.</KRWF_RimKata_CompatPocketSandSecondary>
+  <KRWF_RimKata_CompatCEAmmo>Mühimmat kontrollerini ve otomatik doldurmayı bağlar.</KRWF_RimKata_CompatCEAmmo>
+  <KRWF_RimKata_CompatCEAssistedReload>İkincil silahın destekli doldurmasını bağlar.</KRWF_RimKata_CompatCEAssistedReload>
+  <KRWF_RimKata_CompatCELoadout>İkincil silahı ağırlık, hacim ve ekipman üretimine dahil eder.</KRWF_RimKata_CompatCELoadout>
+  <KRWF_RimKata_CompatCEReload>Doldurma işlerinin ikincil silahı kullanmasını sağlar.</KRWF_RimKata_CompatCEReload>
+  <KRWF_RimKata_CompatCEGizmos>İkincil silahın mühimmat ve doldurma komutlarını gösterir.</KRWF_RimKata_CompatCEGizmos>
+  <KRWF_RimKata_CompatCEFireModes>İkincil silahın atış ve nişan modu komutlarını bağlar.</KRWF_RimKata_CompatCEFireModes>
+  <KRWF_RimKata_CompatCEFiring>RimKata'nın atış döngüsünü ve isabet düzeltmelerini CE atışlarına bağlar.</KRWF_RimKata_CompatCEFiring>
+  <KRWF_RimKata_CompatCEMelee>RimKata savunmasını CE yakın dövüş saldırılarına bağlar.</KRWF_RimKata_CompatCEMelee>
+  <KRWF_RimKata_CompatCERiposte>RimKata savunmasını CE karşı saldırı hasarına bağlar.</KRWF_RimKata_CompatCERiposte>
+  <KRWF_RimKata_CompatCEProjectiles>RimKata kaçınma ve önlemesini CE mermilerine bağlar.</KRWF_RimKata_CompatCEProjectiles>
+  <KRWF_RimKata_CompatCEDirectionalFire>RimKata tarama ateşini CE atışlarına bağlar.</KRWF_RimKata_CompatCEDirectionalFire>
+  <KRWF_RimKata_CompatCEGroundPose>RimKata'nın özel duruşlarını CE atışlarına bağlar.</KRWF_RimKata_CompatCEGroundPose>
+  <KRWF_RimKata_CompatMultiplayerRwmt>İkincil silah, odaklı saldırı, tarama ateşi ve etkisizleştirme dahil RimKata komutlarını eşitler.</KRWF_RimKata_CompatMultiplayerRwmt>
+  <KRWF_RimKata_CompatMultiplayerColony>RimKata savaşını ana bilgisayarda işler ve silah, duruş ve etkisizleştirme durumlarını diğer oyunculara iletir.</KRWF_RimKata_CompatMultiplayerColony>
+  <KRWF_RimKata_CompatMultiplayerTogether>Karakter ve iş aktarımında RimKata durumunu korur; ziyaret ve baskınlarda komut yetkisini ve savaş durumunu bağlar.</KRWF_RimKata_CompatMultiplayerTogether>
+  <KRWF_RimKata_CompatMultiplayerProfiles>Kişisel profilleri ayrı tutarak ana bilgisayar profillerini aktarır.</KRWF_RimKata_CompatMultiplayerProfiles>
+  <KRWF_RimKata_CompatCESummary>İkincil silahın mühimmatını, doldurmasını, atış modlarını, komutlarını, ağırlığını ve hacmini bütünleştirir. RimKata kaçınmasını, önlemesini, tarama ateşini ve özel duruşlarını CE atışına, yakın dövüş savunmasına ve mermi işlemesine bağlar.</KRWF_RimKata_CompatCESummary>
+</LanguageData>

@@ -123,7 +123,8 @@ namespace KRWF.RimKata
                     state.RestoreJobFlag();
                     if (!RimKataSubdueUtility.IsRelationValid(state))
                         RimKataSubdueUtility.Remove(state);
-                    else if (!RimKataEligibility.HasActiveRimKataAccess(state.pawn))
+                    else if (!RimKataEligibility.HasActiveAnyRimKataAccess(state.pawn)
+                        || !RimKataFeatureAccess.Enabled(state.pawn, RimKataCombatFeature.Subdue))
                         RimKataSubdueUtility.Release(state);
                     else
                     {
@@ -205,8 +206,8 @@ namespace KRWF.RimKata
         internal static bool CanOrder(Pawn pawn)
             => pawn?.Spawned == true && pawn.IsPlayerControlled && pawn.Drafted
                 && pawn.carryTracker != null && pawn.carryTracker.CarriedThing == null
-                && RimKataEligibility.HasActiveRimKataAccess(pawn)
-                && RimKataTargetAccess.SettingsFor(pawn)?.subdueEnabled == true;
+                && RimKataEligibility.HasActiveAnyRimKataAccess(pawn)
+                && RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.Subdue);
 
         internal static string Unavailable(Pawn pawn, Pawn target)
         {
@@ -230,7 +231,7 @@ namespace KRWF.RimKata
             RimKataSettings settings = null;
             if (automatic)
             {
-                if (!RimKataEligibility.HasActiveRimKataAccess(pawn)
+                if (!RimKataEligibility.HasActiveAnyRimKataAccess(pawn)
                     || !RimKataAutoSubdue.CanTake(pawn, target, out settings)) return false;
             }
             else if (Unavailable(pawn, target) != null || !pawn.CanReachImmediate(target, PathEndMode.Touch)) return false;

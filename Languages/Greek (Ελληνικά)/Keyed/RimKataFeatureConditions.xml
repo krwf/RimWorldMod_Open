@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <KRWF_RimKata_CompatibilityFeatures>Συμβατότητα</KRWF_RimKata_CompatibilityFeatures>
+  <KRWF_RimKata_RoEDualWield>RoE - Δύο όπλα</KRWF_RimKata_RoEDualWield>
+  <KRWF_RimKata_RoEMovingFire>RoE - Πυρά εν κινήσει</KRWF_RimKata_RoEMovingFire>
+  <KRWF_RimKata_NoCompatibilityFeatures>Δεν είναι ενεργό κάποιο υποστηριζόμενο συμβατό mod.</KRWF_RimKata_NoCompatibilityFeatures>
+  <KRWF_RimKata_CompatibilityUnavailable>Δεν ήταν δυνατή η εφαρμογή αυτής της διόρθωσης συμβατότητας.</KRWF_RimKata_CompatibilityUnavailable>
+  <KRWF_RimKata_AllConditions>Όλες οι προϋποθέσεις</KRWF_RimKata_AllConditions>
+  <KRWF_RimKata_AllRequirements>Πρέπει να πληρούνται όλες οι επιλεγμένες προϋποθέσεις\nγια τη χρήση αυτής της λειτουργίας.</KRWF_RimKata_AllRequirements>
+  <KRWF_RimKata_CompactCount>{0}</KRWF_RimKata_CompactCount>
+</LanguageData>

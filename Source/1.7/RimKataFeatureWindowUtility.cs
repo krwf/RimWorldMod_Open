@@ -5,6 +5,14 @@ namespace KRWF.RimKata
 {
     internal static class RimKataFeatureWindowUtility
     {
+        internal static string CountLabel(string label, int count, int? hostileCount = null)
+        {
+            string counts = "KRWF_RimKata_CompactCount".Translate(count);
+            if (hostileCount.HasValue)
+                counts += ", " + "KRWF_RimKata_CompactCount".Translate(hostileCount.Value);
+            return label + " (" + counts + ")";
+        }
+
         internal static void DrawCenteredExplanation(Rect rect, string label)
         {
             if (rect.width <= 0f) return;

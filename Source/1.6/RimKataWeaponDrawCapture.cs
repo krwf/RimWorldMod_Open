@@ -120,24 +120,6 @@ namespace KRWF.RimKata
                 if (accessory) accessories.Add(command);
             }
 
-            internal bool Replay(bool weaponsOnly = false)
-            {
-                if (disposed || commands.Count == 0) return false;
-                bool replayed = false;
-                for (int i = 0; i < commands.Count; i++)
-                {
-                    if (weaponsOnly && accessories.Contains(commands[i])) continue;
-                    if (!commands[i].CanReplay) return false;
-                }
-                for (int i = 0; i < commands.Count; i++)
-                {
-                    DrawCommand command = commands[i];
-                    if (weaponsOnly && accessories.Contains(command)) continue;
-                    command.Submit(command.Mesh, command.Matrix, accessory: accessories.Contains(command));
-                    replayed = true;
-                }
-                return replayed;
-            }
 
             internal bool ReplayHeldWeapon(Vector3 position, float rotation,
                 float maximumAltitude = float.PositiveInfinity)

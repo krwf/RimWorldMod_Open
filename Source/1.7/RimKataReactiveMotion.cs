@@ -193,17 +193,17 @@ namespace KRWF.RimKata
         {
             if (!RimKataEligibilityCache.IsCachedQualifiedPawn(pawn)) return;
             RimKataSettings settings = RimKataTargetAccess.SettingsFor(pawn);
-            if (settings == null || !settings.slidingEnabled && !settings.shakeOffEnabled) return;
+            if (settings == null || !RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.Sliding) && !RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.ShakeOff)) return;
             var combat = ExistingCombat(pawn);
             if (!CanBeginReactiveMotion(pawn, combat)) return;
-            if (settings.slidingEnabled && RimKataEligibility.CanUseDefense(pawn)
+            if (RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.Sliding) && RimKataEligibility.CanUseDefense(pawn)
                 && TryBeginSliding(pawn, combat, settings)) return;
-            if (IsFighting(combat)) combat.shakeOffPending = settings.shakeOffEnabled;
+            if (IsFighting(combat)) combat.shakeOffPending = RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.ShakeOff);
         }
 
         internal static bool TrySlideDuringRangedDodge(Pawn pawn, RimKataSettings settings, IntVec3 destination)
         {
-            if (settings?.slidingEnabled != true
+            if (!RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.Sliding)
                 || !RimKataEligibilityCache.IsCachedQualifiedPawn(pawn)) return false;
             var combat = ExistingCombat(pawn);
             if (!CanBeginReactiveMotion(pawn, combat)
@@ -270,7 +270,7 @@ namespace KRWF.RimKata
                 || pawn.stances?.stagger?.Staggered != true || BlocksCombat(combat)
                 || RimKataTemporaryInactivity.IsInactive(pawn)) return;
             var settings = RimKataTargetAccess.SettingsFor(pawn);
-            if (settings?.shakeOffEnabled != true || !Rand.Chance(settings.GetShakeOffChance(pawn))) return;
+            if (!RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.ShakeOff) || !Rand.Chance(settings.GetShakeOffChance(pawn))) return;
             if (RimKataSubdueUtility.IsHolding(pawn) || RimKataBreachUtility.Get(pawn) != null) return;
             bool secondary = cycle == combat.secondaryWeaponCycle;
             var state = Create(pawn, combat, target);
@@ -420,7 +420,7 @@ namespace KRWF.RimKata
             if (state.kind != RimKataReactiveKind.ShakeOff || state.nextHit > 8
                 || tick < state.startTick + state.nextHit * 3) return;
             if (!Valid(state)) { Remove(state.pawn, false); return; }
-            if (RimKataTargetAccess.SettingsFor(state.pawn)?.shakeOffEnabled != true)
+            if (!RimKataFeatureAccess.Enabled(state.pawn, RimKataCombatFeature.ShakeOff))
             { Remove(state.pawn, true); return; }
             int index = state.nextHit++;
             int sector = (Sector(state.startAngle) + state.turnSign * index + 16) & 7;
@@ -443,7 +443,7 @@ namespace KRWF.RimKata
             if (!Valid(state)) { Remove(state.pawn, false); return; }
             var settings = RimKataTargetAccess.SettingsFor(state.pawn);
             if (settings == null || (state.kind == RimKataReactiveKind.ShakeOff || state.kind == RimKataReactiveKind.None
-                ? !settings.shakeOffEnabled : !settings.slidingEnabled))
+                ? !RimKataFeatureAccess.Enabled(state.pawn, RimKataCombatFeature.ShakeOff) : !RimKataFeatureAccess.Enabled(state.pawn, RimKataCombatFeature.Sliding)))
             { Remove(state.pawn, true); return; }
             if (state.BlocksCombat || state.HasPendingAttack)
             {

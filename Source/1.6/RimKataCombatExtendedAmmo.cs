@@ -88,6 +88,7 @@ namespace KRWF.RimKata
                     typeof(RimKataCombatExtendedAmmo), nameof(PhysicalMeleePostfix)));
                 rangedVerbType = RimKataActiveModTypes.Find("CombatExtended.Verb_LaunchProjectileCE");
                 ammoType = compType;
+                RimKataCompatibilityCatalog.Set("CE", "CEAmmo");
             }
             catch (Exception exception)
             {

@@ -63,9 +63,6 @@ namespace KRWF.RimKata
             if (pawn != null) Frames.TryRemove(pawn, out _);
         }
 
-        internal static bool TryPose(Pawn pawn, out RimKataBreachVisual visual)
-            => RimKataBreachUtility.TryGetVisual(pawn, out visual)
-                && (visual.poseActive || visual.protectedPose);
 
         internal static void Prepare(PawnDrawParms parms, List<PawnGraphicDrawRequest> requests,
             RimKataBreachVisual visual)

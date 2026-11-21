@@ -70,7 +70,8 @@ namespace KRWF.RimKata
         {
             base.PostClose();
             // WindowStack has already removed this window. Never retry a partial commit here.
-            RimKataSettingsWindowSafety.Run(GetType().Name, OnSettingsClosed);
+            RimKataSettingsWindowSafety.Run(GetType().Name,
+                () => RimKataMod.CommitChildSettings(OnSettingsClosed));
         }
 
         protected abstract void OnSettingsClosed();

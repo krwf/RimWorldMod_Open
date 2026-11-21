@@ -60,8 +60,6 @@ namespace KRWF.RimKata
             this.style = stat?.toStringStyle ?? style;
         }
 
-        internal bool TryRead(Pawn pawn, out float raw)
-            => ReadCurrent(pawn, out raw) == ReadResult.Value;
 
         internal ReadResult ReadCurrent(Pawn pawn, out float raw)
         {
@@ -152,14 +150,16 @@ namespace KRWF.RimKata
 
         private double Comparable(float raw)
         {
+            // Rules store Celsius values; display preferences must not change eligibility.
+            if (style == ToStringStyle.Temperature || style == ToStringStyle.TemperatureOffset)
+                return Math.Round((double)raw, 1, MidpointRounding.ToEven);
             double displayed = ToDisplay(raw);
             if (style == ToStringStyle.WorkAmount) return Math.Ceiling(displayed);
             int decimals;
             switch (style)
             {
                 case ToStringStyle.Integer: case ToStringStyle.PercentZero: decimals = 0; break;
-                case ToStringStyle.FloatOne: case ToStringStyle.FloatMaxOne: case ToStringStyle.PercentOne:
-                case ToStringStyle.Temperature: case ToStringStyle.TemperatureOffset: decimals = 1; break;
+                case ToStringStyle.FloatOne: case ToStringStyle.FloatMaxOne: case ToStringStyle.PercentOne: decimals = 1; break;
                 case ToStringStyle.FloatThree: case ToStringStyle.FloatMaxThree: decimals = 3; break;
                 case ToStringStyle.FloatTwoOrThree: decimals = raw != 0f && Mathf.Abs(raw) < 0.01f ? 3 : 2; break;
                 default: decimals = 2; break;

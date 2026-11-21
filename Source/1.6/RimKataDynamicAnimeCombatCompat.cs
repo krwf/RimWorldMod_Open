@@ -42,6 +42,7 @@ namespace KRWF.RimKata
         {
             internal DamageScope scope;
             internal Pawn previousSuppressed;
+            internal bool entered;
         }
 
         [ThreadStatic] private static MeleeFrame currentMelee;
@@ -60,6 +61,7 @@ namespace KRWF.RimKata
         {
             Type mechanics = RimKataActiveModTypes.Find("DynamicAnimeCombat.Core.CombatMechanics");
             if (mechanics == null) return;
+            RimKataCompatibilityCatalog.Expect("DAC", mechanics, "Dynamic Anime Combat", "DACDefense");
             var harmony = new Harmony("krwf.rimkata.dynamic-anime-combat");
             try
             {
@@ -103,10 +105,12 @@ namespace KRWF.RimKata
                     transpiler: Patch(nameof(ParryTranspiler)), finalizer: Patch(nameof(SecondaryFinalizer)));
                 RimKataStartupPatches.Patch(harmony, deflect, prefix: Patch(nameof(SecondaryPrefix)),
                     transpiler: Patch(nameof(DeflectTranspiler)), finalizer: Patch(nameof(SecondaryFinalizer)));
+                RimKataCompatibilityCatalog.Set("DAC", "DACDefense");
             }
             catch (Exception exception)
             {
                 harmony.UnpatchAll(harmony.Id);
+                RimKataCompatibilityCatalog.Set("DAC", "DACDefense", false);
                 Log.Warning("[RimKata] Dynamic Anime Combat integration was not applied: " + exception.Message);
             }
         }
@@ -211,7 +215,7 @@ namespace KRWF.RimKata
 
         private static bool GlancingPrefix(Pawn attacker, Pawn victim, Verb_MeleeAttack verb, out GlancingState __state)
         {
-            __state = new GlancingState { previousSuppressed = suppressedSpiritPawn };
+            __state = new GlancingState { previousSuppressed = suppressedSpiritPawn, entered = true };
             suppressedSpiritPawn = null;
             if (attacker == null || victim == null || verb == null || !attacker.Spawned || !victim.Spawned
                 || attacker.Dead || victim.Dead || attacker.Destroyed || victim.Destroyed) return true;
@@ -234,7 +238,7 @@ namespace KRWF.RimKata
             finally
             {
                 if (__state.scope != null) currentDamage = __state.scope.previous;
-                suppressedSpiritPawn = __state.previousSuppressed;
+                if (__state.entered) suppressedSpiritPawn = __state.previousSuppressed;
             }
             return __exception;
         }

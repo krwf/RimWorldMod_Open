@@ -37,7 +37,7 @@ namespace KRWF.RimKata
             if (pawn?.Spawned != true || Faction.OfPlayer == null
                 || pawn.Faction?.HostileTo(Faction.OfPlayer) != true
                 || !RimKataEligibilityCache.IsCachedQualifiedPawn(pawn)
-                || RimKataTargetAccess.SettingsFor(pawn)?.closeFireEnabled != true)
+                || !RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.CloseFire))
                 return false;
 
             if (checking || originalClose) return true;

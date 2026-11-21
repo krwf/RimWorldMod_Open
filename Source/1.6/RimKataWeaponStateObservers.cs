@@ -35,16 +35,6 @@ namespace KRWF.RimKata
             AccessTools.PropertyGetter(typeof(LocalTargetInfo), "IsValid")
         };
 
-        internal static int Prepare(Harmony harmony, IEnumerable<ThingDef> definitions)
-        {
-            if (harmony == null || definitions == null) return 0;
-            int before = installed.Count;
-            foreach (ThingDef definition in definitions)
-                if (!TryPrepare(harmony, definition, out string reason))
-                    Log.Warning("[RimKata] Could not connect weapon state readers for "
-                        + definition?.defName + ": " + reason);
-            return installed.Count - before;
-        }
 
         internal static bool TryPrepare(Harmony harmony, ThingDef definition, out string reason)
         {

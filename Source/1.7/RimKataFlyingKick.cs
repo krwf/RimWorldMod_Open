@@ -173,7 +173,7 @@ namespace KRWF.RimKata
         internal static bool CanControlApproach(Pawn pawn, Pawn target)
         {
             if (Active.ContainsKey(pawn) || RimKataFlyingKickApproach.WasUsedForCurrentJob(pawn) || !LiveTarget(pawn, target)
-                || RimKataTargetAccess.SettingsFor(pawn)?.flyingKickEnabled != true) return false;
+                || !RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.FlyingKick)) return false;
             var combat = RimKataResponseVisualParticipantCache.BodyVisualFor(pawn)?.equipmentState;
             return ApprovedApproach(pawn, target, ref combat) && CanStart(pawn, combat);
         }
@@ -217,7 +217,7 @@ namespace KRWF.RimKata
             if (Active.ContainsKey(pawn) || RimKataFlyingKickApproach.WasUsedForCurrentJob(pawn)
                 || !LiveTarget(pawn, target)) return false;
             var settings = RimKataTargetAccess.SettingsFor(pawn);
-            if (settings?.flyingKickEnabled != true) return false;
+            if (!RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.FlyingKick)) return false;
             RimKataPawnCombatState combat = entry.snapshotState;
             if (!ApprovedApproach(pawn, target, ref combat) || !CanStart(pawn, combat)
                 || !StraightPath(pawn, target.Position)) return false;
@@ -231,7 +231,7 @@ namespace KRWF.RimKata
         internal static void WaitAfterPush(Pawn pawn, Thing target, Job followup)
         {
             if (pawn.CurJob == followup && followup.targetA.Thing == target
-                && RimKataTargetAccess.SettingsFor(pawn)?.flyingKickEnabled == true)
+                && RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.FlyingKick))
                 pawn.stances.SetStance(new Stance_RimKataFlyingKickWait(target, followup));
         }
 
@@ -242,7 +242,7 @@ namespace KRWF.RimKata
             IntVec3 delta = target.Position - pawn.Position;
             IntVec3 step = new IntVec3(Math.Sign(delta.x), 0, Math.Sign(delta.z));
             if (Distance(pawn.Position, target.Position) != 2 || delta != step * 2
-                || RimKataTargetAccess.SettingsFor(pawn)?.flyingKickEnabled != true)
+                || !RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.FlyingKick))
                 return false;
             // Resolve once at the deadline; the completed normal kick need not retain combat state.
             var entry = RimKataResponseVisualParticipantCache.BodyVisualFor(pawn);

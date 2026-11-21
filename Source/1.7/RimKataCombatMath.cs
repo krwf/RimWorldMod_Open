@@ -122,7 +122,8 @@ namespace KRWF.RimKata
             LocalTargetInfo target)
         {
             Pawn pawn = target.Pawn;
-            return pawn != null && ReferenceEquals(pawn, verifiedMeleeDodgeTarget)
+            return pawn != null && RimKataEligibility.HasRimKataAccess(pawn)
+                && ReferenceEquals(pawn, verifiedMeleeDodgeTarget)
                 ? ApplyConfiguredMeleeDodgeBonus(pawn, vanillaChance)
                 : AddConfiguredMeleeDodgeBonus(pawn, vanillaChance);
         }
@@ -158,7 +159,7 @@ namespace KRWF.RimKata
 
         private static float CloseMeleeDodgeChanceCore(Pawn target)
         {
-            if (target == null)
+            if (target == null || !RimKataEligibility.HasActiveRimKataAccess(target))
             {
                 return 0f;
             }
@@ -336,7 +337,8 @@ namespace KRWF.RimKata
             RimKataSettings settings = RimKataTargetAccess.SettingsFor(pawn);
             // A ranged weapon's melee Verb still uses its ranged apparel permission.
             bool meleeWeapon = verb?.EquipmentSource?.def?.IsMeleeWeapon ?? true;
-            return settings != null && RimKataEquipmentUtility.HasEnabledArmor(pawn, meleeWeapon)
+            return settings != null && RimKataEligibility.HasRimKataAccess(pawn)
+                && RimKataEquipmentUtility.HasEnabledArmor(pawn, meleeWeapon)
                 ? settings.GetArmorCooldownFactor(pawn) : 1f;
         }
 

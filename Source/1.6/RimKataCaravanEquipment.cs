@@ -160,6 +160,7 @@ namespace KRWF.RimKata
         {
             if (pawn == null || pawn.Spawned || pawn.GetCaravan() == null)
                 return;
+            RimKataFeatureAccess.RefreshPawn(pawn);
             RimKataSecondaryWeaponRegistry registry = RimKataSecondaryWeaponRegistry.CurrentRegistry;
             if (registry == null)
                 return;

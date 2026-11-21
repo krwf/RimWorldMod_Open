@@ -41,10 +41,12 @@ namespace KRWF.RimKata
                     nameof(TryShootOrMeleeAdjacentPrefix)));
                 // Publish only after the handoff is installed. Other IW jobs remain unchanged.
                 combatWait = wait;
+                RimKataCompatibilityCatalog.Set("IW", "IWCombat");
             }
             catch (Exception exception)
             {
                 combatWait = null;
+                RimKataCompatibilityCatalog.Set("IW", "IWCombat", false);
                 Log.Warning("[RimKata] Immersive Warfare combat wait integration was not applied: "
                     + exception.GetType().Name + ": " + exception.Message);
             }

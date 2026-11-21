@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <KRWF_RimKata_CompatibilityFeatures>Yhteensopivuus</KRWF_RimKata_CompatibilityFeatures>
+  <KRWF_RimKata_RoEDualWield>RoE - Kaksi asetta</KRWF_RimKata_RoEDualWield>
+  <KRWF_RimKata_RoEMovingFire>RoE - Ampuminen liikkeessä</KRWF_RimKata_RoEMovingFire>
+  <KRWF_RimKata_NoCompatibilityFeatures>Yhtään tuettua yhteensopivaa modia ei ole käytössä.</KRWF_RimKata_NoCompatibilityFeatures>
+  <KRWF_RimKata_CompatibilityUnavailable>Tätä yhteensopivuuskorjausta ei voitu ottaa käyttöön.</KRWF_RimKata_CompatibilityUnavailable>
+  <KRWF_RimKata_AllConditions>Kaikki ehdot</KRWF_RimKata_AllConditions>
+  <KRWF_RimKata_AllRequirements>Kaikkien valittujen ehtojen on täytyttävä,\njotta toimintoa voi käyttää.</KRWF_RimKata_AllRequirements>
+  <KRWF_RimKata_CompactCount>{0}</KRWF_RimKata_CompactCount>
+</LanguageData>

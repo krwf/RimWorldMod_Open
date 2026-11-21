@@ -108,6 +108,7 @@ namespace KRWF.RimKata
                 inventoryType = inventory;
                 loadoutType = loadout;
                 ammoType = ammo;
+                RimKataCompatibilityCatalog.Set("CE", "CELoadout");
             }
             catch (Exception exception)
             {
@@ -205,11 +206,12 @@ namespace KRWF.RimKata
         private static void InventoryPostfix(
             ThingComp __instance, ref float ___currentWeightCached, ref float ___currentBulkCached)
         {
-            if (!(__instance.parent is Pawn pawn)
-                || !RimKataEligibilityCache.IsCachedQualifiedPawn(pawn))
+            if (!(__instance.parent is Pawn pawn))
                 return;
-            ThingWithComps secondary = RimKataSecondaryWeaponRegistry.CurrentRegistry?.GetRegistered(pawn);
-            if (!RimKataCombatExtendedCompat.IsHeldSecondary(pawn, secondary))
+            // Weight follows actual ownership, including caravans where map
+            // combat qualification is deliberately unpublished.
+            ThingWithComps secondary = RimKataCaravanEquipment.HeldSecondary(pawn);
+            if (secondary == null)
                 return;
             // CE equipment stats include loaded ammo; UpdateInventory resets these totals before the postfix.
             equipmentStats(secondary, out float weight, out float bulk);

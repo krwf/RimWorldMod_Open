@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <KRWF_RimKata_PatchContents>补丁内容</KRWF_RimKata_PatchContents>
+  <KRWF_RimKata_CompatibilityDescriptionIntro>仅为与 RimKata 冲突或需要额外功能联动的模组应用专用兼容补丁。</KRWF_RimKata_CompatibilityDescriptionIntro>
+  <KRWF_RimKata_CompatibilityPartial>部分已应用</KRWF_RimKata_CompatibilityPartial>
+  <KRWF_RimKata_CompatibilityNotApplied>不可用</KRWF_RimKata_CompatibilityNotApplied>
+  <KRWF_RimKata_CompatPSControl>衔接 PS 直接操控角色时的输入、移动射击、双持和特殊姿势。</KRWF_RimKata_CompatPSControl>
+  <KRWF_RimKata_CompatIWRendering>保留 IW 的主武器绘制，并衔接副武器绘制。</KRWF_RimKata_CompatIWRendering>
+  <KRWF_RimKata_CompatIWCombat>将 IW 的战斗等待和近战攻击衔接到 RimKata 战斗。</KRWF_RimKata_CompatIWCombat>
+  <KRWF_RimKata_CompatSidearmsUnarmed>衔接强制徒手战斗时两把武器的收纳和恢复。</KRWF_RimKata_CompatSidearmsUnarmed>
+  <KRWF_RimKata_CompatSidearmsSecondary>允许使用鼠标中键装备副武器。</KRWF_RimKata_CompatSidearmsSecondary>
+  <KRWF_RimKata_CompatPocketSandExchange>切换武器时保留副武器。</KRWF_RimKata_CompatPocketSandExchange>
+  <KRWF_RimKata_CompatMeleeAnimationRendering>衔接副武器的动画绘制。</KRWF_RimKata_CompatMeleeAnimationRendering>
+  <KRWF_RimKata_CompatMeleeAnimationReplay>将近战动画的攻击播放与武器槽位衔接。</KRWF_RimKata_CompatMeleeAnimationReplay>
+  <KRWF_RimKata_CompatDACDefense>衔接闪避、招架、擦伤和武器选择。</KRWF_RimKata_CompatDACDefense>
+  <KRWF_RimKata_CompatInkDefense>衔接近战闪避、招架及额外伤害反应。</KRWF_RimKata_CompatInkDefense>
+  <KRWF_RimKata_CompatMonolynStorage>允许将法典或灯笼中存放的武器装备至副槽位。</KRWF_RimKata_CompatMonolynStorage>
+  <KRWF_RimKata_CompatReboundSecondary>衔接副武器的反射判定和伤害。</KRWF_RimKata_CompatReboundSecondary>
+  <KRWF_RimKata_CompatRunAndGunOpening>将移动射击移交给 RimKata 战斗的启动流程。</KRWF_RimKata_CompatRunAndGunOpening>
+  <KRWF_RimKata_CompatMuzzleFlashPose>衔接副武器及特殊姿势下的枪口火焰位置。</KRWF_RimKata_CompatMuzzleFlashPose>
+  <KRWF_RimKata_CompatRatkinRendering>将 Ratkin 武器的尺寸和后坐力衔接到各槽位的绘制。</KRWF_RimKata_CompatRatkinRendering>
+  <KRWF_RimKata_CompatSYSRendering>将 SYS 的武器鞘绘制衔接至副槽位。</KRWF_RimKata_CompatSYSRendering>
+  <KRWF_RimKata_CompatPocketSandSecondary>允许使用鼠标中键装备副武器。</KRWF_RimKata_CompatPocketSandSecondary>
+  <KRWF_RimKata_CompatCEAmmo>衔接弹药检查和自动装填。</KRWF_RimKata_CompatCEAmmo>
+  <KRWF_RimKata_CompatCEAssistedReload>衔接副武器的辅助装填。</KRWF_RimKata_CompatCEAssistedReload>
+  <KRWF_RimKata_CompatCELoadout>将副武器纳入重量、体积和装备生成处理。</KRWF_RimKata_CompatCELoadout>
+  <KRWF_RimKata_CompatCEReload>允许装填任务使用副武器。</KRWF_RimKata_CompatCEReload>
+  <KRWF_RimKata_CompatCEGizmos>显示副武器的弹药和装填指令按钮。</KRWF_RimKata_CompatCEGizmos>
+  <KRWF_RimKata_CompatCEFireModes>衔接副武器的射击模式和瞄准模式指令按钮。</KRWF_RimKata_CompatCEFireModes>
+  <KRWF_RimKata_CompatCEFiring>将 RimKata 的发射周期和命中修正衔接到 CE 射击。</KRWF_RimKata_CompatCEFiring>
+  <KRWF_RimKata_CompatCEMelee>将 RimKata 的防御处理衔接到 CE 近战攻击。</KRWF_RimKata_CompatCEMelee>
+  <KRWF_RimKata_CompatCERiposte>将 RimKata 的防御处理衔接到 CE 反击伤害。</KRWF_RimKata_CompatCERiposte>
+  <KRWF_RimKata_CompatCEProjectiles>将 RimKata 的闪避和拦截衔接到 CE 投射物。</KRWF_RimKata_CompatCEProjectiles>
+  <KRWF_RimKata_CompatCEDirectionalFire>将 RimKata 的扫射处理衔接到 CE 射击。</KRWF_RimKata_CompatCEDirectionalFire>
+  <KRWF_RimKata_CompatCEGroundPose>将 RimKata 的特殊姿势衔接到 CE 射击。</KRWF_RimKata_CompatCEGroundPose>
+  <KRWF_RimKata_CompatMultiplayerRwmt>同步 RimKata 的副武器装备、集中攻击、扫射、制伏等指令。</KRWF_RimKata_CompatMultiplayerRwmt>
+  <KRWF_RimKata_CompatMultiplayerColony>由主机处理 RimKata 战斗，并向其他玩家传送武器、姿势和制伏状态。</KRWF_RimKata_CompatMultiplayerColony>
+  <KRWF_RimKata_CompatMultiplayerTogether>在传送角色和任务时保留 RimKata 状态，并衔接访问及袭击期间的指令权限和战斗状态。</KRWF_RimKata_CompatMultiplayerTogether>
+  <KRWF_RimKata_CompatMultiplayerProfiles>传送主机配置，同时将个人配置单独保留。</KRWF_RimKata_CompatMultiplayerProfiles>
+  <KRWF_RimKata_CompatCESummary>衔接副武器的弹药、装填、射击模式、指令按钮及重量和体积计算。将 RimKata 的闪避、拦截、扫射和特殊姿势接入 CE 的射击、近战防御和投射物处理。</KRWF_RimKata_CompatCESummary>
+</LanguageData>

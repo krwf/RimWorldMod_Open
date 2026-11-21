@@ -317,7 +317,7 @@ namespace KRWF.RimKata
         {
             return pawn != null
                 && secondary != null
-                && RimKataTargetAccess.SettingsFor(pawn)?.secondaryWeaponEnabled != false
+                && RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.SecondaryWeapon)
                 && RimKataEquipmentUtility.IsWeaponEnabled(primary?.def)
                 && (RimKataGripUtility.GripTypeFor(primary?.def) == RimKataGripType.OneHand
                     || (RimKataWorldRenderContext.TryEnhancedGrip(pawn, out bool enhanced)
@@ -565,7 +565,7 @@ namespace KRWF.RimKata
             else
             {
                 hasAccess = resolveAccess
-                    ? RimKataEligibility.HasRimKataAccess(pawn)
+                    ? RimKataEligibility.HasAnyRimKataAccess(pawn)
                     : IsCachedWorldVisualUser(pawn);
             }
             if (!hasAccess)
@@ -2413,15 +2413,21 @@ namespace KRWF.RimKata
     {
         [ThreadStatic] private static float visualAngleOffset;
 
+        public struct DrawScope
+        {
+            internal bool entered;
+            internal float previous;
+        }
+
         [HarmonyPriority(Priority.Last)]
         [HarmonyBefore(RimKataRatkinRenderCompat.HarmonyId)]
         public static void Prefix(
             Thing eq,
             ref Vector3 drawLoc,
             ref float aimAngle,
-            out float __state)
+            out DrawScope __state)
         {
-            __state = visualAngleOffset;
+            __state = new DrawScope { entered = true, previous = visualAngleOffset };
             visualAngleOffset = 0f;
 
             if (RimKataImmersiveWarfareCompat.OwnsPrimary(eq)) return;
@@ -2503,9 +2509,9 @@ namespace KRWF.RimKata
             return angle;
         }
 
-        public static void Finalizer(float __state)
+        public static void Finalizer(DrawScope __state)
         {
-            visualAngleOffset = __state;
+            if (__state.entered) visualAngleOffset = __state.previous;
         }
 
         public static float ApplyVisualAngleOffset(float angle)

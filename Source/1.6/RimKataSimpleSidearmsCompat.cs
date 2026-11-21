@@ -23,6 +23,7 @@ namespace KRWF.RimKata
         {
             Type memory = RimKataActiveModTypes.Find("SimpleSidearms.rimworld.CompSidearmMemory");
             if (memory == null) return;
+            RimKataCompatibilityCatalog.Expect("Sidearms", memory, "Simple Sidearms", "SidearmsUnarmed", "SidearmsSecondary");
             var harmony = new Harmony("krwf.rimkata.simplesidearms");
             try
             {
@@ -42,10 +43,12 @@ namespace KRWF.RimKata
                 Patch(harmony, memory, "SetRangedWeaponTypeAsDefault", nameof(SelectWeaponPrefix), prefix: true);
                 Patch(harmony, memory, "PostExposeData", nameof(ExposeDataPostfix));
                 installed = true;
+                RimKataCompatibilityCatalog.Set("Sidearms", "SidearmsUnarmed");
             }
             catch (Exception exception)
             {
                 installed = false;
+                RimKataCompatibilityCatalog.Set("Sidearms", "SidearmsUnarmed", false);
                 harmony.UnpatchAll(harmony.Id);
                 Log.Warning("[RimKata] Simple Sidearms forced-unarmed integration was not applied.\n" + exception);
             }
@@ -76,10 +79,12 @@ namespace KRWF.RimKata
                     throw new InvalidOperationException("Simple Sidearms weapon interaction values overlap.");
                 RimKataStartupPatches.Patch(harmony, target,
                     prefix: new HarmonyMethod(typeof(RimKataSimpleSidearmsCompat), nameof(WeaponInteractionPrefix)));
+                RimKataCompatibilityCatalog.Set("Sidearms", "SidearmsSecondary");
             }
             catch (Exception exception)
             {
                 harmony.UnpatchAll(harmony.Id);
+                RimKataCompatibilityCatalog.Set("Sidearms", "SidearmsSecondary", false);
                 Log.Warning("[RimKata] Simple Sidearms middle-click secondary equipment integration was not applied.\n" + exception);
             }
         }
@@ -183,11 +188,8 @@ namespace KRWF.RimKata
                 || RimKataWeaponSlotUtility.SecondaryWeaponWithVerifiedAccess(pawn) != null
                 || !EquipmentUtility.CanEquip(secondary, pawn)
                 || !RimKataWeaponSlotUtility.CanEquipAsSecondary(pawn, secondary)) return;
-            ThingOwner inventory = pawn.inventory.innerContainer;
-            if (!inventory.Remove(secondary)) return;
-            if (!RimKataWeaponSlotUtility.TryEquipSecondary(pawn, secondary)
-                && !inventory.TryAddOrTransfer(secondary, false) && !secondary.Destroyed)
-                GenPlace.TryPlaceThing(secondary, pawn.Position, pawn.Map, ThingPlaceMode.Near);
+            if (secondary.Spawned || !InInventory(pawn, secondary)) return;
+            RimKataWeaponSlotUtility.TryEquipSecondary(pawn, secondary);
         }
 
         private static bool InInventory(Pawn pawn, ThingWithComps weapon)

@@ -26,7 +26,7 @@ namespace KRWF.RimKata
 
         internal static Verb SelectHuntingVerb(Pawn pawn)
         {
-            if (!RimKataEligibility.HasActiveRimKataAccess(pawn)
+            if (!RimKataEligibility.HasActiveAnyRimKataAccess(pawn)
                 || !RimKataWeaponSlotUtility.CanUseSecondarySlot(pawn)) return null;
             ThingWithComps primary = RimKataWeaponSlotUtility.PrimaryWeapon(pawn);
             ThingWithComps secondary = RimKataWeaponSlotUtility.SecondaryWeaponWithVerifiedAccess(pawn);
@@ -67,7 +67,7 @@ namespace KRWF.RimKata
             leadVerb = Job.verbToUse;
             if (pawn.CurJob != Job || pawn.Map == null || leadVerb == null
                 || leadVerb.IsMeleeAttack
-                || !RimKataEligibility.HasActiveRimKataAccess(pawn)
+                || !RimKataEligibility.HasActiveAnyRimKataAccess(pawn)
                 || !RimKataWeaponSlotUtility.CanUseSecondarySlot(pawn)) return;
 
             ThingWithComps primary = RimKataWeaponSlotUtility.PrimaryWeapon(pawn);
@@ -266,7 +266,7 @@ namespace KRWF.RimKata
         private static IEnumerable<Toil> Decorate(JobDriver_Hunt driver, IEnumerable<Toil> source)
         {
             Pawn pawn = driver.pawn;
-            if (!RimKataEligibility.HasActiveRimKataAccess(pawn)
+            if (!RimKataEligibility.HasActiveAnyRimKataAccess(pawn)
                 || !RimKataWeaponSlotUtility.CanUseSecondarySlot(pawn)
                 || RimKataHuntingSession.HuntingVerb(pawn, RimKataWeaponSlotUtility.PrimaryWeapon(pawn)) == null
                 || RimKataHuntingSession.HuntingVerb(pawn,

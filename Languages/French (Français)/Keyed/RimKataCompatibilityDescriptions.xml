@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <KRWF_RimKata_PatchContents>Détails des correctifs</KRWF_RimKata_PatchContents>
+  <KRWF_RimKata_CompatibilityDescriptionIntro>Des correctifs dédiés sont appliqués uniquement aux mods qui entrent en conflit avec RimKata ou nécessitent une intégration supplémentaire.</KRWF_RimKata_CompatibilityDescriptionIntro>
+  <KRWF_RimKata_CompatibilityPartial>Partiellement appliqué</KRWF_RimKata_CompatibilityPartial>
+  <KRWF_RimKata_CompatibilityNotApplied>Indisponible</KRWF_RimKata_CompatibilityNotApplied>
+  <KRWF_RimKata_CompatPSControl>Intègre les commandes, le tir en mouvement, les deux armes et les postures spéciales lors du contrôle direct avec PS.</KRWF_RimKata_CompatPSControl>
+  <KRWF_RimKata_CompatIWRendering>Préserve le rendu de l'arme principale d'IW et intègre celui de l'arme secondaire.</KRWF_RimKata_CompatIWRendering>
+  <KRWF_RimKata_CompatIWCombat>Relie l'attente en combat et les attaques de mêlée d'IW au combat de RimKata.</KRWF_RimKata_CompatIWCombat>
+  <KRWF_RimKata_CompatSidearmsUnarmed>Intègre le rangement et la reprise des deux armes lorsque le combat à mains nues est imposé.</KRWF_RimKata_CompatSidearmsUnarmed>
+  <KRWF_RimKata_CompatSidearmsSecondary>Permet d'équiper une arme secondaire avec le bouton central de la souris.</KRWF_RimKata_CompatSidearmsSecondary>
+  <KRWF_RimKata_CompatPocketSandExchange>Conserve l'arme secondaire lors des changements d'arme.</KRWF_RimKata_CompatPocketSandExchange>
+  <KRWF_RimKata_CompatMeleeAnimationRendering>Intègre le rendu animé de l'arme secondaire.</KRWF_RimKata_CompatMeleeAnimationRendering>
+  <KRWF_RimKata_CompatMeleeAnimationReplay>Relie la lecture des attaques animées de mêlée aux emplacements d'armes.</KRWF_RimKata_CompatMeleeAnimationReplay>
+  <KRWF_RimKata_CompatDACDefense>Intègre l'esquive, la parade, les éraflures et le choix de l'arme.</KRWF_RimKata_CompatDACDefense>
+  <KRWF_RimKata_CompatInkDefense>Intègre l'esquive en mêlée, la parade et les réactions aux dégâts supplémentaires.</KRWF_RimKata_CompatInkDefense>
+  <KRWF_RimKata_CompatMonolynStorage>Permet d'équiper en secondaire les armes stockées dans le codex ou la lanterne.</KRWF_RimKata_CompatMonolynStorage>
+  <KRWF_RimKata_CompatReboundSecondary>Intègre les vérifications de renvoi et les dégâts de l'arme secondaire.</KRWF_RimKata_CompatReboundSecondary>
+  <KRWF_RimKata_CompatRunAndGunOpening>Transfère le tir en mouvement vers le démarrage du combat RimKata.</KRWF_RimKata_CompatRunAndGunOpening>
+  <KRWF_RimKata_CompatMuzzleFlashPose>Intègre la position de la flamme de bouche pour les armes secondaires et les postures spéciales.</KRWF_RimKata_CompatMuzzleFlashPose>
+  <KRWF_RimKata_CompatRatkinRendering>Relie la taille et le recul des armes Ratkin au rendu de chaque emplacement.</KRWF_RimKata_CompatRatkinRendering>
+  <KRWF_RimKata_CompatSYSRendering>Intègre le rendu des fourreaux SYS pour l'arme secondaire.</KRWF_RimKata_CompatSYSRendering>
+  <KRWF_RimKata_CompatPocketSandSecondary>Permet d'équiper une arme secondaire avec le bouton central de la souris.</KRWF_RimKata_CompatPocketSandSecondary>
+  <KRWF_RimKata_CompatCEAmmo>Relie les vérifications de munitions et le rechargement automatique.</KRWF_RimKata_CompatCEAmmo>
+  <KRWF_RimKata_CompatCEAssistedReload>Relie le rechargement assisté de l'arme secondaire.</KRWF_RimKata_CompatCEAssistedReload>
+  <KRWF_RimKata_CompatCELoadout>Inclut l'arme secondaire dans le poids, l'encombrement et la génération d'équipement.</KRWF_RimKata_CompatCELoadout>
+  <KRWF_RimKata_CompatCEReload>Permet aux tâches de rechargement d'utiliser l'arme secondaire.</KRWF_RimKata_CompatCEReload>
+  <KRWF_RimKata_CompatCEGizmos>Affiche les commandes de munitions et de rechargement de l'arme secondaire.</KRWF_RimKata_CompatCEGizmos>
+  <KRWF_RimKata_CompatCEFireModes>Relie les commandes de modes de tir et de visée de l'arme secondaire.</KRWF_RimKata_CompatCEFireModes>
+  <KRWF_RimKata_CompatCEFiring>Relie le cycle de tir et les ajustements de précision de RimKata aux tirs CE.</KRWF_RimKata_CompatCEFiring>
+  <KRWF_RimKata_CompatCEMelee>Relie les défenses de RimKata aux attaques de mêlée CE.</KRWF_RimKata_CompatCEMelee>
+  <KRWF_RimKata_CompatCERiposte>Relie les défenses de RimKata aux dégâts de riposte CE.</KRWF_RimKata_CompatCERiposte>
+  <KRWF_RimKata_CompatCEProjectiles>Relie l'esquive et l'interception de RimKata aux projectiles CE.</KRWF_RimKata_CompatCEProjectiles>
+  <KRWF_RimKata_CompatCEDirectionalFire>Relie le tir dispersé de RimKata aux tirs CE.</KRWF_RimKata_CompatCEDirectionalFire>
+  <KRWF_RimKata_CompatCEGroundPose>Relie les postures spéciales de RimKata aux tirs CE.</KRWF_RimKata_CompatCEGroundPose>
+  <KRWF_RimKata_CompatMultiplayerRwmt>Synchronise les commandes RimKata : arme secondaire, attaques concentrées, tir dispersé, maîtrise et autres.</KRWF_RimKata_CompatMultiplayerRwmt>
+  <KRWF_RimKata_CompatMultiplayerColony>Exécute les combats RimKata sur l'hôte et transmet les états des armes, des postures et de maîtrise aux autres joueurs.</KRWF_RimKata_CompatMultiplayerColony>
+  <KRWF_RimKata_CompatMultiplayerTogether>Préserve l'état RimKata lors du transfert de pions et de tâches et relie l'autorité de commande et l'état du combat pendant les visites et raids.</KRWF_RimKata_CompatMultiplayerTogether>
+  <KRWF_RimKata_CompatMultiplayerProfiles>Transmet les profils de l'hôte en gardant les profils personnels séparés.</KRWF_RimKata_CompatMultiplayerProfiles>
+  <KRWF_RimKata_CompatCESummary>Intègre les munitions, le rechargement, les modes de tir, les commandes, le poids et l'encombrement de l'arme secondaire. Relie l'esquive, l'interception, le tir en rafale et les postures spéciales de RimKata aux tirs, à la défense en mêlée et aux projectiles de CE.</KRWF_RimKata_CompatCESummary>
+</LanguageData>

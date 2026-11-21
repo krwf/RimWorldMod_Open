@@ -50,6 +50,7 @@ namespace KRWF.RimKata
             if (Enabled) return;
             Type avatar = RimKataActiveModTypes.Find("PerspectiveShift.Avatar");
             if (avatar == null) return;
+            RimKataCompatibilityCatalog.Expect("PS", avatar, "Perspective Shift", "PSControl");
             Assembly assembly = avatar.Assembly;
             Type state = assembly.GetType("PerspectiveShift.State", true);
             var harmony = new Harmony(HarmonyId);
@@ -115,10 +116,12 @@ namespace KRWF.RimKata
                 ApplyMotion(harmony, assembly);
                 Enabled = true;
                 AvatarChanged();
+                RimKataCompatibilityCatalog.Set("PS", "PSControl");
             }
             catch (Exception exception)
             {
                 Enabled = false;
+                RimKataCompatibilityCatalog.Set("PS", "PSControl", false);
                 harmony.UnpatchAll(HarmonyId);
                 // Reinstall only the PS bindings removed by this adapter; never touch another owner's patches.
                 foreach (var binding in replaced)
@@ -400,7 +403,7 @@ namespace KRWF.RimKata
                 || (ControlledPawn.CurJobDef != RimKataDefOf.RimKata_Attack && !OwnsMovement(ControlledPawn));
 
         private static bool MayMoveAndFire(Pawn pawn) => IsControlled(pawn) && (pawn.Drafted || HasFocus(pawn))
-            && RimKataTargetAccess.SettingsFor(pawn)?.movingFireEnabled != false
+            && RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.MovingFire)
                 ? true : originalRunAndGun(pawn);
 
         private static void EndMovementJob(Pawn_JobTracker tracker, JobCondition condition, bool startNewJob, bool canReturnToPool)

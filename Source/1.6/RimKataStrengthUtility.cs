@@ -113,6 +113,9 @@ namespace KRWF.RimKata
                 foreach (Pawn pawn in caravan.PawnsListForReading) pawns.Add(pawn);
             foreach (Pawn pawn in pawns)
             {
+                // Publish caravan feature conditions before their old loadout can be
+                // normalized. Off-map refresh reads no map watch or weapon execution.
+                if (!pawn.Spawned) RimKataFeatureAccess.RefreshPawn(pawn);
                 Refresh(pawn, notifyLoadout: notifyLoadout);
                 if (!notifyLoadout && !pawn.Spawned) RimKataCaravanEquipment.NormalizeStrengthLoadout(pawn);
             }
@@ -122,7 +125,11 @@ namespace KRWF.RimKata
         {
             if (Current.Game == null || Find.WorldObjects == null) return;
             foreach (Caravan caravan in Find.WorldObjects.Caravans)
-                foreach (Pawn pawn in caravan.PawnsListForReading) Refresh(pawn);
+                foreach (Pawn pawn in caravan.PawnsListForReading)
+                {
+                    RimKataFeatureAccess.RefreshPawn(pawn);
+                    Refresh(pawn);
+                }
         }
 
         internal static void NotifyQualificationChanged(Pawn pawn, bool qualified)
@@ -138,9 +145,8 @@ namespace KRWF.RimKata
                 entries.TryGetValue(pawn, out Entry previous);
                 if (previous == null && apparelRules.Count == 0 && implantRules.Count == 0) return;
                 Entry current = null;
-                bool allowed = !pawn.Dead && (qualified ?? (pawn.Spawned
-                    ? RimKataEligibilityCache.IsCachedQualifiedPawn(pawn)
-                    : RimKataEligibility.HasRimKataAccess(pawn)));
+                bool allowed = !pawn.Dead && RimKataEligibility.HasRimKataAccess(pawn)
+                    && qualified != false;
                 if (allowed && (apparelRules.Count != 0 || implantRules.Count != 0))
                 {
                     bool enhancedGrip = false;

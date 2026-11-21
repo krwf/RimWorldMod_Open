@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <KRWF_RimKata_PatchContents>Podrobnosti oprav</KRWF_RimKata_PatchContents>
+  <KRWF_RimKata_CompatibilityDescriptionIntro>Samostatné opravy kompatibility se používají pouze u modů, které kolidují s RimKata nebo vyžadují další propojení.</KRWF_RimKata_CompatibilityDescriptionIntro>
+  <KRWF_RimKata_CompatibilityPartial>Částečně použito</KRWF_RimKata_CompatibilityPartial>
+  <KRWF_RimKata_CompatibilityNotApplied>Nedostupné</KRWF_RimKata_CompatibilityNotApplied>
+  <KRWF_RimKata_CompatPSControl>Propojuje ovládání, střelbu za pohybu, dvě zbraně a zvláštní postoje při přímém ovládání v PS.</KRWF_RimKata_CompatPSControl>
+  <KRWF_RimKata_CompatIWRendering>Zachovává vykreslování hlavní zbraně z IW a propojuje vykreslování vedlejší zbraně.</KRWF_RimKata_CompatIWRendering>
+  <KRWF_RimKata_CompatIWCombat>Propojuje bojové čekání a útoky zblízka z IW s bojem RimKata.</KRWF_RimKata_CompatIWCombat>
+  <KRWF_RimKata_CompatSidearmsUnarmed>Propojuje schování a opětovné vybavení obou zbraní při vynuceném boji beze zbraně.</KRWF_RimKata_CompatSidearmsUnarmed>
+  <KRWF_RimKata_CompatSidearmsSecondary>Umožňuje vybavit vedlejší zbraň prostředním tlačítkem myši.</KRWF_RimKata_CompatSidearmsSecondary>
+  <KRWF_RimKata_CompatPocketSandExchange>Při výměně zbraní zachovává vedlejší zbraň.</KRWF_RimKata_CompatPocketSandExchange>
+  <KRWF_RimKata_CompatMeleeAnimationRendering>Propojuje vykreslování animací vedlejší zbraně.</KRWF_RimKata_CompatMeleeAnimationRendering>
+  <KRWF_RimKata_CompatMeleeAnimationReplay>Propojuje přehrávání animovaných útoků zblízka s pozicemi zbraní.</KRWF_RimKata_CompatMeleeAnimationReplay>
+  <KRWF_RimKata_CompatDACDefense>Propojuje uhýbání, odrážení, škrábnutí a výběr zbraně.</KRWF_RimKata_CompatDACDefense>
+  <KRWF_RimKata_CompatInkDefense>Propojuje uhýbání zblízka, odrážení a reakce na dodatečné poškození.</KRWF_RimKata_CompatInkDefense>
+  <KRWF_RimKata_CompatMonolynStorage>Umožňuje vybavit zbraně uložené v kodexu nebo lucerně jako vedlejší.</KRWF_RimKata_CompatMonolynStorage>
+  <KRWF_RimKata_CompatReboundSecondary>Propojuje kontroly odrazu a poškození vedlejší zbraně.</KRWF_RimKata_CompatReboundSecondary>
+  <KRWF_RimKata_CompatRunAndGunOpening>Předává střelbu za pohybu do zahájení boje RimKata.</KRWF_RimKata_CompatRunAndGunOpening>
+  <KRWF_RimKata_CompatMuzzleFlashPose>Propojuje polohu záblesků ústí u vedlejších zbraní a zvláštních postojů.</KRWF_RimKata_CompatMuzzleFlashPose>
+  <KRWF_RimKata_CompatRatkinRendering>Propojuje velikost a zpětný ráz zbraní Ratkin s vykreslováním jednotlivých pozic.</KRWF_RimKata_CompatRatkinRendering>
+  <KRWF_RimKata_CompatSYSRendering>Propojuje vykreslování pochev SYS pro vedlejší zbraň.</KRWF_RimKata_CompatSYSRendering>
+  <KRWF_RimKata_CompatPocketSandSecondary>Umožňuje vybavit vedlejší zbraň prostředním tlačítkem myši.</KRWF_RimKata_CompatPocketSandSecondary>
+  <KRWF_RimKata_CompatCEAmmo>Propojuje kontroly munice a automatické přebíjení.</KRWF_RimKata_CompatCEAmmo>
+  <KRWF_RimKata_CompatCEAssistedReload>Propojuje asistované přebíjení vedlejší zbraně.</KRWF_RimKata_CompatCEAssistedReload>
+  <KRWF_RimKata_CompatCELoadout>Zahrnuje vedlejší zbraň do hmotnosti, objemu a tvorby vybavení.</KRWF_RimKata_CompatCELoadout>
+  <KRWF_RimKata_CompatCEReload>Umožňuje úkolům přebíjení používat vedlejší zbraň.</KRWF_RimKata_CompatCEReload>
+  <KRWF_RimKata_CompatCEGizmos>Zobrazuje příkazy munice a přebíjení vedlejší zbraně.</KRWF_RimKata_CompatCEGizmos>
+  <KRWF_RimKata_CompatCEFireModes>Propojuje příkazy režimu střelby a míření vedlejší zbraně.</KRWF_RimKata_CompatCEFireModes>
+  <KRWF_RimKata_CompatCEFiring>Propojuje střelecký cyklus a úpravy přesnosti RimKata se střelbou CE.</KRWF_RimKata_CompatCEFiring>
+  <KRWF_RimKata_CompatCEMelee>Propojuje obranu RimKata s útoky zblízka CE.</KRWF_RimKata_CompatCEMelee>
+  <KRWF_RimKata_CompatCERiposte>Propojuje obranu RimKata s poškozením protiútoků CE.</KRWF_RimKata_CompatCERiposte>
+  <KRWF_RimKata_CompatCEProjectiles>Propojuje uhýbání a zachytávání RimKata s projektily CE.</KRWF_RimKata_CompatCEProjectiles>
+  <KRWF_RimKata_CompatCEDirectionalFire>Propojuje palbu do prostoru RimKata se střelbou CE.</KRWF_RimKata_CompatCEDirectionalFire>
+  <KRWF_RimKata_CompatCEGroundPose>Propojuje zvláštní postoje RimKata se střelbou CE.</KRWF_RimKata_CompatCEGroundPose>
+  <KRWF_RimKata_CompatMultiplayerRwmt>Synchronizuje příkazy RimKata včetně vedlejší zbraně, soustředěných útoků, palby do prostoru a zadržení.</KRWF_RimKata_CompatMultiplayerRwmt>
+  <KRWF_RimKata_CompatMultiplayerColony>Zpracovává boj RimKata u hostitele a ostatním hráčům předává stav zbraní, postojů a zadržení.</KRWF_RimKata_CompatMultiplayerColony>
+  <KRWF_RimKata_CompatMultiplayerTogether>Zachovává stav RimKata při přenosu postav a úkolů a propojuje oprávnění k příkazům a bojový stav při návštěvách a nájezdech.</KRWF_RimKata_CompatMultiplayerTogether>
+  <KRWF_RimKata_CompatMultiplayerProfiles>Přenáší profily hostitele a zachovává oddělené osobní profily.</KRWF_RimKata_CompatMultiplayerProfiles>
+  <KRWF_RimKata_CompatCESummary>Propojuje munici, přebíjení, režimy střelby, příkazy, hmotnost a objem vedlejší zbraně. Napojí uhýbání, zachytávání, palbu do prostoru a zvláštní postoje RimKata na střelbu, obranu zblízka a zpracování projektilů CE.</KRWF_RimKata_CompatCESummary>
+</LanguageData>

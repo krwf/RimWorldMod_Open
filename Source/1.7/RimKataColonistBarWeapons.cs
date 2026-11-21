@@ -84,7 +84,7 @@ namespace KRWF.RimKata
                     || secondary == primary
                     || !pawn.equipment.AllEquipmentListForReading.Contains(secondary)))
                 || (!slotVerified && !RimKataVisualUtility.IsSecondaryUsable(pawn, primary, secondary))
-                || (!accessVerified && !RimKataEligibility.HasRimKataAccess(pawn)))
+                || (!accessVerified && !RimKataEligibility.HasAnyRimKataAccess(pawn)))
             {
                 return;
             }

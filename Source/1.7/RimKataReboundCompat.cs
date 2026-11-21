@@ -17,7 +17,14 @@ namespace KRWF.RimKata
             internal bool resolved, overridden;
         }
 
+        private struct WeaponState
+        {
+            internal WeaponScope previous;
+            internal bool entered;
+        }
+
         [ThreadStatic] private static WeaponScope current;
+        private static bool weaponLookupsMatched;
         private static readonly MethodInfo PrimaryGetter = AccessTools.PropertyGetter(
             typeof(Pawn_EquipmentTracker), nameof(Pawn_EquipmentTracker.Primary));
 
@@ -25,6 +32,7 @@ namespace KRWF.RimKata
         {
             Type api = RimKataActiveModTypes.Find("ProjectileInversion.API");
             if (api == null) return;
+            RimKataCompatibilityCatalog.Expect("Rebound", api, "Rebound", "ReboundSecondary");
             var harmony = new Harmony("krwf.rimkata.rebound");
             try
             {
@@ -44,6 +52,7 @@ namespace KRWF.RimKata
                     || ceImpact.GetParameters()[0].ParameterType != typeof(Thing)))
                     throw new InvalidOperationException("Rebound CE impact API did not match.");
 
+                weaponLookupsMatched = true;
                 var transpiler = new HarmonyMethod(typeof(RimKataReboundCompat), nameof(WeaponTranspiler));
                 RimKataStartupPatches.Patch(harmony, hasWeapon, transpiler: transpiler);
                 RimKataStartupPatches.Patch(harmony, chance, transpiler: transpiler);
@@ -56,10 +65,12 @@ namespace KRWF.RimKata
                     RimKataStartupPatches.Patch(harmony, ceImpact,
                         prefix: new HarmonyMethod(typeof(RimKataReboundCompat), nameof(CeImpactPrefix)) { priority = Priority.First },
                         finalizer: new HarmonyMethod(typeof(RimKataReboundCompat), nameof(ImpactFinalizer)) { priority = Priority.Last });
+                RimKataCompatibilityCatalog.Set("Rebound", "ReboundSecondary", weaponLookupsMatched);
             }
             catch (Exception exception)
             {
                 harmony.UnpatchAll(harmony.Id);
+                RimKataCompatibilityCatalog.Set("Rebound", "ReboundSecondary", false);
                 Log.Warning("[RimKata] Rebound secondary weapon integration was not applied.\n" + exception);
             }
         }
@@ -80,35 +91,42 @@ namespace KRWF.RimKata
             if (!found) throw new InvalidOperationException("Rebound primary weapon lookup was not found.");
         }
 
-        private static void ImpactPrefix(LocalTargetInfo __1, out WeaponScope __state)
+        private static void ImpactPrefix(LocalTargetInfo __1, out WeaponState __state)
         {
-            __state = current;
+            __state = new WeaponState { previous = current, entered = true };
             current = new WeaponScope { tracker = (__1.Thing as Pawn)?.equipment };
         }
 
-        private static void CeImpactPrefix(Thing __0, out WeaponScope __state)
+        private static void CeImpactPrefix(Thing __0, out WeaponState __state)
         {
-            __state = current;
+            __state = new WeaponState { previous = current, entered = true };
             current = new WeaponScope { tracker = (__0 as Pawn)?.equipment };
         }
 
-        private static Exception ImpactFinalizer(Exception __exception, WeaponScope __state)
+        private static Exception ImpactFinalizer(Exception __exception, WeaponState __state)
         {
-            current = __state;
+            if (__state.entered) current = __state.previous;
             return __exception;
         }
 
         private static IEnumerable<CodeInstruction> WeaponTranspiler(IEnumerable<CodeInstruction> instructions)
         {
             MethodInfo replacement = AccessTools.Method(typeof(RimKataReboundCompat), nameof(SelectedWeapon));
+            bool found = false;
             foreach (CodeInstruction instruction in instructions)
             {
                 if (instruction.Calls(PrimaryGetter))
                 {
                     instruction.opcode = OpCodes.Call;
                     instruction.operand = replacement;
+                    found = true;
                 }
                 yield return instruction;
+            }
+            if (!found)
+            {
+                weaponLookupsMatched = false;
+                RimKataCompatibilityCatalog.Set("Rebound", "ReboundSecondary", false);
             }
         }
 

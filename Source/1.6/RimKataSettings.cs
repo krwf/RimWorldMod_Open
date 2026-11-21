@@ -61,6 +61,12 @@ namespace KRWF.RimKata
                 }
 
                 bool legacyDefault = name == "crawlFireDefaultAllowedFriendly";
+                if (name == RimKataFeatureProfileCodec.Key)
+                {
+                    profile.entries.Add(name + "=" + RimKataFeatureProfileCodec.Encode(
+                        RimKataFeatureProfileCodec.Decode(entry.Substring(separator + 1))));
+                    continue;
+                }
                 if (!ProfileFieldsByName.TryGetValue(name, out FieldInfo field) && !legacyDefault)
                 {
                     continue;
@@ -95,6 +101,9 @@ namespace KRWF.RimKata
                 profile.entries.Add(field.Name + "=" + Serialize(field.GetValue(settings), field.FieldType));
             }
 
+            profile.entries.Add(RimKataFeatureProfileCodec.Key + "="
+                + RimKataFeatureProfileCodec.Encode(settings.featureActivationRules));
+            profile.entries.Sort(StringComparer.Ordinal);
             return profile;
         }
 
@@ -102,23 +111,12 @@ namespace KRWF.RimKata
         {
             if (settings == null
                 || entries == null
-                || entries.Count != ProfileFields.Length)
+                || entries.Count != ProfileFields.Length + 1)
             {
                 return false;
             }
 
-            for (int i = 0; i < ProfileFields.Length; i++)
-            {
-                FieldInfo field = ProfileFields[i];
-                string currentEntry = field.Name + "="
-                    + Serialize(field.GetValue(settings), field.FieldType);
-                if (!string.Equals(entries[i], currentEntry, StringComparison.Ordinal))
-                {
-                    return false;
-                }
-            }
-
-            return true;
+            return entries.SequenceEqual(Capture(settings).entries, StringComparer.Ordinal);
         }
 
         public void ApplyTo(RimKataSettings settings)
@@ -128,10 +126,17 @@ namespace KRWF.RimKata
                 return;
             }
 
+            // An older profile must clear the previous profile's conditions.
+            settings.featureActivationRules = new List<RimKataFeatureActivationRule>();
             for (int i = 0; i < entries.Count; i++)
             {
                 string entry = entries[i];
                 int separator = entry?.IndexOf('=') ?? -1;
+                if (separator > 0 && entry.Substring(0, separator) == RimKataFeatureProfileCodec.Key)
+                {
+                    settings.featureActivationRules = RimKataFeatureProfileCodec.Decode(entry.Substring(separator + 1));
+                    continue;
+                }
                 if (separator <= 0
                     || !ProfileFieldsByName.TryGetValue(entry.Substring(0, separator), out FieldInfo field)
                     || !TryDeserialize(entry.Substring(separator + 1), field.FieldType, out object value))
@@ -186,7 +191,8 @@ namespace KRWF.RimKata
                 entries.RemoveAll(entry =>
                 {
                     int separator = entry?.IndexOf('=') ?? -1;
-                    return separator <= 0 || !ProfileFieldsByName.ContainsKey(entry.Substring(0, separator));
+                    return separator <= 0 || (entry.Substring(0, separator) != RimKataFeatureProfileCodec.Key
+                        && !ProfileFieldsByName.ContainsKey(entry.Substring(0, separator)));
                 });
             }
         }
@@ -243,6 +249,8 @@ namespace KRWF.RimKata
                 || name == nameof(RimKataSettings.shootingLevelRequirement)
                 || name == nameof(RimKataSettings.meleeLevelRequirement)
                 || name == nameof(RimKataSettings.showDebugGizmo)
+                || name == nameof(RimKataSettings.roeDualWieldCompatEnabled)
+                || name == nameof(RimKataSettings.roeMovingFireCompatEnabled)
                 || name == nameof(RimKataSettings.aiSecondaryWeaponChancePercent);
         }
 
@@ -681,6 +689,9 @@ namespace KRWF.RimKata
         public bool showDebugGizmo;
         public List<RimKataSkillActivationRule> skillActivationRules = new List<RimKataSkillActivationRule>();
         public List<RimKataStatActivationRule> statActivationRules = new List<RimKataStatActivationRule>();
+        public List<RimKataFeatureActivationRule> featureActivationRules = new List<RimKataFeatureActivationRule>();
+        public bool roeDualWieldCompatEnabled = true;
+        public bool roeMovingFireCompatEnabled = true;
         public List<RimKataTraitActivationRule> traitActivationRules = new List<RimKataTraitActivationRule>();
         public float aiSecondaryWeaponChancePercent = DefaultAiSecondaryWeaponChancePercent;
 
@@ -1012,6 +1023,9 @@ namespace KRWF.RimKata
             Scribe_Values.Look(ref showDebugGizmo, "showDebugGizmo", false);
             Scribe_Collections.Look(ref skillActivationRules, "skillActivationRules", LookMode.Deep);
             Scribe_Collections.Look(ref statActivationRules, "statActivationRules", LookMode.Deep);
+            Scribe_Collections.Look(ref featureActivationRules, "featureActivationRules", LookMode.Deep);
+            Scribe_Values.Look(ref roeDualWieldCompatEnabled, "roeDualWieldCompatEnabled", true);
+            Scribe_Values.Look(ref roeMovingFireCompatEnabled, "roeMovingFireCompatEnabled", true);
             Scribe_Collections.Look(ref traitActivationRules, "traitActivationRules", LookMode.Deep);
             Scribe_Values.Look(ref aiSecondaryWeaponChancePercent, "aiSecondaryWeaponChancePercent", DefaultAiSecondaryWeaponChancePercent);
             Scribe_Values.Look(ref responseDisarmChancePercent, "responseDisarmChancePercent", DefaultResponseDisarmChancePercent);
@@ -1129,10 +1143,6 @@ namespace KRWF.RimKata
                 {
                     responseWeaponDurabilityLossChancePercent = Mathf.Clamp(responseWeaponDurabilityLossChancePercent, 0f, 100f);
                 }
-                responseWeaponDurabilityLossAmount = Mathf.Clamp(
-                    responseWeaponDurabilityLossAmount,
-                    MinimumResponseWeaponDurabilityLossAmount,
-                    MaximumResponseWeaponDurabilityLossAmount);
                 SanitizeGeneProbabilityRules();
                 SanitizeStrengthRules();
                 SanitizePersonalActivation();
@@ -1209,6 +1219,10 @@ namespace KRWF.RimKata
 
         internal void SanitizeModFeatures()
         {
+            responseWeaponDurabilityLossAmount = Mathf.Clamp(
+                responseWeaponDurabilityLossAmount,
+                MinimumResponseWeaponDurabilityLossAmount,
+                MaximumResponseWeaponDurabilityLossAmount);
             meleeResponseChancePercent = SanitizeActivationPercent(meleeResponseChancePercent,
                 DefaultMeleeResponseChancePercent, meleeResponseUseVanillaChance);
             meleeResponseChanceGrowthPerLevelPercent = SanitizeActivationPercent(meleeResponseChanceGrowthPerLevelPercent,
@@ -1484,6 +1498,7 @@ namespace KRWF.RimKata
             serumInterceptionMultiplierGrowthPerLevelPercent = DefaultSerumInterceptionMultiplierGrowthPerLevelPercent;
             serumInterceptionMultiplierMinimumPercent = DefaultSerumInterceptionMultiplierMinimumPercent;
             serumInterceptionMultiplierFixed = DefaultSerumInterceptionMultiplierFixed;
+            featureActivationRules = new List<RimKataFeatureActivationRule>();
             secondaryWeaponEnabled = DefaultSecondaryWeaponEnabled;
             singleShotConversionEnabled = DefaultSingleShotConversionEnabled;
             randomAttackEnabled = DefaultRandomAttackEnabled;

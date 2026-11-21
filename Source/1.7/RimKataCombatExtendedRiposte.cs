@@ -42,6 +42,7 @@ namespace KRWF.RimKata
                     MeleeDamage, virtualCall: true);
                 RimKataStartupPatches.Patch(harmony, parry, transpiler: new HarmonyMethod(parryPatch));
                 RimKataStartupPatches.Patch(harmony, damage, transpiler: new HarmonyMethod(damagePatch));
+                RimKataCompatibilityCatalog.Set("CE", "CERiposte");
             }
             catch (Exception exception)
             {

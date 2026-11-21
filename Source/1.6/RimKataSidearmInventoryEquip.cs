@@ -85,12 +85,12 @@ namespace KRWF.RimKata
                 // Do not merge: retain the original instance for rollback if needed.
                 if (previous != null && !inventory.TryAddOrTransfer(previous, false)) return;
 
+                if (source.Destroyed || source.Spawned || source.holdingOwner != inventory) return;
+
                 if (source.stackCount > 1)
                     weapon = (ThingWithComps)source.SplitOff(1);
-                else if (inventory.Remove(source))
-                    weapon = source;
                 else
-                    return;
+                    weapon = source;
 
                 equipped = RimKataWeaponSlotUtility.TryEquipSecondary(pawn, weapon);
                 if (equipped)
@@ -100,7 +100,9 @@ namespace KRWF.RimKata
             {
                 if (!equipped)
                 {
-                    ReturnToInventory(pawn, weapon);
+                    // The unchanged source was never detached here. The shared transfer
+                    // owns its rollback; only a new split stack belongs to this caller.
+                    if (weapon != source) ReturnToInventory(pawn, weapon);
                     RestorePreviousSecondary(pawn, primary, previous);
                 }
             }
@@ -122,18 +124,15 @@ namespace KRWF.RimKata
                 RimKataWeaponSlotUtility.NotifyLoadoutChanged(pawn);
             }
             else if (previous.holdingOwner == pawn.inventory.innerContainer
-                && pawn.inventory.innerContainer.Remove(previous)
-                && !RimKataWeaponSlotUtility.TryEquipSecondary(pawn, previous))
+                && !previous.Spawned)
             {
-                ReturnToInventory(pawn, previous);
+                RimKataWeaponSlotUtility.TryEquipSecondary(pawn, previous);
             }
         }
 
         private static void ReturnToInventory(Pawn pawn, ThingWithComps weapon)
         {
-            if (weapon != null && !weapon.Destroyed && weapon.holdingOwner == null
-                && !pawn.inventory.innerContainer.TryAddOrTransfer(weapon, true))
-                GenPlace.TryPlaceThing(weapon, pawn.Position, pawn.Map, ThingPlaceMode.Near);
+            RimKataEquipmentRecovery.Restore(pawn, weapon, pawn.inventory.innerContainer);
         }
     }
 }

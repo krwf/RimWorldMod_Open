@@ -330,7 +330,8 @@ namespace KRWF.RimKata
             if (Active.Count == 0 || pawn == null || !Active.TryGetValue(pawn, out var state)
                 || state.groundPose?.PronePose != true) return;
             ThingWithComps weapon = state.groundPose.aimWeapon;
-            if (weapon == null || weapon.Destroyed
+            if (!RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.ProneFire)
+                || weapon == null || weapon.Destroyed
                 || pawn.equipment?.AllEquipmentListForReading.Contains(weapon) != true) BeginRise(state);
         }
 

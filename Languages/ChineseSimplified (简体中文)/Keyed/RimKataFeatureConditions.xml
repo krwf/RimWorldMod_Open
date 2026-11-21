@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <KRWF_RimKata_CompatibilityFeatures>兼容功能</KRWF_RimKata_CompatibilityFeatures>
+  <KRWF_RimKata_RoEDualWield>RoE - 双持武器</KRWF_RimKata_RoEDualWield>
+  <KRWF_RimKata_RoEMovingFire>RoE - 移动射击</KRWF_RimKata_RoEMovingFire>
+  <KRWF_RimKata_NoCompatibilityFeatures>未启用受支持的兼容模组。</KRWF_RimKata_NoCompatibilityFeatures>
+  <KRWF_RimKata_CompatibilityUnavailable>无法应用此兼容补丁。</KRWF_RimKata_CompatibilityUnavailable>
+  <KRWF_RimKata_AllConditions>满足全部条件</KRWF_RimKata_AllConditions>
+  <KRWF_RimKata_AllRequirements>必须满足所有选定条件\n才能使用此功能。</KRWF_RimKata_AllRequirements>
+  <KRWF_RimKata_CompactCount>{0}个</KRWF_RimKata_CompactCount>
+</LanguageData>

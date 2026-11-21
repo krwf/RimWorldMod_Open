@@ -329,7 +329,7 @@ namespace KRWF.RimKata
                 || (player && !pawn.Drafted) || BlocksAttacks(pawn)
                 || !RimKataEligibilityCache.IsCachedQualifiedPawn(pawn)
                 || RimKataTemporaryInactivity.IsInactive(pawn)
-                || RimKataTargetAccess.SettingsFor(pawn)?.breachEnabled != true
+                || !RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.Breach)
                 || door?.Spawned != true || door.Open || !door.def.destroyable || door.Map != pawn.Map)
                 return false;
             IntVec3 chosen = IntVec3.Invalid, direction = IntVec3.Invalid, entry = IntVec3.Invalid;
@@ -387,8 +387,6 @@ namespace KRWF.RimKata
             return occupant == null || occupant == pawn || occupant.Downed;
         }
 
-        internal static void NotifyMeleeAttempt(Pawn pawn)
-            => NotifyMeleeAttempt(pawn, Get(pawn));
 
         internal static void NotifyMeleeAttempt(Pawn pawn, RimKataBreachState state)
         {
@@ -428,11 +426,6 @@ namespace KRWF.RimKata
             else { state.Drop(); Remove(pawn); }
         }
 
-        internal static bool OwnDoor(Pawn pawn, Building_Door door)
-        {
-            var state = Get(pawn);
-            return state != null && !state.broken && state.target == door && pawn.CurJob?.loadID == state.ownerJobId;
-        }
     }
 
     public sealed class JobDriver_RimKataBreach : JobDriver

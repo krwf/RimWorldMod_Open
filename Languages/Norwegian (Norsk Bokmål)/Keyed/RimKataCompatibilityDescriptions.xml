@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <KRWF_RimKata_PatchContents>Patchdetaljer</KRWF_RimKata_PatchContents>
+  <KRWF_RimKata_CompatibilityDescriptionIntro>Egne kompatibilitetspatcher brukes bare for modifikasjoner som er i konflikt med RimKata eller krever ekstra integrasjon.</KRWF_RimKata_CompatibilityDescriptionIntro>
+  <KRWF_RimKata_CompatibilityPartial>Delvis brukt</KRWF_RimKata_CompatibilityPartial>
+  <KRWF_RimKata_CompatibilityNotApplied>Utilgjengelig</KRWF_RimKata_CompatibilityNotApplied>
+  <KRWF_RimKata_CompatPSControl>Kobler inndata, skyting i bevegelse, to våpen og spesielle stillinger ved direkte styring i PS.</KRWF_RimKata_CompatPSControl>
+  <KRWF_RimKata_CompatIWRendering>Bevarer IWs visning av hovedvåpenet og kobler visningen av sekundærvåpenet.</KRWF_RimKata_CompatIWRendering>
+  <KRWF_RimKata_CompatIWCombat>Kobler IWs venting i kamp og nærkampangrep til RimKata-kamp.</KRWF_RimKata_CompatIWCombat>
+  <KRWF_RimKata_CompatSidearmsUnarmed>Kobler oppbevaring og gjenutrustning av begge våpen når ubevæpnet kamp tvinges.</KRWF_RimKata_CompatSidearmsUnarmed>
+  <KRWF_RimKata_CompatSidearmsSecondary>Gjør det mulig å utstyre et sekundærvåpen med midtklikk.</KRWF_RimKata_CompatSidearmsSecondary>
+  <KRWF_RimKata_CompatPocketSandExchange>Bevarer sekundærvåpenet ved våpenbytte.</KRWF_RimKata_CompatPocketSandExchange>
+  <KRWF_RimKata_CompatMeleeAnimationRendering>Kobler animasjonsvisningen av sekundærvåpenet.</KRWF_RimKata_CompatMeleeAnimationRendering>
+  <KRWF_RimKata_CompatMeleeAnimationReplay>Kobler avspilling av animerte nærkampangrep til våpenplassene.</KRWF_RimKata_CompatMeleeAnimationReplay>
+  <KRWF_RimKata_CompatDACDefense>Kobler unnvikelse, parering, streifskade og våpenvalg.</KRWF_RimKata_CompatDACDefense>
+  <KRWF_RimKata_CompatInkDefense>Kobler unnvikelse i nærkamp, parering og reaksjoner på tilleggsskade.</KRWF_RimKata_CompatInkDefense>
+  <KRWF_RimKata_CompatMonolynStorage>Gjør det mulig å utstyre våpen fra kodeksen eller lykten som sekundærvåpen.</KRWF_RimKata_CompatMonolynStorage>
+  <KRWF_RimKata_CompatReboundSecondary>Kobler refleksjonssjekker og skade for sekundærvåpenet.</KRWF_RimKata_CompatReboundSecondary>
+  <KRWF_RimKata_CompatRunAndGunOpening>Overfører skyting i bevegelse til starten av RimKata-kamp.</KRWF_RimKata_CompatRunAndGunOpening>
+  <KRWF_RimKata_CompatMuzzleFlashPose>Kobler munningsglimtets posisjoner for sekundærvåpen og spesielle stillinger.</KRWF_RimKata_CompatMuzzleFlashPose>
+  <KRWF_RimKata_CompatRatkinRendering>Kobler Ratkin-våpens størrelse og rekyl til visningen for hver plass.</KRWF_RimKata_CompatRatkinRendering>
+  <KRWF_RimKata_CompatSYSRendering>Kobler SYS-slirevisning for sekundærvåpenet.</KRWF_RimKata_CompatSYSRendering>
+  <KRWF_RimKata_CompatPocketSandSecondary>Gjør det mulig å utstyre et sekundærvåpen med midtklikk.</KRWF_RimKata_CompatPocketSandSecondary>
+  <KRWF_RimKata_CompatCEAmmo>Kobler ammunisjonssjekker og automatisk omlading.</KRWF_RimKata_CompatCEAmmo>
+  <KRWF_RimKata_CompatCEAssistedReload>Kobler assistert omlading av sekundærvåpenet.</KRWF_RimKata_CompatCEAssistedReload>
+  <KRWF_RimKata_CompatCELoadout>Tar med sekundærvåpenet i vekt, volum og utstyrsgenerering.</KRWF_RimKata_CompatCELoadout>
+  <KRWF_RimKata_CompatCEReload>Lar omladingsoppgaver bruke sekundærvåpenet.</KRWF_RimKata_CompatCEReload>
+  <KRWF_RimKata_CompatCEGizmos>Viser ammunisjons- og omladingskommandoer for sekundærvåpenet.</KRWF_RimKata_CompatCEGizmos>
+  <KRWF_RimKata_CompatCEFireModes>Kobler kommandoer for skyte- og siktemodus for sekundærvåpenet.</KRWF_RimKata_CompatCEFireModes>
+  <KRWF_RimKata_CompatCEFiring>Kobler RimKatas skytesyklus og presisjonsjusteringer til CE-skyting.</KRWF_RimKata_CompatCEFiring>
+  <KRWF_RimKata_CompatCEMelee>Kobler RimKatas forsvar til CE-nærkampangrep.</KRWF_RimKata_CompatCEMelee>
+  <KRWF_RimKata_CompatCERiposte>Kobler RimKatas forsvar til CE-motangrepsskade.</KRWF_RimKata_CompatCERiposte>
+  <KRWF_RimKata_CompatCEProjectiles>Kobler RimKatas unnvikelse og avskjæring til CE-prosjektiler.</KRWF_RimKata_CompatCEProjectiles>
+  <KRWF_RimKata_CompatCEDirectionalFire>Kobler RimKatas spredningsild til CE-skyting.</KRWF_RimKata_CompatCEDirectionalFire>
+  <KRWF_RimKata_CompatCEGroundPose>Kobler RimKatas spesielle stillinger til CE-skyting.</KRWF_RimKata_CompatCEGroundPose>
+  <KRWF_RimKata_CompatMultiplayerRwmt>Synkroniserer RimKata-kommandoer som sekundærvåpen, fokuserte angrep, spredningsild og overmanning.</KRWF_RimKata_CompatMultiplayerRwmt>
+  <KRWF_RimKata_CompatMultiplayerColony>Kjører RimKata-kamp hos verten og sender våpen-, stillings- og overmanningstilstander til andre spillere.</KRWF_RimKata_CompatMultiplayerColony>
+  <KRWF_RimKata_CompatMultiplayerTogether>Bevarer RimKata-tilstand ved overføring av figurer og oppgaver og kobler kommandomyndighet og kamptilstand under besøk og angrep.</KRWF_RimKata_CompatMultiplayerTogether>
+  <KRWF_RimKata_CompatMultiplayerProfiles>Overfører vertens profiler og holder personlige profiler atskilt.</KRWF_RimKata_CompatMultiplayerProfiles>
+  <KRWF_RimKata_CompatCESummary>Kobler sekundærvåpenets ammunisjon, omlading, skytemoduser, kommandoer, vekt og volum. Kobler RimKatas unnvikelse, avskjæring, spredningsild og spesielle stillinger til CEs skyting, nærkampforsvar og prosjektilbehandling.</KRWF_RimKata_CompatCESummary>
+</LanguageData>

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <KRWF_RimKata_PatchContents>Содержание исправлений</KRWF_RimKata_PatchContents>
+  <KRWF_RimKata_CompatibilityDescriptionIntro>Специальные исправления совместимости применяются только к модам, конфликтующим с RimKata или требующим дополнительной интеграции.</KRWF_RimKata_CompatibilityDescriptionIntro>
+  <KRWF_RimKata_CompatibilityPartial>Применено частично</KRWF_RimKata_CompatibilityPartial>
+  <KRWF_RimKata_CompatibilityNotApplied>Недоступно</KRWF_RimKata_CompatibilityNotApplied>
+  <KRWF_RimKata_CompatPSControl>Связывает управление, стрельбу на ходу, два оружия и особые позы при прямом управлении в PS.</KRWF_RimKata_CompatPSControl>
+  <KRWF_RimKata_CompatIWRendering>Сохраняет отрисовку основного оружия IW и подключает отрисовку дополнительного.</KRWF_RimKata_CompatIWRendering>
+  <KRWF_RimKata_CompatIWCombat>Связывает боевое ожидание и атаки ближнего боя IW с боем RimKata.</KRWF_RimKata_CompatIWCombat>
+  <KRWF_RimKata_CompatSidearmsUnarmed>Связывает убирание и возвращение обоих оружий при принудительном бое без оружия.</KRWF_RimKata_CompatSidearmsUnarmed>
+  <KRWF_RimKata_CompatSidearmsSecondary>Позволяет экипировать дополнительное оружие средней кнопкой мыши.</KRWF_RimKata_CompatSidearmsSecondary>
+  <KRWF_RimKata_CompatPocketSandExchange>Сохраняет дополнительное оружие при смене оружия.</KRWF_RimKata_CompatPocketSandExchange>
+  <KRWF_RimKata_CompatMeleeAnimationRendering>Подключает отрисовку анимаций дополнительного оружия.</KRWF_RimKata_CompatMeleeAnimationRendering>
+  <KRWF_RimKata_CompatMeleeAnimationReplay>Связывает воспроизведение анимированных атак ближнего боя со слотами оружия.</KRWF_RimKata_CompatMeleeAnimationReplay>
+  <KRWF_RimKata_CompatDACDefense>Связывает уклонение, парирование, касательный урон и выбор оружия.</KRWF_RimKata_CompatDACDefense>
+  <KRWF_RimKata_CompatInkDefense>Связывает уклонение в ближнем бою, парирование и реакции на дополнительный урон.</KRWF_RimKata_CompatInkDefense>
+  <KRWF_RimKata_CompatMonolynStorage>Позволяет экипировать оружие из кодекса или фонаря в дополнительный слот.</KRWF_RimKata_CompatMonolynStorage>
+  <KRWF_RimKata_CompatReboundSecondary>Связывает проверки отражения и урон дополнительного оружия.</KRWF_RimKata_CompatReboundSecondary>
+  <KRWF_RimKata_CompatRunAndGunOpening>Передаёт стрельбу на ходу процессу начала боя RimKata.</KRWF_RimKata_CompatRunAndGunOpening>
+  <KRWF_RimKata_CompatMuzzleFlashPose>Связывает положение дульной вспышки для дополнительного оружия и особых поз.</KRWF_RimKata_CompatMuzzleFlashPose>
+  <KRWF_RimKata_CompatRatkinRendering>Связывает размер и отдачу оружия Ratkin с отрисовкой каждого слота.</KRWF_RimKata_CompatRatkinRendering>
+  <KRWF_RimKata_CompatSYSRendering>Подключает отрисовку ножен SYS для дополнительного оружия.</KRWF_RimKata_CompatSYSRendering>
+  <KRWF_RimKata_CompatPocketSandSecondary>Позволяет экипировать дополнительное оружие средней кнопкой мыши.</KRWF_RimKata_CompatPocketSandSecondary>
+  <KRWF_RimKata_CompatCEAmmo>Связывает проверки боеприпасов и автоматическую перезарядку.</KRWF_RimKata_CompatCEAmmo>
+  <KRWF_RimKata_CompatCEAssistedReload>Связывает вспомогательную перезарядку дополнительного оружия.</KRWF_RimKata_CompatCEAssistedReload>
+  <KRWF_RimKata_CompatCELoadout>Учитывает дополнительное оружие в весе, объёме и генерации снаряжения.</KRWF_RimKata_CompatCELoadout>
+  <KRWF_RimKata_CompatCEReload>Позволяет заданиям перезарядки использовать дополнительное оружие.</KRWF_RimKata_CompatCEReload>
+  <KRWF_RimKata_CompatCEGizmos>Показывает команды боеприпасов и перезарядки дополнительного оружия.</KRWF_RimKata_CompatCEGizmos>
+  <KRWF_RimKata_CompatCEFireModes>Связывает команды режимов огня и прицеливания дополнительного оружия.</KRWF_RimKata_CompatCEFireModes>
+  <KRWF_RimKata_CompatCEFiring>Связывает цикл стрельбы и поправки точности RimKata со стрельбой CE.</KRWF_RimKata_CompatCEFiring>
+  <KRWF_RimKata_CompatCEMelee>Связывает защиту RimKata с атаками ближнего боя CE.</KRWF_RimKata_CompatCEMelee>
+  <KRWF_RimKata_CompatCERiposte>Связывает защиту RimKata с уроном контратак CE.</KRWF_RimKata_CompatCERiposte>
+  <KRWF_RimKata_CompatCEProjectiles>Связывает уклонение и перехват RimKata со снарядами CE.</KRWF_RimKata_CompatCEProjectiles>
+  <KRWF_RimKata_CompatCEDirectionalFire>Связывает беспорядочный огонь RimKata со стрельбой CE.</KRWF_RimKata_CompatCEDirectionalFire>
+  <KRWF_RimKata_CompatCEGroundPose>Связывает особые позы RimKata со стрельбой CE.</KRWF_RimKata_CompatCEGroundPose>
+  <KRWF_RimKata_CompatMultiplayerRwmt>Синхронизирует команды RimKata: дополнительное оружие, сосредоточенные атаки, беспорядочный огонь, усмирение и другие.</KRWF_RimKata_CompatMultiplayerRwmt>
+  <KRWF_RimKata_CompatMultiplayerColony>Обрабатывает бой RimKata на хосте и передаёт состояния оружия, поз и усмирения другим игрокам.</KRWF_RimKata_CompatMultiplayerColony>
+  <KRWF_RimKata_CompatMultiplayerTogether>Сохраняет состояние RimKata при передаче персонажей и заданий и связывает права команд и состояние боя во время визитов и рейдов.</KRWF_RimKata_CompatMultiplayerTogether>
+  <KRWF_RimKata_CompatMultiplayerProfiles>Передаёт профили хоста, сохраняя личные профили отдельно.</KRWF_RimKata_CompatMultiplayerProfiles>
+  <KRWF_RimKata_CompatCESummary>Связывает боеприпасы, перезарядку, режимы огня, команды, вес и объём дополнительного оружия. Подключает уклонение, перехват, беспорядочный огонь и особые позы RimKata к стрельбе, защите в ближнем бою и обработке снарядов CE.</KRWF_RimKata_CompatCESummary>
+</LanguageData>

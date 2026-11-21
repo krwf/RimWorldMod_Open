@@ -34,7 +34,7 @@ namespace KRWF.RimKata
             if (slotVerb == null) return false;
             bool close = pawn.CanReachImmediate(target, PathEndMode.Touch);
             bool physicalMelee = slotVerb.IsMeleeAttack
-                || RimKataTargetAccess.SettingsFor(pawn)?.closeFireEnabled == false
+                || !RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.CloseFire)
                 || pawn.Drafted && pawn.drafter?.FireAtWill == false;
             if (physicalMelee && !close) return false;
             Verb verb = physicalMelee

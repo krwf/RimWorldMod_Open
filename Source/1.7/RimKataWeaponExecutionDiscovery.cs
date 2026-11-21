@@ -13,6 +13,7 @@ namespace KRWF.RimKata
     internal static class RimKataWeaponExecutionDiscovery
     {
         internal const int MaximumMethods = 500;
+        internal const int MaximumContexts = MaximumMethods * 2;
         internal const int MaximumStoredMethods = MaximumMethods + 2; // Retained lifecycle roots.
         internal const int MaximumInstructions = 72000;
         internal const int MaximumDepth = 30;
@@ -26,7 +27,6 @@ namespace KRWF.RimKata
         private static readonly FieldInfo State = AccessTools.Field(typeof(Verb), "state");
         private static readonly FieldInfo ShotsLeft = AccessTools.Field(typeof(Verb), "burstShotsLeft");
         private static readonly FieldInfo NextShot = AccessTools.Field(typeof(Verb), "ticksToNextBurstShot");
-        private static readonly FieldInfo Completed = AccessTools.Field(typeof(Verb), "castCompleteCallback");
 
         internal sealed class Result
         {
@@ -51,15 +51,21 @@ namespace KRWF.RimKata
             internal RimKataWeaponCompletionContract CompletionContract;
             internal bool Custom;
             internal bool CanControlBurst;
+            internal readonly RimKataWeaponTimingProof.Sources Timing = new RimKataWeaponTimingProof.Sources();
+            internal bool CollectTiming;
             internal string Reason;
             internal Type VerbType;
+            internal ThingDef WeaponDef;
+            internal readonly HashSet<MethodInfo> GuardMethods = new HashSet<MethodInfo>();
             internal readonly HashSet<MethodInfo> Visited = new HashSet<MethodInfo>();
+            internal readonly HashSet<(MethodInfo, ulong)> Contexts = new HashSet<(MethodInfo, ulong)>();
+            internal readonly HashSet<MethodInfo> FailedMethods = new HashSet<MethodInfo>();
+            internal readonly Dictionary<MethodInfo, Exception> InstructionFailures = new Dictionary<MethodInfo, Exception>();
             internal readonly HashSet<MethodInfo> FiringEntries = new HashSet<MethodInfo>();
             internal readonly HashSet<MethodInfo> CompletingBursts = new HashSet<MethodInfo>();
             internal bool HasNativeTick;
             internal bool HasShot;
             internal bool HasCompletion;
-            internal bool HasCountSource;
             internal bool HasReplacingBurstPrefix;
             internal int Instructions;
         }
@@ -67,35 +73,55 @@ namespace KRWF.RimKata
         internal static Result AnalyzeBaseline(Type type, bool handledByCompatibility)
             => AnalyzeImplementation(type, handledByCompatibility, true);
 
-        internal static Result Analyze(Type type, bool handledByCompatibility, Result baseline = null)
+        internal static Result Analyze(Type type, bool handledByCompatibility, Result baseline = null, ThingDef weapon = null)
         {
             baseline ??= AnalyzeBaseline(type, handledByCompatibility);
             if (baseline.VerbType != type)
                 throw new ArgumentException("The baseline belongs to a different weapon implementation.", nameof(baseline));
-            Result result = AnalyzeImplementation(type, handledByCompatibility, false);
+            Result result = AnalyzeImplementation(type, handledByCompatibility, false, weapon);
             result.Baseline = baseline;
             // Opaque native helpers retain their live wrapper too. Record their hooks
             // without expanding unrelated helper bodies into the firing graph.
-            result.HasExternalChanges = HasExternalHooks(baseline.Methods)
-                || HasExternalHooks(baseline.StatReadMethods)
-                || HasExternalHooks(result.Methods)
-                || HasExternalHooks(result.StatReadMethods);
+            try
+            {
+                result.HasExternalChanges = HasExternalHooks(baseline.Methods)
+                    || HasExternalHooks(baseline.StatReadMethods)
+                    || HasExternalHooks(result.Methods)
+                    || HasExternalHooks(result.StatReadMethods);
+            }
+            catch (Exception exception)
+            {
+                result.HasExternalChanges = true; // Unknown hooks cannot establish an unchanged route.
+                AnalysisException(result, "external hook inspection", null, exception);
+            }
             return result;
         }
 
-        private static Result AnalyzeImplementation(Type type, bool handledByCompatibility, bool originalBody)
+        private static Result AnalyzeImplementation(Type type, bool handledByCompatibility, bool originalBody, ThingDef weapon = null)
         {
             var result = new Result
             {
                 OriginalBody = originalBody,
                 VerbType = type,
-                Warmup = ResolveSlot(type, NativeWarmup),
-                Tick = ResolveSlot(type, NativeTick),
-                Count = ResolveSlot(type, AccessTools.PropertyGetter(typeof(Verb), "ShotsPerBurst")),
-                Spacing = ResolveSlot(type, AccessTools.PropertyGetter(typeof(Verb), "TicksBetweenBurstShots"))
+                WeaponDef = weapon
             };
+            try
+            {
+                result.Warmup = ResolveSlot(type, NativeWarmup);
+                result.Tick = ResolveSlot(type, NativeTick);
+                result.Count = ResolveSlot(type, AccessTools.PropertyGetter(typeof(Verb), "ShotsPerBurst"));
+                result.Spacing = ResolveSlot(type, AccessTools.PropertyGetter(typeof(Verb), "TicksBetweenBurstShots"));
+            }
+            catch (Exception exception)
+            {
+                AnalysisException(result, "entry resolution", null, exception);
+                return result;
+            }
             if (result.Warmup == null || result.Tick == null)
-                throw new InvalidOperationException("The weapon has no native warmup/tick entry.");
+            {
+                Incomplete(result, "The weapon has no native warmup/tick entry.");
+                return result;
+            }
             if (handledByCompatibility)
             {
                 // Existing explicit adapters own their extra aiming, ammo and mode contracts.
@@ -107,24 +133,30 @@ namespace KRWF.RimKata
                 result.CompletionContract = RimKataWeaponCompletionContract.Compatibility;
                 return result;
             }
-            MethodInfo shot = ResolveSlot(type, InstanceMethod(typeof(Verb), "TryCastShot"));
+            MethodInfo shot = null;
+            try { shot = ResolveSlot(type, InstanceMethod(typeof(Verb), "TryCastShot")); }
+            catch (Exception exception) { AnalysisException(result, "shot entry resolution", null, exception); }
             // Mark every entry before traversing: another entry can call it before its root visit.
             result.FiringEntries.UnionWith(new[]
             {
                 result.Warmup, result.Tick, NativeBurst, NativeReset, shot, result.Count, result.Spacing
             });
-            Visit(result, result.Warmup, 0, true);
-            Visit(result, result.Tick, 0, true);
-            Visit(result, NativeBurst, 0, true);
-            Visit(result, NativeReset, 0, false);
-            Visit(result, shot, 0, false);
-            Visit(result, result.Count, 0, false);
-            Visit(result, result.Spacing, 0, false);
+            result.CollectTiming = true;
+            Visit(result, result.Warmup, 0, true, 1);
+            Visit(result, result.Tick, 0, true, 1);
+            result.CollectTiming = false; // Remaining roots retain proof bodies, not additional executed timing writes.
+            Visit(result, NativeBurst, 0, true, 1);
+            Visit(result, NativeReset, 0, false, 1);
+            Visit(result, shot, 0, false, 1);
+            Visit(result, result.Count, 0, false, 1);
+            Visit(result, result.Spacing, 0, false, 1);
             // Bounded discovery may stop before reaching a lifecycle root. Registration
             // still needs both entry bodies; retaining them does not complete the analysis.
             if (!result.Methods.Contains(result.Warmup)) result.Methods.Add(result.Warmup);
             if (!result.Methods.Contains(result.Tick)) result.Methods.Add(result.Tick);
-            result.CanControlBurst = result.HasCountSource && IsReader(result.Count) && IsReader(result.Spacing);
+            result.CanControlBurst = result.Timing.TryReaders(out MethodInfo count, out MethodInfo spacing);
+            result.Count = result.CanControlBurst ? count : null;
+            result.Spacing = result.CanControlBurst ? spacing : null;
             if (!result.HasNativeTick) Incomplete(result, "A native owner tick could not be established.");
             if (!result.HasShot) Incomplete(result, "The projectile firing leaf could not be established.");
             if (!result.HasCompletion) Incomplete(result, "The native burst completion could not be established.");
@@ -134,24 +166,40 @@ namespace KRWF.RimKata
                 result.CanControlBurst = false;
                 Incomplete(result, "A burst prefix has no recognized replacement lifecycle.");
             }
-            if (!result.CanControlBurst) Incomplete(result, "The burst count/spacing source could not be established.");
+            // Timing reconstruction is optional. An otherwise established firing
+            // lifecycle retains its original counters when conversion is unsupported.
+            if (!result.CanControlBurst) result.Count = result.Spacing = null;
             // Graph coverage cannot establish that a future callback exists. Separately
             // establish the lifecycle entered by this warmup, before taking ownership.
             int budget = MaximumInstructions;
-            var lifecycle = new Dictionary<MethodInfo, bool>();
-            var visiting = new HashSet<MethodInfo>();
-            if (EntersLifecycle(result, result.Warmup, false, lifecycle, visiting, ref budget)
-                && EntersLifecycle(result, result.Tick, true,
-                    new Dictionary<MethodInfo, bool>(), visiting, ref budget))
+            var lifecycle = new Dictionary<(MethodInfo, ulong), bool>();
+            var visiting = new HashSet<(MethodInfo, ulong)>();
+            bool warmupLifecycle = EntersLifecycle(result, result.Warmup, false, lifecycle, visiting, ref budget, 1);
+            bool tickLifecycle = EntersLifecycle(result, result.Tick, true,
+                new Dictionary<(MethodInfo, ulong), bool>(), visiting, ref budget, 1);
+            if (warmupLifecycle && tickLifecycle)
                 result.CompletionContract = RimKataWeaponCompletionContract.NativeLifecycle;
             RimKataStartupDiagnostics.Count(originalBody ? "weapon_execution_baseline_analyzed" : "weapon_execution_analyzed");
             return result;
         }
 
         private static List<CodeInstruction> ReadInstructions(Result result, MethodInfo method)
-            => result.OriginalBody
-                ? PatchProcessor.GetOriginalInstructions(method)
-                : PatchProcessor.GetCurrentInstructions(method);
+        {
+            // The independent lifecycle/stat checks may revisit a body. A failed read
+            // stays failed for this analysis; do not retry the same broken metadata.
+            if (result.InstructionFailures.TryGetValue(method, out Exception failure)) throw failure;
+            try
+            {
+                return result.OriginalBody
+                    ? PatchProcessor.GetOriginalInstructions(method)
+                    : PatchProcessor.GetCurrentInstructions(method);
+            }
+            catch (Exception exception)
+            {
+                result.InstructionFailures[method] = exception;
+                throw;
+            }
+        }
 
         private static bool HasExternalHooks(IEnumerable<MethodInfo> methods)
         {
@@ -179,11 +227,6 @@ namespace KRWF.RimKata
             => type.GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
                 null, Type.EmptyTypes, null);
 
-        private static bool IsReader(MethodInfo method)
-            => method != null && !method.IsStatic && method.ReturnType == typeof(int)
-                && method.GetParameters().Length == 0 && !method.ContainsGenericParameters
-                && typeof(Verb).IsAssignableFrom(method.DeclaringType);
-
         private static bool IsNativeLifecycle(MethodInfo method)
         {
             if (method == NativeBurst || method == NativeTick || method == NativeWarmup) return true;
@@ -192,23 +235,61 @@ namespace KRWF.RimKata
             return slot == NativeWarmup.GetBaseDefinition() || slot == NativeTick.GetBaseDefinition();
         }
 
+        private static bool IsFiringSlot(Result result, MethodInfo method)
+        {
+            if (result.FiringEntries.Contains(method)) return true;
+            if (!method.IsVirtual) return false;
+            MethodInfo slot = method.GetBaseDefinition();
+            foreach (MethodInfo entry in result.FiringEntries)
+                if (entry?.IsVirtual == true && entry.GetBaseDefinition() == slot) return true;
+            return false;
+        }
+
         private static void Incomplete(Result result, string reason)
         {
             result.Complete = false;
+            // An unread or unexplored firing path may write timing fields. A verified
+            // basic firing snapshot can still be selected, but cannot fill this gap.
+            result.Timing.Invalidate(reason);
+            result.CanControlBurst = false;
+            result.Count = result.Spacing = null;
             if (result.Reason == null) result.Reason = reason;
         }
 
-        private static void Visit(Result result, MethodInfo method, int depth, bool readNativeBody)
+        private static void Visit(Result result, MethodInfo method, int depth, bool readNativeBody, ulong verbArguments)
         {
-            if (method == null || method.DeclaringType?.Assembly == Ours || result.Visited.Contains(method)) return;
-            if (depth > MaximumDepth || result.Visited.Count >= MaximumMethods)
+            try { VisitMethod(result, method, depth, readNativeBody, verbArguments); }
+            catch (Exception exception) { AnalysisException(result, "firing graph", method, exception); }
+        }
+
+        private static void AnalysisException(Result result, string phase, MethodInfo method, Exception exception)
+        {
+            bool first = result.FailedMethods.Count == 0;
+            result.FailedMethods.Add(method);
+            string reason = (result.OriginalBody ? "Baseline " : "Current ") + phase + " failed at "
+                + (method == null ? result.VerbType?.FullName : method.DeclaringType?.FullName + "." + method.Name)
+                + ": " + exception.GetType().Name + ": " + exception.Message;
+            if (first) result.Reason = reason;
+            Incomplete(result, reason);
+            // Unread firing code can contain pawn stat reads too. Preserve known
+            // reads, but never publish the partial current set as complete.
+            IncompleteStats(result, reason);
+        }
+
+        private static void VisitMethod(Result result, MethodInfo method, int depth, bool readNativeBody, ulong verbArguments)
+        {
+            if (method == null || method.DeclaringType?.Assembly == Ours || result.Contexts.Contains((method, verbArguments))) return;
+            if (depth > MaximumDepth || (!result.Visited.Contains(method) && result.Visited.Count >= MaximumMethods)
+                || result.Contexts.Count >= MaximumContexts)
             {
                 Incomplete(result, (depth > MaximumDepth ? "The firing graph exceeded " + MaximumDepth + " call levels at "
+                    : result.Contexts.Count >= MaximumContexts ? "The firing graph exceeded " + MaximumContexts + " receiver contexts at "
                     : "The firing graph exceeded " + MaximumMethods + " methods at ") + method.DeclaringType?.FullName + "." + method.Name);
                 return;
             }
-            result.Visited.Add(method);
-            result.Methods.Add(method);
+            result.Contexts.Add((method, verbArguments));
+            bool firstVisit = result.Visited.Add(method);
+            if (firstVisit) result.Methods.Add(method);
             bool gameMethod = method.DeclaringType?.Assembly == Game;
             if (method == NativeTick) result.HasNativeTick = true;
             // Beam graser and incinerator apply damage through the native beam shot;
@@ -224,7 +305,10 @@ namespace KRWF.RimKata
             // Its identity remains above for copying/fingerprints; do not expand only its patches.
             // Actual firing entries and inspected bodies still trace every external hook.
             if (!gameMethod || readNativeBody || result.FiringEntries.Contains(method))
-                VisitPatches(result, method, depth);
+            {
+                try { VisitPatches(result, method, depth, verbArguments); }
+                catch (Exception exception) { AnalysisException(result, "runtime hook inspection", method, exception); }
+            }
             if (gameMethod && !readNativeBody)
             {
                 // Native helpers remain opaque firing calls. Their stat metadata must not
@@ -251,8 +335,12 @@ namespace KRWF.RimKata
                 Incomplete(result, "The firing graph exceeded the instruction budget.");
                 return;
             }
-            TryInspectStatReads(result, method, codes);
-            bool writesState = false, writesShots = false, writesNext = false, callsShot = false, callback = false;
+            if (firstVisit) TryInspectStatReads(result, method, codes);
+            var callArguments = RimKataWeaponReceiverProof.Calls(method, codes, verbArguments);
+            if (result.CollectTiming)
+                result.Timing.Inspect(method, codes, verbArguments, result.VerbType, method == result.Warmup, method == result.Tick);
+            var completion = RimKataWeaponCompletionProof.Inspect(method, codes, verbArguments);
+            bool writesState = false, writesShots = false, writesNext = false, callsShot = false, callback = completion.HasOwnCallback;
             for (int i = 0; i < codes.Count; i++)
             {
                 CodeInstruction code = codes[i];
@@ -267,31 +355,39 @@ namespace KRWF.RimKata
                     if (Equals(code.operand, ShotsLeft))
                     {
                         writesShots = true;
-                        MethodInfo count = StoredValueReader(result, codes, i);
-                        if (count != null)
-                        {
-                            if (PreferReader(result.Count, count)) result.Count = count;
-                            result.HasCountSource = true;
-                        }
                     }
                     if (Equals(code.operand, NextShot))
                     {
                         writesNext = true;
-                        MethodInfo spacing = StoredValueReader(result, codes, i);
-                        if (spacing != null && PreferReader(result.Spacing, spacing)) result.Spacing = spacing;
                     }
                 }
-                if ((code.opcode == OpCodes.Ldfld || code.opcode == OpCodes.Ldflda)
-                    && Equals(code.operand, Completed)) callback = true;
                 if ((code.opcode != OpCodes.Call && code.opcode != OpCodes.Callvirt)
                     || !(code.operand is MethodInfo called)) continue;
                 if (typeof(Verb).IsAssignableFrom(called.DeclaringType) && called.Name == "TryCastShot") callsShot = true;
-                MethodInfo destination = code.opcode == OpCodes.Callvirt ? ResolveVirtual(result, called) : called;
+                callArguments.TryGetValue(i, out ulong inputs);
+                bool ownCall = RimKataWeaponReceiverProof.OwnInstance(called, inputs);
+                // Native helpers which VisitMethod deliberately leaves opaque retain
+                // their original virtual dispatch/wrapper. Do not expand that boundary
+                // merely because this caller reads a different Verb's native property.
+                bool inspectedBody = called.DeclaringType?.Assembly != Game || IsNativeLifecycle(called)
+                    || IsFiringSlot(result, called);
+                if (!ownCall && code.opcode == OpCodes.Callvirt && called.IsVirtual && !called.IsFinal
+                    && !called.DeclaringType.IsSealed && typeof(Verb).IsAssignableFrom(called.DeclaringType) && inspectedBody)
+                {
+                    string reason = "A virtual firing receiver could not be established: "
+                        + method.DeclaringType?.FullName + "." + method.Name + " [" + i + "] -> "
+                        + called.DeclaringType?.FullName + "." + called.Name + ".";
+                    Incomplete(result, reason);
+                    IncompleteStats(result, reason);
+                }
+                MethodInfo destination = code.opcode == OpCodes.Callvirt && ownCall
+                    ? ResolveVirtual(result, called) : called;
                 Type owner = destination.DeclaringType;
                 if (owner?.Assembly == Ours) continue;
                 if (owner != null && typeof(Delegate).IsAssignableFrom(owner))
                 {
-                    if (!callback) Incomplete(result, "An independent callback needs registration.");
+                    if (!completion.Invocations.TryGetValue(i, out var kind) || kind == RimKataWeaponCompletionProof.CallbackKind.Unknown)
+                        Incomplete(result, "An independent callback needs registration.");
                     continue;
                 }
                 if (owner != null && ((typeof(MethodBase).IsAssignableFrom(owner) && destination.Name == "Invoke")
@@ -303,22 +399,21 @@ namespace KRWF.RimKata
                 if (owner?.Assembly == Game)
                 {
                     bool lifecycle = IsNativeLifecycle(destination);
-                    Visit(result, destination, depth + 1, lifecycle);
+                    Visit(result, destination, depth + 1, lifecycle, inputs);
                 }
-                else if (IsExternal(owner)) Visit(result, destination, depth + 1, false);
+                else if (IsExternal(owner)) Visit(result, destination, depth + 1, false, inputs);
             }
             if (method == NativeBurst && writesState && callback) result.HasCompletion = true;
             if (!gameMethod && writesState && writesShots && writesNext && callsShot
                 && !method.IsStatic && method.ReturnType == typeof(void)
                 && method.GetParameters().Length == 0 && typeof(Verb).IsAssignableFrom(method.DeclaringType))
             {
-                result.Bursts.Add(method);
+                if (!result.Bursts.Contains(method)) result.Bursts.Add(method);
                 if (callback)
                 {
                     result.HasCompletion = true;
                     result.CompletingBursts.Add(method);
                 }
-                else Incomplete(result, "A replacement burst has no native completion callback.");
             }
         }
 
@@ -504,22 +599,38 @@ namespace KRWF.RimKata
                 : behaviour == StackBehaviour.Varpush ? -1 : 1;
 
         private static bool EntersLifecycle(Result result, MethodInfo method, bool tick,
-            Dictionary<MethodInfo, bool> known, HashSet<MethodInfo> visiting, ref int budget, bool prefix = false)
+            Dictionary<(MethodInfo, ulong), bool> known, HashSet<(MethodInfo, ulong)> visiting, ref int budget,
+            ulong verbArguments, bool prefix = false)
         {
-            if (method == null || visiting.Contains(method)
-                || (!prefix && CanSkipLifecycle(result, method, visiting, ref budget))) return false;
-            if (method == NativeBurst) return true;
-            if (result.CompletingBursts.Contains(method)) return true;
-            if (tick && method == NativeTick) return true;
-            if (!tick && method.Name == "TryCastShot" && method.ReturnType == typeof(bool)
+            try { return ProvesLifecycle(result, method, tick, known, visiting, ref budget, verbArguments, prefix); }
+            catch (Exception exception)
+            {
+                AnalysisException(result, "completion verification", method, exception);
+                return false;
+            }
+        }
+
+        private static bool ProvesLifecycle(Result result, MethodInfo method, bool tick,
+            Dictionary<(MethodInfo, ulong), bool> known, HashSet<(MethodInfo, ulong)> visiting, ref int budget,
+            ulong verbArguments, bool prefix)
+        {
+            var context = (method, verbArguments);
+            if (method == null || result.FailedMethods.Contains(method) || visiting.Contains(context)
+                || known.Count >= MaximumContexts || (--budget < 0)
+                || (!prefix && CanSkipLifecycle(result, method, visiting, ref budget, verbArguments))) return false;
+            bool ownInstance = RimKataWeaponReceiverProof.OwnInstance(method, verbArguments);
+            if (ownInstance && method == NativeBurst) return true;
+            if (ownInstance && result.CompletingBursts.Contains(method)) return true;
+            if (ownInstance && tick && method == NativeTick) return true;
+            if (ownInstance && !tick && method.Name == "TryCastShot" && method.ReturnType == typeof(bool)
                 && !method.IsStatic && typeof(Verb).IsAssignableFrom(method.DeclaringType))
                 return true; // Its observed synchronous result terminates this invocation.
-            if (known.TryGetValue(method, out bool found)) return found;
+            if (known.TryGetValue(context, out bool found)) return found;
             if ((!prefix && (method.IsStatic || method.ReturnType != typeof(void)
                     || method.GetParameters().Length != 0
                     || !typeof(Verb).IsAssignableFrom(method.DeclaringType)))
                 || (prefix && Harmony.GetPatchInfo(method) != null)
-                || visiting.Count >= MaximumDepth || !visiting.Add(method)) return false;
+                || visiting.Count >= MaximumDepth || !visiting.Add(context)) return false;
             bool established = false;
             try
             {
@@ -529,6 +640,8 @@ namespace KRWF.RimKata
                 // Harmony's reader carries the EH for this original/transpiled body.
                 // Reflection may instead expose the installed wrapper and its finalizers.
                 if (codes.Exists(code => code.blocks.Count != 0)) return false;
+                var callArguments = RimKataWeaponReceiverProof.Calls(method, codes, verbArguments);
+                var completion = RimKataWeaponCompletionProof.Inspect(method, codes, verbArguments);
                 var labels = new Dictionary<Label, int>();
                 for (int i = 0; i < codes.Count; i++)
                     foreach (Label label in codes[i].labels) labels[label] = i;
@@ -545,9 +658,10 @@ namespace KRWF.RimKata
                     if ((code.opcode == OpCodes.Call || code.opcode == OpCodes.Callvirt)
                         && code.operand is MethodInfo called)
                     {
-                        MethodInfo destination = code.opcode == OpCodes.Callvirt
+                        callArguments.TryGetValue(index, out ulong inputs);
+                        MethodInfo destination = code.opcode == OpCodes.Callvirt && RimKataWeaponReceiverProof.OwnInstance(called, inputs)
                             ? ResolveVirtual(result, called) : called;
-                        if (EntersLifecycle(result, destination, tick, known, visiting, ref budget))
+                        if (EntersLifecycle(result, destination, tick, known, visiting, ref budget, inputs))
                         {
                             reached = true;
                             continue;
@@ -555,6 +669,7 @@ namespace KRWF.RimKata
                     }
                     if (code.opcode == OpCodes.Ret)
                     {
+                        if (completion.IdleReturns.Contains(index)) { reached = true; continue; }
                         int value = PreviousValue(codes, index);
                         if (!prefix || value < 0 || codes[value].opcode != OpCodes.Ldc_I4_1) return false;
                         reached = true;
@@ -588,58 +703,37 @@ namespace KRWF.RimKata
             }
             finally
             {
-                visiting.Remove(method);
-                known[method] = established;
+                visiting.Remove(context);
+                known[context] = established;
             }
         }
 
         private static bool CanSkipLifecycle(Result result, MethodInfo method,
-            HashSet<MethodInfo> visiting, ref int budget)
+            HashSet<(MethodInfo, ulong)> visiting, ref int budget, ulong verbArguments)
         {
             if (result.OriginalBody) return false;
             Patches patches = Harmony.GetPatchInfo(method);
             if (patches == null) return false;
-            visiting.Add(method);
+            var context = (method, verbArguments);
+            visiting.Add(context);
             try
             {
                 foreach (Patch patch in RuntimePrefixes(patches))
                 {
                     MethodInfo prefix = patch.PatchMethod;
                     if (prefix?.ReturnType != typeof(bool) || prefix.DeclaringType?.Assembly == Ours
-                        || ExcludesType(prefix, result.VerbType)) continue;
+                        || (RimKataWeaponReceiverProof.OwnInstance(method, verbArguments)
+                            && (ExcludesType(result, prefix)
+                                || RimKataWeaponDefinitionGuard.ExcludesPatch(prefix, method, result.WeaponDef,
+                                    result.VerbType, true, result.GuardMethods)))) continue;
                     // Every prefix path must either run a recognized replacement or return
                     // true to retain the original body. Finding one burst call is insufficient.
-                    if (!EntersLifecycle(result, prefix, false, new Dictionary<MethodInfo, bool>(),
-                            visiting, ref budget, prefix: true)) return true;
+                    if (!EntersLifecycle(result, prefix, false, new Dictionary<(MethodInfo, ulong), bool>(),
+                            visiting, ref budget, RimKataWeaponReceiverProof.PatchArguments(prefix, method, verbArguments), prefix: true)) return true;
                 }
                 return false;
             }
-            finally { visiting.Remove(method); }
-        }
-
-        private static MethodInfo StoredValueReader(Result result, List<CodeInstruction> codes, int store)
-        {
-            int value = PreviousValue(codes, store);
-            if (value < 0) return null;
-            if (TryLocal(codes[value], false, out int local))
-            {
-                // Accept a local only when its value has one unambiguous assignment.
-                // A nearby int-returning method is not sufficient evidence of data flow.
-                int assignment = -1;
-                for (int i = 0; i < codes.Count; i++)
-                {
-                    if (!TryLocal(codes[i], true, out int written) || written != local) continue;
-                    if (assignment >= 0 || i >= value) return null;
-                    assignment = i;
-                }
-                value = PreviousValue(codes, assignment);
-            }
-            if (value < 0) return null;
-            CodeInstruction code = codes[value];
-            if ((code.opcode != OpCodes.Call && code.opcode != OpCodes.Callvirt)
-                || !(code.operand is MethodInfo method)) return null;
-            if (code.opcode == OpCodes.Callvirt) method = ResolveVirtual(result, method);
-            return IsReader(method) ? method : null;
+            finally { visiting.Remove(context); }
         }
 
         private static int PreviousValue(List<CodeInstruction> codes, int before)
@@ -668,9 +762,6 @@ namespace KRWF.RimKata
             }
             return local >= 0;
         }
-
-        private static bool PreferReader(MethodInfo current, MethodInfo candidate)
-            => current == null || candidate.DeclaringType?.Assembly != Game || current.DeclaringType?.Assembly == Game;
 
         private static MethodInfo ResolveVirtual(Result result, MethodInfo method)
             => ResolveSlot(result.VerbType, method);
@@ -708,40 +799,42 @@ namespace KRWF.RimKata
                 && name != "netstandard";
         }
 
-        private static void VisitPatches(Result result, MethodInfo method, int depth)
+        private static void VisitPatches(Result result, MethodInfo method, int depth, ulong verbArguments)
         {
             if (result.OriginalBody) return;
             Patches patches = Harmony.GetPatchInfo(method);
             if (patches == null) return;
             foreach (Patch patch in RuntimePrefixes(patches))
             {
-                MethodInfo prefix = patch.PatchMethod;
-                if (method == NativeBurst && prefix?.ReturnType == typeof(bool)
-                    && prefix.DeclaringType?.Assembly != Ours && !ExcludesType(prefix, result.VerbType))
-                    result.HasReplacingBurstPrefix = true;
-                VisitPatch(result, patch, depth, true, false);
+                VisitPatch(result, method, patch, depth, true, false, verbArguments);
             }
-            foreach (Patch patch in patches.Postfixes) VisitPatch(result, patch, depth, false, false);
-            foreach (Patch patch in patches.Finalizers) VisitPatch(result, patch, depth, false, false);
+            foreach (Patch patch in patches.Postfixes) VisitPatch(result, method, patch, depth, false, false, verbArguments);
+            foreach (Patch patch in patches.Finalizers) VisitPatch(result, method, patch, depth, false, false, verbArguments);
             foreach (Patch patch in RimKataWeaponExecutionPlans.ExtraPatches(patches, "InnerPostfixes"))
-                VisitPatch(result, patch, depth, false, false);
+                VisitPatch(result, method, patch, depth, false, false, verbArguments);
             foreach (Patch patch in RimKataWeaponExecutionPlans.ExtraPatches(patches, "InnerFinalizers"))
-                VisitPatch(result, patch, depth, false, false);
+                VisitPatch(result, method, patch, depth, false, false, verbArguments);
             // The transformed body is read above. A transpiler's own Enumerable machinery
             // is preparation code, not a runtime firing path.
-            foreach (Patch patch in patches.Transpilers) VisitPatch(result, patch, depth, false, true);
+            foreach (Patch patch in patches.Transpilers) VisitPatch(result, method, patch, depth, false, true, verbArguments);
         }
 
-        private static void VisitPatch(Result result, Patch patch, int depth, bool prefix, bool transpiler)
+        private static void VisitPatch(Result result, MethodInfo original, Patch patch, int depth, bool prefix, bool transpiler,
+            ulong verbArguments)
         {
             MethodInfo method = patch.PatchMethod;
             if (method?.DeclaringType == null || method.DeclaringType.Assembly == Ours) return;
-            if (prefix && ExcludesType(method, result.VerbType)) return;
+            bool ownInstance = RimKataWeaponReceiverProof.OwnInstance(original, verbArguments);
+            if (ownInstance && prefix && ExcludesType(result, method)) return;
+            if (ownInstance && !transpiler && RimKataWeaponDefinitionGuard.ExcludesPatch(method, original, result.WeaponDef,
+                result.VerbType, prefix, result.GuardMethods)) return;
+            if (prefix && original == NativeBurst && method.ReturnType == typeof(bool))
+                result.HasReplacingBurstPrefix = true;
             result.Custom = true;
             // RouteFingerprint already records this preparation callback and its order.
             // Its emitted runtime body is inspected; the transpiler itself never fires.
             if (transpiler) return;
-            Visit(result, method, depth + 1, false);
+            Visit(result, method, depth + 1, false, RimKataWeaponReceiverProof.PatchArguments(method, original, verbArguments));
         }
 
         private static IEnumerable<Patch> RuntimePrefixes(Patches patches)
@@ -779,6 +872,20 @@ namespace KRWF.RimKata
             while (destination >= 0 && destination < codes.Count && codes[destination].opcode == OpCodes.Nop) destination++;
             return destination >= 0 && destination + 1 < codes.Count
                 && codes[destination].opcode == OpCodes.Ldc_I4_1 && codes[destination + 1].opcode == OpCodes.Ret;
+        }
+
+        private static bool ExcludesType(Result result, MethodInfo method)
+        {
+            if (method == null) return false;
+            result.GuardMethods.Add(method);
+            if (result.InstructionFailures.ContainsKey(method)) return false;
+            try { return ExcludesType(method, result.VerbType); }
+            catch (Exception exception)
+            {
+                result.InstructionFailures[method] = exception;
+                AnalysisException(result, "prefix guard inspection", method, exception);
+                return false; // An unreadable guard never excludes an actual external hook.
+            }
         }
 
         private static int LocalIndex(CodeInstruction code, bool store)

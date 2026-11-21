@@ -90,7 +90,7 @@ namespace KRWF.RimKata
         private void ClearVisual()
         {
             if (visual == null) return;
-            RimKataResponseVisualParticipantCache.PublishPush(victim, null);
+            RimKataResponseVisualParticipantCache.ClearPush(victim, visual);
             visual = null;
         }
 

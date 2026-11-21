@@ -110,7 +110,7 @@ namespace KRWF.RimKata
             base.FinalizeInit();
             for (int i = 0; i < pawns.Count; i++)
                 RimKataStrengthUtility.Refresh(pawns[i],
-                    RimKataEligibility.HasRimKataAccess(pawns[i]), notifyLoadout: false);
+                    RimKataEligibility.HasAnyRimKataAccess(pawns[i]), notifyLoadout: false);
             CleanupSpawnedRegistrations();
             CleanupRecoveries();
             NormalizeSpawnedLoadouts();
@@ -369,6 +369,13 @@ namespace KRWF.RimKata
         public Job TryMakeSecondaryRecoveryJob(Pawn pawn)
         {
             RimKataSecondaryRecovery recovery = FindRecovery(pawn);
+            if (recovery?.phase == RimKataSecondaryRecoveryPhase.JobIssued
+                && !HasSecondaryRecoveryJob(pawn, recovery.secondary))
+            {
+                // Job givers propose work before the think tree and StartJob accept it.
+                recovery.phase = RimKataSecondaryRecoveryPhase.PrimaryRecovered;
+                recovery.nextRetryTick = (Find.TickManager?.TicksGame ?? 0) + 60;
+            }
             if (recovery?.phase != RimKataSecondaryRecoveryPhase.PrimaryRecovered)
             {
                 return null;
@@ -384,7 +391,8 @@ namespace KRWF.RimKata
             if (now < recovery.nextRetryTick
                 || pawn.Spawned != true
                 || pawn.Downed
-                || pawn.Awake() != true)
+                || pawn.Awake() != true
+                || HasSecondaryRecoveryJob(pawn, recovery.secondary))
             {
                 return null;
             }
@@ -431,6 +439,18 @@ namespace KRWF.RimKata
             job.ignoreForbidden = true;
             recovery.phase = RimKataSecondaryRecoveryPhase.JobIssued;
             return job;
+        }
+
+        private static bool HasSecondaryRecoveryJob(Pawn pawn, ThingWithComps weapon)
+        {
+            bool Matches(Job job) => job?.def == RimKataDefOf.RimKata_EquipSecondary
+                && job.targetA.Thing == weapon;
+            if (Matches(pawn?.CurJob)) return true;
+            JobQueue queue = pawn?.jobs?.jobQueue;
+            if (queue == null) return false;
+            for (int i = 0; i < queue.Count; ++i)
+                if (Matches(queue[i]?.job)) return true;
+            return false;
         }
 
         public void NotifySecondaryRecoveryJobFinished(
@@ -929,7 +949,7 @@ namespace KRWF.RimKata
             ThingWithComps primary,
             bool accessVerified)
         {
-            return RimKataTargetAccess.SettingsFor(pawn)?.secondaryWeaponEnabled != false
+            return RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.SecondaryWeapon)
                 && CanUseOneHandWeapon(pawn, primary, accessVerified)
                 && RimKataSecondaryHandRequirement.HasEnoughManipulationLimbs(pawn);
         }
@@ -940,7 +960,7 @@ namespace KRWF.RimKata
             bool accessVerified = false)
         {
             return (accessVerified
-                    || RimKataEligibility.HasRimKataAccess(pawn))
+                    || RimKataEligibility.HasAnyRimKataAccess(pawn))
                 && RimKataEquipmentUtility.IsWeaponEnabled(weapon?.def)
                 && RimKataGripUtility.GripTypeFor(pawn, weapon?.def) == RimKataGripType.OneHand;
         }
@@ -1123,9 +1143,9 @@ namespace KRWF.RimKata
                 || weapon.def?.equipmentType != EquipmentType.Primary
                 || weapon == primary || weapon == SecondaryWeapon(pawn))
                 return RimKataSecondaryEquipFailure.InvalidEquipment;
-            if (RimKataTargetAccess.SettingsFor(pawn)?.secondaryWeaponEnabled == false)
+            if (!RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.SecondaryWeapon))
                 return RimKataSecondaryEquipFailure.Disabled;
-            if (!RimKataEligibility.HasRimKataAccess(pawn))
+            if (!RimKataEligibility.HasAnyRimKataAccess(pawn))
                 return RimKataSecondaryEquipFailure.NoAccess;
             if (primary == null)
                 return RimKataSecondaryEquipFailure.NoPrimary;
@@ -1152,10 +1172,17 @@ namespace KRWF.RimKata
             ThingWithComps weapon,
             bool destroyExisting = false)
         {
+            ThingOwner originalOwner = weapon?.holdingOwner;
+            ThingWithComps originalPrimary = pawn?.equipment?.Primary;
+            if (weapon?.Spawned == true || (originalOwner != null
+                && originalOwner != pawn?.inventory?.innerContainer)) return false;
             if (!CanEquipAsSecondary(pawn, weapon))
             {
                 return false;
             }
+
+            if (weapon.Destroyed || weapon.Spawned || weapon.holdingOwner != originalOwner)
+                return false;
 
             RimKataSecondaryWeaponRegistry.CurrentRegistry?.CancelPrimaryReplacement(pawn);
             ThingWithComps existing = SecondaryWeapon(pawn);
@@ -1181,13 +1208,31 @@ namespace KRWF.RimKata
             }
 
             ThingOwner owner = pawn.equipment.GetDirectlyHeldThings();
-            bool added = owner.TryAdd(weapon, false);
-            if (added)
+            if (weapon.Destroyed || weapon.Spawned || weapon.holdingOwner != originalOwner)
+                return false;
+            // A held incoming weapon stays with its owner until the destination
+            // accepts it; native transfer also rolls back a rejected add.
+            bool added = false;
+            try { added = owner.TryAddOrTransfer(weapon, false); }
+            catch
             {
-                RimKataSecondaryWeaponRegistry.CurrentRegistry?.Set(pawn, weapon, false);
-                NotifyLoadoutChanged(pawn);
+                // Native add installs ownership before equipment notifications. An
+                // exception in those notifications must not leave an accepted offhand
+                // invisible to the caller's rollback of its previous offhand.
+                try { CompleteAcceptedSecondary(pawn, weapon, owner, originalPrimary); }
+                catch (Exception exception)
+                {
+                    Log.Warning("[RimKata] Could not finish accepted secondary equipment registration: " + exception);
+                }
+                throw;
             }
-            else if (existingDestroyed
+            finally
+            {
+                if (!added && originalOwner != null)
+                    RimKataEquipmentRecovery.Restore(pawn, weapon, originalOwner);
+            }
+            CompleteAcceptedSecondary(pawn, weapon, owner, originalPrimary);
+            if (!added && existingDestroyed
                 && (pawn.Spawned != true
                     || !RimKataEligibilityCache.IsRegisteredUser(pawn)))
             {
@@ -1197,10 +1242,28 @@ namespace KRWF.RimKata
             return added;
         }
 
+        private static void CompleteAcceptedSecondary(Pawn pawn, ThingWithComps weapon,
+            ThingOwner destination, ThingWithComps originalPrimary)
+        {
+            if (weapon == null || weapon.Destroyed || weapon.Spawned
+                || weapon.holdingOwner != destination || !destination.Contains(weapon)
+                || pawn.equipment?.GetDirectlyHeldThings() != destination
+                || originalPrimary == null || originalPrimary == weapon
+                || pawn.equipment?.Primary != originalPrimary) return;
+            var registry = RimKataSecondaryWeaponRegistry.CurrentRegistry;
+            ThingWithComps registered = registry?.GetRegistered(pawn);
+            if (registered != null && registered != weapon) return;
+            foreach (ThingWithComps equipped in pawn.equipment.AllEquipmentListForReading)
+                if (equipped != originalPrimary && equipped != weapon
+                    && equipped.def?.equipmentType == EquipmentType.Primary) return;
+            if (registered != weapon) registry?.Set(pawn, weapon, false);
+            NotifyLoadoutChanged(pawn);
+        }
+
         public static void ValidateLoadout(Pawn pawn, bool dropInvalidSecondary = true)
         {
             if (pawn?.Spawned != true
-                || !RimKataEligibility.HasRimKataAccess(pawn))
+                || !RimKataEligibility.HasAnyRimKataAccess(pawn))
             {
                 return;
             }
@@ -1221,7 +1284,7 @@ namespace KRWF.RimKata
                 return;
             }
 
-            if (!RimKataEligibility.HasRimKataAccess(pawn))
+            if (!RimKataEligibility.HasAnyRimKataAccess(pawn))
             {
                 RemoveInvalidSecondary(pawn, secondary);
                 return;
@@ -1246,7 +1309,7 @@ namespace KRWF.RimKata
                 && RimKataEquipmentUtility.IsWeaponEnabled(secondary.def)
                 && RimKataGripUtility.CanGripPair(pawn, primary.def, secondary.def)
                 && RimKataSecondaryHandRequirement.HasEnoughManipulationLimbs(pawn);
-            bool valid = RimKataTargetAccess.SettingsFor(pawn)?.secondaryWeaponEnabled != false
+            bool valid = RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.SecondaryWeapon)
                 && validWeapons;
             if (valid || !dropInvalidSecondary)
             {
@@ -1267,6 +1330,13 @@ namespace KRWF.RimKata
             }
 
             MoveOutOfEquipment(pawn, secondary, forbidDropped);
+            // A rejected drop still owns the weapon; losing permission must not
+            // erase its ownership record or silently grant permission back.
+            if (pawn.equipment?.AllEquipmentListForReading.Contains(secondary) == true)
+            {
+                RimKataDualWeaponController.InvalidateWeaponBindings(pawn);
+                return;
+            }
             RimKataSecondaryWeaponRegistry registry =
                 RimKataSecondaryWeaponRegistry.CurrentRegistry;
             if (registry?.GetRegistered(pawn) == secondary)
@@ -1339,14 +1409,16 @@ namespace KRWF.RimKata
                 ?.NormalizeSpawnedLoadouts();
         }
 
-        public static void NotifyCombatFeaturesChanged()
+        public static void NotifyCombatFeaturesChanged() => NotifyCombatFeaturesChanged(true);
+
+        internal static void NotifyCombatFeaturesChanged(bool refreshEligibility)
         {
             if (Current.Game == null)
             {
                 return;
             }
 
-            RimKataEligibilityCache.RefreshSettings();
+            if (refreshEligibility) RimKataEligibilityCache.RefreshSettings();
             NormalizeAllSpawnedLoadouts();
             List<Map> maps = Find.Maps;
             for (int mapIndex = 0; mapIndex < maps.Count; mapIndex++)
@@ -1547,7 +1619,7 @@ namespace KRWF.RimKata
             RimKataSettings settings = RimKataTargetAccess.SettingsFor(__instance);
             if (respawningAfterLoad
                 || __state
-                || settings?.secondaryWeaponEnabled == false
+                || !RimKataFeatureAccess.Enabled(__instance, RimKataCombatFeature.SecondaryWeapon)
                 || RimKataMod.Settings?.aiSecondaryWeaponChancePercent <= 0f)
             {
                 return;
@@ -1576,9 +1648,9 @@ namespace KRWF.RimKata
             RimKataSettings sharedSettings = RimKataMod.Settings;
             if (settings == null
                 || sharedSettings == null
-                || settings.secondaryWeaponEnabled == false
+                || !RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.SecondaryWeapon)
                 || sharedSettings.aiSecondaryWeaponChancePercent <= 0f
-                || !RimKataEligibility.HasRimKataAccess(pawn)
+                || !RimKataEligibility.HasAnyRimKataAccess(pawn)
                 || !RimKataWeaponSlotUtility.CanUseSecondarySlot(pawn)
                 || RimKataWeaponSlotUtility.SecondaryWeapon(pawn) != null
                 || HasUnregisteredPrimaryEquipment(pawn)
@@ -1667,23 +1739,28 @@ namespace KRWF.RimKata
                 }
 
                 ThingWithComps weapon = source;
-                if (source.stackCount > 1)
+                Map sourceMap = source.Map;
+                IntVec3 sourcePosition = source.Position;
+                bool accepted = false;
+                try
                 {
-                    weapon = source.SplitOff(1) as ThingWithComps;
+                    if (source.stackCount > 1)
+                        weapon = source.SplitOff(1) as ThingWithComps;
+                    if (weapon != source && (weapon?.Spawned == true || weapon?.holdingOwner != null))
+                        return;
+                    if (weapon?.Spawned == true)
+                        weapon.DeSpawn();
+                    if (weapon != null && !weapon.Destroyed && !weapon.Spawned && weapon.holdingOwner == null)
+                        accepted = RimKataWeaponSlotUtility.TryEquipSecondary(pawn, weapon);
                 }
-
-                if (weapon?.Spawned == true)
+                finally
                 {
-                    weapon.DeSpawn();
+                    if (!accepted)
+                        RimKataEquipmentRecovery.Restore(pawn, weapon,
+                            originalMap: sourceMap, originalPosition: sourcePosition);
                 }
-
-                if (!RimKataWeaponSlotUtility.TryEquipSecondary(pawn, weapon))
+                if (!accepted)
                 {
-                    if (weapon != null && !weapon.Spawned && pawn.Spawned)
-                    {
-                        GenPlace.TryPlaceThing(weapon, pawn.Position, pawn.Map, ThingPlaceMode.Near);
-                    }
-
                     EndJobWith(JobCondition.Incompletable);
                     return;
                 }
@@ -1718,7 +1795,7 @@ namespace KRWF.RimKata
                 // Runtime checks stop at the disabled option; only the menu needs
                 // to verify access before showing that reason.
                 || (failure == RimKataSecondaryEquipFailure.Disabled
-                    && !RimKataEligibility.HasRimKataAccess(pawn)))
+                    && !RimKataEligibility.HasAnyRimKataAccess(pawn)))
             {
                 return null;
             }
@@ -1898,7 +1975,7 @@ namespace KRWF.RimKata
                 return true;
             }
 
-            if (RimKataEligibility.HasRimKataAccess(___pawn) && primaryEnabled && !incomingEnabled)
+            if (RimKataEligibility.HasAnyRimKataAccess(___pawn) && primaryEnabled && !incomingEnabled)
             {
                 DropEnabledWeaponsToSides(___pawn, __instance, primary, secondary, out __1);
                 return false;
@@ -2036,7 +2113,7 @@ namespace KRWF.RimKata
 
             ThingWithComps secondary =
                 RimKataWeaponSlotUtility.SecondaryWeaponWithVerifiedAccess(___pawn);
-            if (RimKataTargetAccess.SettingsFor(___pawn)?.secondaryWeaponEnabled == false)
+            if (!RimKataFeatureAccess.Enabled(___pawn, RimKataCombatFeature.SecondaryWeapon))
                 secondary = null;
             __result = AppendSecondaryEquipmentGizmos(___pawn, secondary,
                 MarkSecondaryWeaponGizmos(___pawn, secondary, __result));
@@ -2647,7 +2724,7 @@ namespace KRWF.RimKata
             }
 
             if (pawn != null
-                && RimKataTargetAccess.SettingsFor(pawn)?.targetRushEnabled == true)
+                && RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.TargetRush))
             {
                 __state = RimKataEligibility.CanBeginGunKataAttack(pawn);
                 if (__state == true)
@@ -2798,7 +2875,7 @@ namespace KRWF.RimKata
                     hasAutomaticSearchRange = true;
                     hasCombatCapableUser = true;
                     bool needsDirectionalUser = !hasDirectionalFireUser && pawn.Drafted
-                        && RimKataTargetAccess.SettingsFor(pawn)?.directionalFireEnabled != false;
+                        && RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.DirectionalFire);
                     if (needsDirectionalUser)
                         hasDirectionalFireUser = pawn.equipment?.Primary?.def.IsRangedWeapon == true;
                     if (!hasUsableSecondary || !hasRangedSecondary
@@ -2938,8 +3015,8 @@ namespace KRWF.RimKata
                 return true;
             }
 
-            bool canRemainSecondary = RimKataTargetAccess.SettingsFor(___pawn)?.secondaryWeaponEnabled != false
-                && RimKataEligibility.HasRimKataAccess(___pawn)
+            bool canRemainSecondary = RimKataFeatureAccess.Enabled(___pawn, RimKataCombatFeature.SecondaryWeapon)
+                && RimKataEligibility.HasAnyRimKataAccess(___pawn)
                 && RimKataEquipmentUtility.IsWeaponEnabled(newEq.def)
                 && RimKataGripUtility.CanGripPair(___pawn, newEq.def, secondary.def);
             if (canRemainSecondary)
@@ -2989,10 +3066,7 @@ namespace KRWF.RimKata
             if (secondaryIndex < 0 || incomingIndex < 0)
             {
                 owner.Remove(incoming);
-                if (pawn.Spawned)
-                {
-                    GenPlace.TryPlaceThing(incoming, pawn.Position, pawn.Map, ThingPlaceMode.Near);
-                }
+                RimKataEquipmentRecovery.Restore(pawn, incoming);
 
                 return false;
             }
@@ -3043,8 +3117,8 @@ namespace KRWF.RimKata
                 bool validWeapons = RimKataEquipmentUtility.IsWeaponEnabled(incoming.def)
                     && RimKataEquipmentUtility.IsWeaponEnabled(secondary.def)
                     && RimKataGripUtility.CanGripPair(pawn, incoming.def, secondary.def);
-                if (validWeapons && RimKataTargetAccess.SettingsFor(pawn)?.secondaryWeaponEnabled != false
-                    && RimKataEligibility.HasRimKataAccess(pawn))
+                if (validWeapons && RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.SecondaryWeapon)
+                    && RimKataEligibility.HasAnyRimKataAccess(pawn))
                 {
                     RimKataSecondaryWeaponRegistry.CurrentRegistry?.Set(pawn, secondary, false);
                 }
@@ -3064,12 +3138,7 @@ namespace KRWF.RimKata
 
         private static void RestoreUnheldIncoming(Pawn pawn, ThingWithComps incoming)
         {
-            if (incoming == null || incoming.Destroyed || incoming.Spawned
-                || incoming.holdingOwner != null)
-                return;
-            if (pawn.inventory?.innerContainer.TryAdd(incoming, false) == true)
-                return;
-            GenPlace.TryPlaceThing(incoming, pawn.Position, pawn.Map, ThingPlaceMode.Near);
+            RimKataEquipmentRecovery.Restore(pawn, incoming);
         }
 
         private static void MovePromotedSecondaryOut(

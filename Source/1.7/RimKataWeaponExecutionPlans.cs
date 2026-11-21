@@ -85,7 +85,7 @@ namespace KRWF.RimKata
     internal static class RimKataWeaponExecutionPlans
     {
         private const string Category = "weapon_execution";
-        private const string Schema = "5";
+        private const string Schema = "6";
         private static readonly Dictionary<ThingDef, Dictionary<Type, RimKataWeaponExecutionPlan>> ByDefinition =
             new Dictionary<ThingDef, Dictionary<Type, RimKataWeaponExecutionPlan>>();
         private static readonly List<RimKataWeaponExecutionPlan> All = new List<RimKataWeaponExecutionPlan>();
@@ -168,16 +168,16 @@ namespace KRWF.RimKata
                     Failures.Remove(previous.Key);
                     All.Remove(previous);
                     Pending.Remove(previous);
+                    DiscardAnalysis(previous);
                 }
                 ByDefinition.Remove(def);
                 if (disabled) RimKataCloseFireMeleeStore.RemoveDefinition(def.defName);
             }
-            MethodFingerprints.Clear();
-            Readers.Clear();
+            ClearPreparationScratch();
             RimKataWeaponImplementation.Clear();
             if (selected == null) return prepared;
             bool modulesReady = false;
-            var scanned = new Dictionary<Type, RimKataWeaponExecutionDiscovery.Result>();
+            var scanned = new Dictionary<string, RimKataWeaponExecutionDiscovery.Result>(StringComparer.Ordinal);
             var baselines = new Dictionary<Type, RimKataWeaponExecutionDiscovery.Result>();
             using (RimKataStartupDiagnostics.Measure("discovery", "weapon_execution"))
             foreach (string name in selected)
@@ -208,7 +208,9 @@ namespace KRWF.RimKata
                     };
                     try
                     {
-                        plan.SourceFingerprint = RimKataWeaponImplementation.Fingerprint(def, type);
+                        string definitionScope = RimKataWeaponDefinitionGuard.Fingerprint(def);
+                        plan.SourceFingerprint = RimKataEquipmentMemory.Fingerprint(
+                            RimKataWeaponImplementation.Fingerprint(def, type) + "\n" + definitionScope);
                         RimKataEquipmentOwnership.RememberExecution(def, plan.Key);
                         if (Failures.TryGetValue(plan.Key, out string failure))
                         {
@@ -225,7 +227,8 @@ namespace KRWF.RimKata
                             }
                             if (!TryRestore(plan))
                             {
-                                if (!scanned.TryGetValue(type, out var result))
+                                string analysisScope = TypeIdentity(type) + "\n" + definitionScope;
+                                if (!scanned.TryGetValue(analysisScope, out var result))
                                 {
                                     // A changed external route can still reuse the validated original analysis.
                                     if (!baselines.TryGetValue(type, out var baseline))
@@ -233,11 +236,15 @@ namespace KRWF.RimKata
                                         baseline = plan.Baseline ?? RimKataWeaponExecutionDiscovery.AnalyzeBaseline(type, plan.HandledByCompatibility);
                                         baselines.Add(type, baseline);
                                     }
-                                    result = RimKataWeaponExecutionDiscovery.Analyze(type, plan.HandledByCompatibility, baseline);
-                                    scanned.Add(type, result);
+                                    // The additional route must not own the successful basic analysis.
+                                    plan.Baseline = baseline;
+                                    plan.BaselineComplete = baseline.Complete;
+                                    plan.BaselineReason = baseline.Reason;
+                                    result = RimKataWeaponExecutionDiscovery.Analyze(type, plan.HandledByCompatibility, baseline, def);
+                                    scanned.Add(analysisScope, result);
                                 }
                                 Apply(plan, result);
-                                Store(plan);
+                                StorePrepared(plan);
                             }
                             RimKataWeaponEffectCache.Prepare(plan);
                         }
@@ -256,8 +263,7 @@ namespace KRWF.RimKata
                 foreach (RimKataWeaponExecutionPlan plan in types.Values) currentKeys.Add(plan.Key);
                 RimKataEquipmentOwnership.ForgetObsoleteExecutions(def, currentKeys);
             }
-            MethodFingerprints.Clear();
-            Readers.Clear();
+            ClearPreparationScratch();
             RimKataWeaponImplementation.Clear();
             RimKataGripUtility.InvalidateCache();
             return prepared;
@@ -270,11 +276,16 @@ namespace KRWF.RimKata
             if (plan.Loaded) return true;
             try
             {
-                if (!TryRestore(plan, validateRoute: false))
+                // Unstored analysis belongs to this process and survives unequipping.
+                // It is already verified; acquisition must not reanalyze or retry storage.
+                if (!HasAnalysis(plan) && !TryRestore(plan, validateRoute: false))
                 {
                     FailRegistration(plan, "Prepared firing data could not be restored. Use the equipment refresh to prepare it again.", discardCache: false);
                     return false;
                 }
+                plan.AllowConversion = plan.HandledByCompatibility || (!plan.RegistrationDeclined
+                    && !plan.RegistrationAccepted && plan.AnalysisComplete && plan.CanControlBurst
+                    && plan.CompletionContract == RimKataWeaponCompletionContract.NativeLifecycle);
                 BindReaders(plan);
                 if (plan.RegistrationDeclined) plan.AllowConversion = false;
                 plan.Loaded = true;
@@ -307,6 +318,37 @@ namespace KRWF.RimKata
             plan.Loaded = false;
             plan.FiringReady = false;
             plan.AllowConversion = false;
+            plan.BurstCountReader = plan.BurstSpacingReader = null;
+            // Keep only successful, unstored metadata. Executables and effect owners
+            // are still released by ReleasePlan, even when metadata must stay resident.
+            if (!plan.Failed && HasAnalysis(plan) && !HasPublishedAnalysis(plan)) return;
+            DiscardAnalysis(plan);
+        }
+
+        private static bool HasAnalysis(RimKataWeaponExecutionPlan plan)
+            => plan.Baseline != null && plan.Methods.Length != 0
+                && plan.WarmupMethod != null && plan.TickMethod != null;
+
+        private static bool HasPublishedAnalysis(RimKataWeaponExecutionPlan plan)
+        {
+            if (!plan.CacheStored) return false;
+            try
+            {
+                return RimKataEquipmentMemory.Current?.ContainsPublishedAnalysis(
+                    Category, plan.Key, BaseFingerprint(plan)) == true;
+            }
+            catch { return false; } // Storage failure cannot revoke successful analysis.
+        }
+
+        internal static void ReleasePublishedAnalysis(IEnumerable<RimKataWeaponExecutionPlan> plans)
+        {
+            // Explicit preparation/commit boundaries only; never a tick or getter.
+            foreach (RimKataWeaponExecutionPlan plan in plans)
+                if (plan.Residents == 0 && !plan.Loaded) Unload(plan);
+        }
+
+        private static void DiscardAnalysis(RimKataWeaponExecutionPlan plan)
+        {
             plan.Methods = plan.BurstMethods = Array.Empty<MethodInfo>();
             plan.Baseline = null;
             plan.DependencyMethods = Array.Empty<MethodInfo>();
@@ -322,6 +364,7 @@ namespace KRWF.RimKata
         {
             MethodFingerprints.Clear();
             Readers.Clear();
+            RimKataWeaponEffectCallbacks.ClearPreparationScratch();
         }
 
         private static void Apply(RimKataWeaponExecutionPlan plan, RimKataWeaponExecutionDiscovery.Result result)
@@ -336,6 +379,7 @@ namespace KRWF.RimKata
             plan.UsingBaseline = false;
             var dependencies = new HashSet<MethodInfo>(result.Methods);
             dependencies.UnionWith(result.StatReadMethods);
+            dependencies.UnionWith(result.GuardMethods);
             if (result.Baseline != null)
             {
                 dependencies.UnionWith(result.Baseline.Methods);
@@ -386,12 +430,15 @@ namespace KRWF.RimKata
             var baseline = plan?.Baseline;
             if (plan == null || plan.UsingBaseline || plan.HandledByCompatibility
                 || plan.RegistrationDeclined || baseline?.Complete != true
-                || !baseline.CanControlBurst || !plan.CanControlBurst
                 || baseline.CompletionContract != RimKataWeaponCompletionContract.NativeLifecycle
                 || plan.CompletionContract != RimKataWeaponCompletionContract.NativeLifecycle
                 || baseline.Warmup != plan.WarmupMethod || baseline.Tick != plan.TickMethod
-                || baseline.Count != plan.BurstCountMethod || baseline.Spacing != plan.BurstSpacingMethod
                 || !new HashSet<MethodInfo>(baseline.Bursts).SetEquals(plan.BurstMethods)) return false;
+            bool sameTiming = baseline.CanControlBurst && plan.CanControlBurst
+                && baseline.Count == plan.BurstCountMethod && baseline.Spacing == plan.BurstSpacingMethod;
+            // Conflicting proved timing contracts cannot share a basic snapshot.
+            // Missing timing proof only disables conversion, not verified firing.
+            if (baseline.CanControlBurst && plan.CanControlBurst && !sameTiming) return false;
             plan.UsingBaseline = true;
             plan.ExternalReason = reason ?? plan.ExternalReason;
             plan.Methods = baseline.Methods.ToArray();
@@ -400,7 +447,9 @@ namespace KRWF.RimKata
             plan.Failed = false;
             plan.FiringReady = false;
             plan.Mode = RimKataWeaponExecutionMode.Traced;
-            plan.AllowConversion = true;
+            plan.CanControlBurst = sameTiming;
+            plan.AllowConversion = sameTiming;
+            if (!sameTiming) plan.BurstCountMethod = plan.BurstSpacingMethod = null;
             plan.Reason = "Using the verified basic route with original external calls. " + plan.ExternalReason;
             BindReaders(plan);
             return true;
@@ -418,7 +467,18 @@ namespace KRWF.RimKata
             plan.AllowConversion = plan.CanControlBurst
                 && plan.CompletionContract != RimKataWeaponCompletionContract.Original;
             Pending.Remove(plan);
-            Store(plan);
+            StorePrepared(plan);
+        }
+
+        private static void StorePrepared(RimKataWeaponExecutionPlan plan)
+        {
+            try { Store(plan); }
+            catch (Exception storage)
+            {
+                plan.CacheStored = false;
+                Log.Message("[RimKata] The prepared firing route remains available for " + plan.Def?.defName
+                    + ", but its cache could not be updated: " + storage.Message);
+            }
         }
 
         internal static void Decline(RimKataWeaponExecutionPlan plan)
@@ -431,7 +491,7 @@ namespace KRWF.RimKata
             plan.Mode = RimKataWeaponExecutionMode.Live;
             plan.AllowConversion = false;
             Pending.Remove(plan);
-            Store(plan);
+            StorePrepared(plan);
         }
 
         internal static void FailRegistration(RimKataWeaponExecutionPlan plan, string reason, bool discardCache = true)
@@ -459,7 +519,7 @@ namespace KRWF.RimKata
             Pending.Remove(plan);
             // A failed runtime preparation must not delete a successful basic analysis.
             // The failed outcome is persisted separately from that analysis in the same record.
-            if (discardCache && plan.Baseline != null && plan.Methods.Length != 0)
+            if (discardCache && plan.Baseline != null)
             {
                 try { Store(plan); }
                 catch { /* The current session still retains the original-execution outcome. */ }
@@ -469,10 +529,24 @@ namespace KRWF.RimKata
 
         private static void BindReaders(RimKataWeaponExecutionPlan plan)
         {
+            if (!plan.CanControlBurst && !plan.HandledByCompatibility)
+            {
+                plan.BurstCountReader = plan.BurstSpacingReader = null;
+                plan.AllowConversion = false;
+                return;
+            }
             plan.BurstCountReader = Reader(plan.BurstCountMethod);
             plan.BurstSpacingReader = Reader(plan.BurstSpacingMethod);
             if (plan.BurstCountReader == null || plan.BurstSpacingReader == null)
+            {
                 plan.AllowConversion = plan.HandledByCompatibility;
+                if (!plan.HandledByCompatibility)
+                {
+                    plan.CanControlBurst = false;
+                    plan.BurstCountMethod = plan.BurstSpacingMethod = null;
+                    plan.BurstCountReader = plan.BurstSpacingReader = null;
+                }
+            }
         }
 
         private static Func<Verb, int> Reader(MethodInfo method)
@@ -876,6 +950,22 @@ namespace KRWF.RimKata
             plan.CacheStored = false;
             if (plan.Methods.Length == 0 || plan.WarmupMethod == null || plan.TickMethod == null)
             {
+                if (plan.Failed && plan.Baseline?.Complete == true)
+                {
+                    // Preserve only the proven section. A later preparation may reuse it;
+                    // absent current methods/route must still make TryRestore return false.
+                    var partialDocument = new XmlDocument();
+                    XmlElement partial = partialDocument.CreateElement("execution");
+                    XmlElement baseline = WriteBaseline(partialDocument, plan.Baseline);
+                    if (ReadBaseline(baseline, plan.VerbType) == null) return;
+                    partial.SetAttribute("schema", Schema);
+                    partial.SetAttribute("source", plan.SourceFingerprint ?? "");
+                    partial.SetAttribute("failed", "1");
+                    partial.SetAttribute("reason", plan.Reason ?? "");
+                    partial.AppendChild(baseline);
+                    plan.CacheStored = RimKataEquipmentMemory.Current?.Store(Category, plan.Key, BaseFingerprint(plan), partial) == true;
+                    return;
+                }
                 // Registration decisions do not require keeping an unequipped execution graph alive.
                 if (RimKataEquipmentMemory.Current?.TryRead(Category, plan.Key, BaseFingerprint(plan), out XmlElement saved) == true)
                 {

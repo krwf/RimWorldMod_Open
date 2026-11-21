@@ -14,12 +14,14 @@ namespace KRWF.RimKata
         {
             Type launcher = RimKataActiveModTypes.Find("CombatExtended.Verb_LaunchProjectileCE");
             if (launcher == null) return;
+            RimKataCompatibilityCatalog.Expect("CE", launcher, "Combat Extended", "CEDirectionalFire");
             MethodInfo method = AccessTools.DeclaredMethod(launcher, "CanHitCellFromCellIgnoringRange",
                 new[] { typeof(Vector3), typeof(IntVec3), typeof(Thing) });
             if (method?.ReturnType != typeof(bool) || method.IsStatic)
                 throw new InvalidOperationException("CE directional-fire line-of-sight API does not match.");
             RimKataStartupPatches.Patch(harmony, method, transpiler: new HarmonyMethod(
                 typeof(RimKataCombatExtendedDirectionalFire), nameof(LineOfSightTranspiler)));
+            RimKataCompatibilityCatalog.Set("CE", "CEDirectionalFire");
         }
 
         private static IEnumerable<CodeInstruction> LineOfSightTranspiler(

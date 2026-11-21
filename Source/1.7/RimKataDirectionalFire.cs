@@ -33,7 +33,7 @@ namespace KRWF.RimKata
         {
             if (pawn?.Map == null || state == null || !cell.InBounds(pawn.Map)
                 || cell == pawn.Position
-                || (RimKataTargetAccess.SettingsFor(pawn)?.directionalFireEnabled == false
+                || (!RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.DirectionalFire)
                     && !RimKataPerspectiveShiftCompat.HasManualFireInput(pawn))) return false;
             bool registered = RegisterSlot(pawn, state.primaryWeaponCycle, cell, weapon);
             return RegisterSlot(pawn, state.secondaryWeaponCycle, cell, weapon) || registered;
@@ -95,9 +95,6 @@ namespace KRWF.RimKata
             cycle.cooldownTurnCell = IntVec3.Invalid;
         }
 
-        internal static bool TryGetShotTarget(Pawn pawn, RimKataWeaponCycleState cycle,
-            out LocalTargetInfo target)
-            => TryGetShotTarget(pawn, cycle, cycle?.boundVerb, out target);
 
         internal static bool TryGetShotTarget(Pawn pawn, RimKataWeaponCycleState cycle,
             Verb verb, out LocalTargetInfo target)
@@ -115,7 +112,7 @@ namespace KRWF.RimKata
                 return false;
             }
             IntVec3 end = anchor;
-            bool manualCell = RimKataTargetAccess.SettingsFor(pawn)?.directionalFireEnabled == false
+            bool manualCell = !RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.DirectionalFire)
                 && RimKataPerspectiveShiftCompat.HasManualFireInput(pawn);
             if (!manualCell && !TryGetEndpoint(pawn.Position, anchor, range, pawn.Map, out end)) return false;
             LocalTargetInfo shot = new LocalTargetInfo(end);
@@ -195,7 +192,7 @@ namespace KRWF.RimKata
             return verb?.IsMeleeAttack == false && verb.EquipmentSource?.def.IsRangedWeapon == true
                 && pawn?.Spawned == true && pawn.IsPlayerControlled
                 && RimKataEligibilityCache.IsCachedQualifiedPawn(pawn)
-                && RimKataTargetAccess.SettingsFor(pawn)?.directionalFireEnabled != false
+                && RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.DirectionalFire)
                 && RimKataDualWeaponController.CanUsePlayerWeaponCommand(pawn, verb)
                 && !RimKataSubdueUtility.IsHolding(pawn);
         }
@@ -232,7 +229,7 @@ namespace KRWF.RimKata
         {
             if (pawn?.Drafted != true || pawn.Spawned != true || !pawn.IsPlayerControlled
                 || !RimKataEligibilityCache.IsCachedQualifiedPawn(pawn)
-                || RimKataTargetAccess.SettingsFor(pawn)?.directionalFireEnabled == false
+                || !RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.DirectionalFire)
                 || !RimKataEligibility.CanBeginGunKataAttack(pawn)
                 || RimKataSubdueUtility.IsHolding(pawn)) return;
             ThingWithComps primary = RimKataWeaponSlotUtility.PrimaryWeapon(pawn);
@@ -381,6 +378,31 @@ namespace KRWF.RimKata
         }
     }
 
+    [HarmonyPatch(typeof(Targeter), nameof(Targeter.OrderPawnForceTarget))]
+    internal static class Patch_Targeter_RimKataDirectionalOrder
+    {
+        [ThreadStatic] internal static Verb CurrentVerb;
+
+        private struct OrderScope
+        {
+            internal bool entered;
+            internal Verb previous;
+        }
+
+        private static void Prefix(Targeter __instance, ITargetingSource targetingSource, out OrderScope __state)
+        {
+            __state = new OrderScope { entered = true, previous = CurrentVerb };
+            // The native targeter calls this for both the primary source and every grouped pawn.
+            CurrentVerb = __instance.targetingSource is RimKataDirectionalTargetingSource
+                ? targetingSource?.GetVerb : null;
+        }
+
+        private static void Finalizer(OrderScope __state)
+        {
+            if (__state.entered) CurrentVerb = __state.previous;
+        }
+    }
+
     [HarmonyPatch(typeof(Verb), nameof(Verb.OrderForceTarget))]
     internal static class Patch_Verb_RimKataDirectionalFireOrder
     {
@@ -388,7 +410,7 @@ namespace KRWF.RimKata
         private static bool Prefix(Verb __instance, LocalTargetInfo target)
         {
             if (target.HasThing || !target.IsValid) return true;
-            if (Find.Targeter?.targetingSource is RimKataDirectionalTargetingSource)
+            if (Patch_Targeter_RimKataDirectionalOrder.CurrentVerb == __instance)
             {
                 RimKataDirectionalFire.Order(__instance.CasterPawn, __instance, target.Cell);
                 return false;

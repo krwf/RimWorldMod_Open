@@ -257,11 +257,12 @@ namespace KRWF.RimKata
                         if (store.records[i].weapon.def == execution.Def) Release(store.records[i], true);
                 return;
             }
-            if (plans.ContainsKey(execution.Def))
-            { execution.EffectStatus = RimKataWeaponEffectStatus.Connected; return; }
             try
             {
                 PrepareStatReads(harmony, execution);
+                // Effects can be shared by Def; each Verb still owns its stat-read evidence.
+                if (plans.ContainsKey(execution.Def))
+                { execution.EffectStatus = RimKataWeaponEffectStatus.Connected; return; }
                 if (!RimKataWeaponEffectCache.TryGet(execution, out var plan, out string reason))
                 { if (reason != null) RetainOriginalEffects(execution, reason); return; }
                 if (!RimKataWeaponEffectHealth.Initialize(out reason)) { RetainOriginalEffects(execution, reason); return; }
@@ -730,8 +731,6 @@ namespace KRWF.RimKata
             buffer.Clear();
         }
 
-        internal static bool HasEffects(Verb verb) => verb != null && store != null
-            && store.verbs.TryGetValue(verb, out var record) && record.connected && !record.releasing && !record.retired;
         internal static bool TryReadScopedState(Pawn pawn, ThingWithComps weapon, out RimKataRangedAttackState state)
         {
             state = default;

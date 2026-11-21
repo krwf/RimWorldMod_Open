@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <KRWF_RimKata_PatchContents>패치 내용</KRWF_RimKata_PatchContents>
+  <KRWF_RimKata_CompatibilityDescriptionIntro>RimKata와 충돌이 발생하거나 별도의 기능 연동이 필요한 모드에만 전용 패치를 적용합니다.</KRWF_RimKata_CompatibilityDescriptionIntro>
+  <KRWF_RimKata_CompatibilityPartial>일부 적용</KRWF_RimKata_CompatibilityPartial>
+  <KRWF_RimKata_CompatibilityNotApplied>적용 불가</KRWF_RimKata_CompatibilityNotApplied>
+  <KRWF_RimKata_CompatPSControl>PS 직접 조작 중 입력·이동 사격·쌍수·특수 자세를 연결합니다.</KRWF_RimKata_CompatPSControl>
+  <KRWF_RimKata_CompatIWRendering>IW의 주 무기 표현을 유지하며 부 무기 렌더를 연결합니다.</KRWF_RimKata_CompatIWRendering>
+  <KRWF_RimKata_CompatIWCombat>IW의 전투 대기·근접 공격을 림카타 전투와 연결합니다.</KRWF_RimKata_CompatIWCombat>
+  <KRWF_RimKata_CompatSidearmsUnarmed>강제 맨손 전환 시 두 무기의 수납·복귀를 연결합니다.</KRWF_RimKata_CompatSidearmsUnarmed>
+  <KRWF_RimKata_CompatSidearmsSecondary>휠 클릭으로 부 슬롯에 장착할 수 있게 합니다.</KRWF_RimKata_CompatSidearmsSecondary>
+  <KRWF_RimKata_CompatPocketSandExchange>무기 교환 시 부 슬롯을 보존합니다.</KRWF_RimKata_CompatPocketSandExchange>
+  <KRWF_RimKata_CompatMeleeAnimationRendering>부 무기의 애니메이션 렌더를 연결합니다.</KRWF_RimKata_CompatMeleeAnimationRendering>
+  <KRWF_RimKata_CompatMeleeAnimationReplay>근접 애니메이션의 공격 재생과 무기 슬롯을 연결합니다.</KRWF_RimKata_CompatMeleeAnimationReplay>
+  <KRWF_RimKata_CompatDACDefense>회피·쳐내기·스친 피해와 무기 선택을 연결합니다.</KRWF_RimKata_CompatDACDefense>
+  <KRWF_RimKata_CompatInkDefense>근접 회피·쳐내기와 추가 피해 반응을 연결합니다.</KRWF_RimKata_CompatInkDefense>
+  <KRWF_RimKata_CompatMonolynStorage>코덱스·등불에 저장된 무기를 부 슬롯에 장착할 수 있게 합니다.</KRWF_RimKata_CompatMonolynStorage>
+  <KRWF_RimKata_CompatReboundSecondary>부 무기의 반사 판정·피해를 연결합니다.</KRWF_RimKata_CompatReboundSecondary>
+  <KRWF_RimKata_CompatRunAndGunOpening>이동 사격에서 림카타 전투 시작으로 인계합니다.</KRWF_RimKata_CompatRunAndGunOpening>
+  <KRWF_RimKata_CompatMuzzleFlashPose>부 무기와 특수 자세의 총구 화염 위치를 연결합니다.</KRWF_RimKata_CompatMuzzleFlashPose>
+  <KRWF_RimKata_CompatRatkinRendering>랫킨 무기의 크기·반동을 슬롯별 렌더에 연결합니다.</KRWF_RimKata_CompatRatkinRendering>
+  <KRWF_RimKata_CompatSYSRendering>SYS 검집 렌더를 부 슬롯에 연결합니다.</KRWF_RimKata_CompatSYSRendering>
+  <KRWF_RimKata_CompatPocketSandSecondary>휠 클릭으로 부 슬롯에 장착할 수 있게 합니다.</KRWF_RimKata_CompatPocketSandSecondary>
+  <KRWF_RimKata_CompatCEAmmo>탄약 확인과 자동 재장전을 연결합니다.</KRWF_RimKata_CompatCEAmmo>
+  <KRWF_RimKata_CompatCEAssistedReload>부 슬롯의 보조 재장전을 연결합니다.</KRWF_RimKata_CompatCEAssistedReload>
+  <KRWF_RimKata_CompatCELoadout>부 슬롯의 무게·부피와 장비 생성을 연결합니다.</KRWF_RimKata_CompatCELoadout>
+  <KRWF_RimKata_CompatCEReload>부 슬롯 무기로 재장전 작업을 이어갑니다.</KRWF_RimKata_CompatCEReload>
+  <KRWF_RimKata_CompatCEGizmos>부 슬롯의 탄약·재장전 기즈모를 표시합니다.</KRWF_RimKata_CompatCEGizmos>
+  <KRWF_RimKata_CompatCEFireModes>부 슬롯의 사격·조준 모드 기즈모를 연결합니다.</KRWF_RimKata_CompatCEFireModes>
+  <KRWF_RimKata_CompatCEFiring>CE 사격에 림카타의 발사 사이클과 명중 보정을 연결합니다.</KRWF_RimKata_CompatCEFiring>
+  <KRWF_RimKata_CompatCEMelee>CE 근접 공격에 림카타의 방어 처리를 연결합니다.</KRWF_RimKata_CompatCEMelee>
+  <KRWF_RimKata_CompatCERiposte>CE 반격 피해에 림카타의 방어 처리를 연결합니다.</KRWF_RimKata_CompatCERiposte>
+  <KRWF_RimKata_CompatCEProjectiles>CE 투사체에 림카타의 회피·요격을 연결합니다.</KRWF_RimKata_CompatCEProjectiles>
+  <KRWF_RimKata_CompatCEDirectionalFire>CE 사격에 림카타의 난사 처리를 연결합니다.</KRWF_RimKata_CompatCEDirectionalFire>
+  <KRWF_RimKata_CompatCEGroundPose>CE 사격에 림카타의 특수 자세를 연결합니다.</KRWF_RimKata_CompatCEGroundPose>
+  <KRWF_RimKata_CompatMultiplayerRwmt>부 슬롯 장착·집중 공격·난사·제압 등 림카타 명령을 동기화합니다.</KRWF_RimKata_CompatMultiplayerRwmt>
+  <KRWF_RimKata_CompatMultiplayerColony>림카타 전투를 호스트에서 처리하고 참가자에게 무기·자세·제압 상태를 전달합니다.</KRWF_RimKata_CompatMultiplayerColony>
+  <KRWF_RimKata_CompatMultiplayerTogether>폰·작업 전송에 림카타 상태를 보존하고 방문·습격 중 명령 권한과 전투 상태를 연결합니다.</KRWF_RimKata_CompatMultiplayerTogether>
+  <KRWF_RimKata_CompatMultiplayerProfiles>호스트 프로필 전달과 개인 프로필 구분을 연결합니다.</KRWF_RimKata_CompatMultiplayerProfiles>
+  <KRWF_RimKata_CompatCESummary>부 슬롯의 탄약·재장전·사격 모드·기즈모와 무게·부피 계산을 연결합니다. CE의 사격·근접 방어·투사체 처리에 림카타의 회피·요격·난사·특수 자세를 연동합니다.</KRWF_RimKata_CompatCESummary>
+</LanguageData>

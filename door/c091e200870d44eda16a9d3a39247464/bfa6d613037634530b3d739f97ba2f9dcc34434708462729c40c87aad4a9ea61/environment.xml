@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RimKataDoorEnvironment schemaVersion="1" gameVersion="1.7.5014 rev1195">
+  <assembly name="Assembly-CSharp, Version=1.7.9819.35854, Culture=neutral, PublicKeyToken=null" moduleId="c1b4bcf4-1ccc-4b94-b894-2abb586c6aa0" />
+  <mod packageId="brrainz.harmony" loadOrder="0" version="3.0.4.0">
+    <assembly name="0Harmony, Version=3.0.0.0, Culture=neutral, PublicKeyToken=null" moduleId="7ec20599-2910-4cca-b346-44091a38c5c2" />
+    <assembly name="HarmonyMod, Version=3.0.4.0, Culture=neutral, PublicKeyToken=null" moduleId="80c79968-0173-4ab2-a88f-d626842fcdc0" />
+    <assembly name="HarmonyMod.RuntimeIL, Version=3.0.4.0, Culture=neutral, PublicKeyToken=null" moduleId="f1b9eea6-3234-47d5-af56-389c2a26bbc2" />
+  </mod>
+  <mod packageId="ludeon.rimworld" loadOrder="1" version="" />
+  <mod packageId="ludeon.rimworld.royalty" loadOrder="2" version="" />
+  <mod packageId="ludeon.rimworld.ideology" loadOrder="3" version="" />
+  <mod packageId="ludeon.rimworld.biotech" loadOrder="4" version="" />
+  <mod packageId="ludeon.rimworld.anomaly" loadOrder="5" version="" />
+  <mod packageId="ludeon.rimworld.odyssey" loadOrder="6" version="" />
+  <mod packageId="ray1203.simplecamerasetting" loadOrder="7" version="">
+    <assembly name="BetterKeybinding, Version=5.0.0.0, Culture=neutral, PublicKeyToken=null" moduleId="caa3ad95-c238-4fa2-8ef1-4a0afcf2c28e" />
+    <assembly name="SimpleCameraSetting, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null" moduleId="b2f045b5-984a-48db-8f63-7e1506649555" />
+  </mod>
+  <mod packageId="gguake.optionalnamedisplay" loadOrder="8" version="">
+    <assembly name="OptionalNameDisplay, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null" moduleId="b5eb45f3-235e-46ed-8b61-a2ac5fa19948" />
+  </mod>
+  <mod packageId="krwf.extramousekeybinds" loadOrder="9" version="">
+    <assembly name="ExtraMouseKeybinds, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null" moduleId="55fccf50-8938-4b89-85d5-1ef56fea1c7f" />
+  </mod>
+  <mod packageId="krwf.rimkata" loadOrder="10" version="1.1.8">
+    <assembly name="RimKata, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null" moduleId="b6f4f375-cf37-4846-a82e-d2a8cc69c0b0" />
+  </mod>
+  <mod packageId="asunib.rulesofengagement" loadOrder="11" version="">
+    <assembly name="AsuRimArmoury, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null" moduleId="674668da-faad-4710-9f30-d4b43943de2c" />
+  </mod>
+  <mod packageId="void.charactereditor" loadOrder="12" version="1.7.1">
+    <assembly name="CharacterEditor, Version=1.7.1.0, Culture=neutral, PublicKeyToken=null" moduleId="194182f4-b3b4-4014-a08d-a0b10b09e87f" />
+  </mod>
+  <mod packageId="dubwise.dubsperformanceanalyzer.steam" loadOrder="13" version="1.7.21">
+    <assembly name="PerformanceAnalyzer, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null" moduleId="4fb964a6-1f64-4515-86a6-bf01603c5ea5" />
+  </mod>
+</RimKataDoorEnvironment>

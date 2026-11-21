@@ -440,6 +440,12 @@ namespace KRWF.RimKata
             }
         }
 
+        internal static void NotifyDespawned(Pawn pawn, Map previousMap)
+        {
+            if (previousMap != null && ByMap.TryGetValue(previousMap, out MapEntry entry))
+                RemoveReceiver(entry, pawn);
+        }
+
         internal static void NotifyDraftStatusChanged(Pawn pawn)
         {
             Map map = pawn?.Map;

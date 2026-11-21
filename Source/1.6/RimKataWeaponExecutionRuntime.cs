@@ -65,7 +65,7 @@ namespace KRWF.RimKata
             harmony = instance;
             RimKataWeaponExecutionPlans.SetCompatibilityHandler(RimKataCombatExtendedFire.IsVerbType);
             RimKataWeaponExecutionPlans.Initialize(instance);
-            PrepareConnections(RimKataWeaponExecutionPlans.PendingRegistration.ToArray());
+            PrepareConnections(RimKataWeaponExecutionPlans.Plans);
         }
 
         internal static void Refresh(bool force = false)
@@ -100,6 +100,7 @@ namespace KRWF.RimKata
         private static void PrepareConnections(IEnumerable<RimKataWeaponExecutionPlan> prepared)
         {
             if (RimKataEquipmentMemory.Flush()) RimKataEquipmentMemory.CleanupAnalysisFiles();
+            RimKataWeaponExecutionPlans.ReleasePublishedAnalysis(prepared);
             Dialog_RimKataWeaponRegistration.ShowPending(prepared);
             ShowPendingFailures();
         }
@@ -122,10 +123,15 @@ namespace KRWF.RimKata
                         }
                         continue;
                     }
-                    if (plan.RegistrationAccepted && !plan.HandledByCompatibility
+                    if (!plan.RegistrationDeclined && (plan.RegistrationAccepted || plan.UsingBaseline) && !plan.HandledByCompatibility
                         && plan.CompletionContract != RimKataWeaponCompletionContract.Original)
                     {
                         RestoreExecution(plan);
+                        if (!plan.RegistrationAccepted)
+                        {
+                            RimKataWeaponExecutionPlans.Register(plan);
+                            (recovered ??= new List<RimKataWeaponExecutionPlan>()).Add(plan);
+                        }
                         continue;
                     }
                     string effectFailure = Connect(plan);
@@ -432,6 +438,7 @@ namespace KRWF.RimKata
                     unsaved.Add(plan.Def.defName);
                 }
             }
+            RimKataWeaponExecutionPlans.ReleasePublishedAnalysis(plans);
             if (unsaved != null)
                 Log.Warning("[RimKata] Could not save firing decisions for " + string.Join(", ", unsaved)
                     + ". The prepared execution or original-firing decision remains active for this session. Refresh the equipment data to retry saving.");
@@ -549,7 +556,6 @@ namespace KRWF.RimKata
             }
             finally { originalCast = previous; }
         }
-        internal static bool IsSampling(Verb verb) => sampling == verb;
         internal static bool NeedsTimingRefresh(Verb verb)
         {
             RimKataWeaponExecutionPlan plan = GetPlan(verb);

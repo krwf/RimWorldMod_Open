@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <KRWF.RimKata.RimKataAllowedWeaponDef>
+    <defName>RimKata_AllowedWeapon_Gun_Minigun</defName>
+    <label>RimKata prepared weapon</label>
+    <schemaVersion>1</schemaVersion>
+    <sourceDefName>Gun_Minigun</sourceDefName>
+    <sourceLabel>미니건</sourceLabel>
+    <sourceModId>Ludeon.RimWorld</sourceModId>
+    <sourceDefType>Verse.ThingDef, Assembly-CSharp, Version=1.7.9819.35854, Culture=neutral, PublicKeyToken=null</sourceDefType>
+    <fingerprint>a7585fd0ac55534fedb7046456fc4654ebebf9f7ca77e930460ccbaf034fab09</fingerprint>
+    <sourceXmlAvailable>true</sourceXmlAvailable>
+    <sourceXmlStatus>Captured after XML patches and inheritance resolution.</sourceXmlStatus>
+    <sourceWeapon>
+      <ThingDef ParentName="BaseHumanMakeableGun" Name="Gun_Minigun">
+        <thingClass>ThingWithComps</thingClass>
+        <category>Item</category>
+        <drawerType>MapMeshOnly</drawerType>
+        <drawGUIOverlay>true</drawGUIOverlay>
+        <altitudeLayer>Item</altitudeLayer>
+        <alwaysHaulable>true</alwaysHaulable>
+        <tickerType>Never</tickerType>
+        <equipmentType>Primary</equipmentType>
+        <useHitPoints>true</useHitPoints>
+        <pathCost>14</pathCost>
+        <selectable>true</selectable>
+        <rotatable>false</rotatable>
+        <statBases>
+          <MaxHitPoints>100</MaxHitPoints>
+          <Flammability>0.5</Flammability>
+          <DeteriorationRate>2</DeteriorationRate>
+          <Beauty>-3</Beauty>
+          <SellPriceFactor>0.20</SellPriceFactor>
+          <WorkToMake>60000</WorkToMake>
+          <Mass>10</Mass>
+          <AccuracyTouch>0.2</AccuracyTouch>
+          <AccuracyShort>0.25</AccuracyShort>
+          <AccuracyMedium>0.25</AccuracyMedium>
+          <AccuracyLong>0.18</AccuracyLong>
+          <RangedWeapon_Cooldown>1.5</RangedWeapon_Cooldown>
+        </statBases>
+        <comps>
+          <li Class="CompProperties_Forbiddable" />
+          <li>
+            <compClass>CompEquippable</compClass>
+          </li>
+          <li Class="CompProperties_Styleable" />
+          <li Class="CompProperties_Art">
+            <nameMaker>NamerArtWeaponGun</nameMaker>
+            <descriptionMaker>ArtDescription_WeaponGun</descriptionMaker>
+            <minQualityForArtistic>Excellent</minQualityForArtistic>
+          </li>
+          <li>
+            <compClass>CompQuality</compClass>
+          </li>
+          <li Class="CompProperties_Biocodable" />
+        </comps>
+        <graphicData>
+          <onGroundRandomRotateAngle>35</onGroundRandomRotateAngle>
+          <texPath>Things/Item/Equipment/WeaponRanged/Minigun</texPath>
+          <graphicClass>Graphic_Single</graphicClass>
+        </graphicData>
+        <allowedArchonexusCount>1</allowedArchonexusCount>
+        <techLevel>Industrial</techLevel>
+        <smeltable>true</smeltable>
+        <relicChance>1</relicChance>
+        <thingCategories>
+          <li>WeaponsRanged</li>
+        </thingCategories>
+        <weaponClasses>
+          <li>Ranged</li>
+          <li>RangedHeavy</li>
+        </weaponClasses>
+        <inspectorTabs>
+          <li>ITab_Art</li>
+        </inspectorTabs>
+        <recipeMaker>
+          <workSpeedStat>GeneralLaborSpeed</workSpeedStat>
+          <workSkill>Crafting</workSkill>
+          <effectWorking>Smith</effectWorking>
+          <soundWorking>Recipe_Smith</soundWorking>
+          <recipeUsers>
+            <li>TableMachining</li>
+          </recipeUsers>
+          <unfinishedThingDef>UnfinishedGun</unfinishedThingDef>
+          <researchPrerequisite>MultibarrelWeapons</researchPrerequisite>
+          <skillRequirements>
+            <Crafting>7</Crafting>
+          </skillRequirements>
+          <displayPriority>450</displayPriority>
+        </recipeMaker>
+        <weaponTags>
+          <li>Gun</li>
+          <li>GunHeavy</li>
+          <li>Minigun</li>
+        </weaponTags>
+        <tradeTags>
+          <li>WeaponRanged</li>
+        </tradeTags>
+        <defName>Gun_Minigun</defName>
+        <label>minigun</label>
+        <description>A multi-barrel machine gun. It's unwieldy, but once it starts firing it fires very fast. Where most self-loading guns are powered by the energy from the gunpowder, the minigun uses an electric motor to rapidly cycle cartridges through the weapon.</description>
+        <soundInteract>Interact_Rifle</soundInteract>
+        <thingSetMakerTags>
+          <li>RewardStandardQualitySuper</li>
+        </thingSetMakerTags>
+        <costList>
+          <Steel>160</Steel>
+          <ComponentIndustrial>20</ComponentIndustrial>
+        </costList>
+        <equippedStatOffsets>
+          <MoveSpeed>-0.25</MoveSpeed>
+        </equippedStatOffsets>
+        <verbs>
+          <li>
+            <verbClass>Verb_Shoot</verbClass>
+            <hasStandardCommand>true</hasStandardCommand>
+            <defaultProjectile>Bullet_Minigun</defaultProjectile>
+            <warmupTime>2.5</warmupTime>
+            <range>30.9</range>
+            <burstShotCount>25</burstShotCount>
+            <ticksBetweenBurstShots>5</ticksBetweenBurstShots>
+            <soundCast>Shot_Minigun</soundCast>
+            <soundCastTail>GunTail_Medium</soundCastTail>
+            <muzzleFlashScale>9</muzzleFlashScale>
+          </li>
+        </verbs>
+        <tools>
+          <li>
+            <label>barrels</label>
+            <capacities>
+              <li>Blunt</li>
+            </capacities>
+            <power>11.7</power>
+            <cooldownTime>2.6</cooldownTime>
+          </li>
+        </tools>
+        <modExtensions>
+          <li Class="ArmouryTactics.TwoHander" />
+          <li Class="MuzzleFlash.MuzzleFlashProps">
+            <def>MF_StandardMuzzleFalsh</def>
+            <drawSize>(1,1)</drawSize>
+            <offsets>
+              <li>(0.43,-0.15)</li>
+            </offsets>
+          </li>
+        </modExtensions>
+      </ThingDef>
+    </sourceWeapon>
+    <convertedVerbs>
+      <li>
+        <verbIndex>0</verbIndex>
+        <verbPropertiesType>Verse.VerbProperties, Assembly-CSharp, Version=1.7.9819.35854, Culture=neutral, PublicKeyToken=null</verbPropertiesType>
+        <convertSingleShot>true</convertSingleShot>
+        <originalBurstCount>25</originalBurstCount>
+        <originalBurstSpacing>5</originalBurstSpacing>
+        <originalWarmupSeconds>2.5</originalWarmupSeconds>
+        <convertedBurstCount>1</convertedBurstCount>
+        <convertedBurstSpacing>5</convertedBurstSpacing>
+        <convertedWarmupSeconds>0.1</convertedWarmupSeconds>
+        <timingBurstCount>25</timingBurstCount>
+        <totalBurstSpacingTicks>120</totalBurstSpacingTicks>
+        <experienceCycleCorrectionSeconds>4.4</experienceCycleCorrectionSeconds>
+      </li>
+    </convertedVerbs>
+  </KRWF.RimKata.RimKataAllowedWeaponDef>
+</Defs>

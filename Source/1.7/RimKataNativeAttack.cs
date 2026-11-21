@@ -148,6 +148,12 @@ namespace KRWF.RimKata
                 && binding.original is OriginalExecution execution && !execution.cancelled
                 && (execution.stance is Stance_Busy || verb.state == VerbState.Bursting);
 
+        internal static bool OwnsOriginalCast(Pawn pawn, Verb verb)
+            => verb != null && bindings.TryGetValue(verb, out var binding)
+                && binding.original is OriginalExecution execution
+                && execution.verb == verb && execution.cycle?.boundVerb == verb
+                && TryGetOriginalAttackState(pawn, execution.cycle, out _);
+
         internal static void CancelOriginalCast(Pawn pawn, RimKataWeaponCycleState cycle,
             Verb previousVerb = null)
         {
@@ -242,6 +248,40 @@ namespace KRWF.RimKata
                 cooldownTicksRemaining = busy is Stance_Cooldown ? Math.Max(0, busy.ticksLeft) : 0,
                 originalTiming = true
             };
+            return true;
+        }
+
+        internal static bool TryGetOriginalAttackState(Pawn pawn, RimKataWeaponCycleState cycle,
+            out RimKataRangedAttackState result)
+        {
+            result = default;
+            Verb verb = cycle?.boundVerb;
+            if (pawn == null || cycle?.weapon == null || cycle.weapon.Destroyed
+                || originalCount == 0 || originalGame != Current.Game || verb == null
+                || verb.IsMeleeAttack || !bindings.TryGetValue(verb, out var binding)
+                || binding.original is not OriginalExecution execution || execution.cancelled
+                || execution.game != Current.Game || execution.verb != verb
+                || execution.pawn != pawn || execution.cycle != cycle
+                || execution.combat?.pawn != pawn
+                || (execution.combat.primaryWeaponCycle != cycle
+                    && execution.combat.secondaryWeaponCycle != cycle)
+                || execution.ownerVerb != verb || verb.CasterPawn != pawn
+                || cycle.weapon != verb.EquipmentSource)
+                return false;
+
+            Stance_Busy busy = execution.stance as Stance_Busy;
+            if (busy != null && busy.verb != verb) return false;
+            RimKataRangedAttackPhase phase;
+            if (verb.state == VerbState.Bursting)
+                phase = RimKataRangedAttackPhase.Firing;
+            else if (busy is Stance_Warmup)
+                phase = RimKataRangedAttackPhase.Aiming;
+            else if (busy is Stance_Cooldown && busy.ticksLeft > 0)
+                phase = RimKataRangedAttackPhase.Cooldown;
+            else return false;
+
+            result = new RimKataRangedAttackState(phase,
+                busy?.focusTarg.IsValid == true ? busy.focusTarg : verb.CurrentTarget);
             return true;
         }
 

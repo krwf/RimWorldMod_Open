@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <KRWF.RimKata.RimKataAllowedWeaponDef>
+    <defName>RimKata_AllowedWeapon_Gun_ChainShotgun</defName>
+    <label>RimKata prepared weapon</label>
+    <schemaVersion>1</schemaVersion>
+    <sourceDefName>Gun_ChainShotgun</sourceDefName>
+    <sourceLabel>전투 산탄총</sourceLabel>
+    <sourceModId>Ludeon.RimWorld</sourceModId>
+    <sourceDefType>Verse.ThingDef, Assembly-CSharp, Version=1.7.9819.35854, Culture=neutral, PublicKeyToken=null</sourceDefType>
+    <fingerprint>ac21a055b623ad579d1af957435b6571972482e6b36f4d915f9e3ad90c151b72</fingerprint>
+    <sourceXmlAvailable>true</sourceXmlAvailable>
+    <sourceXmlStatus>Captured after XML patches and inheritance resolution.</sourceXmlStatus>
+    <sourceWeapon>
+      <ThingDef ParentName="BaseHumanMakeableGun" Name="Gun_ChainShotgun">
+        <thingClass>ThingWithComps</thingClass>
+        <category>Item</category>
+        <drawerType>MapMeshOnly</drawerType>
+        <drawGUIOverlay>true</drawGUIOverlay>
+        <altitudeLayer>Item</altitudeLayer>
+        <alwaysHaulable>true</alwaysHaulable>
+        <tickerType>Never</tickerType>
+        <equipmentType>Primary</equipmentType>
+        <useHitPoints>true</useHitPoints>
+        <pathCost>14</pathCost>
+        <selectable>true</selectable>
+        <rotatable>false</rotatable>
+        <statBases>
+          <MaxHitPoints>100</MaxHitPoints>
+          <Flammability>0.5</Flammability>
+          <DeteriorationRate>2</DeteriorationRate>
+          <Beauty>-3</Beauty>
+          <SellPriceFactor>0.20</SellPriceFactor>
+          <WorkToMake>31000</WorkToMake>
+          <Mass>4.5</Mass>
+          <AccuracyTouch>0.57</AccuracyTouch>
+          <AccuracyShort>0.64</AccuracyShort>
+          <AccuracyMedium>0.55</AccuracyMedium>
+          <AccuracyLong>0.45</AccuracyLong>
+          <RangedWeapon_Cooldown>1.35</RangedWeapon_Cooldown>
+        </statBases>
+        <comps>
+          <li Class="CompProperties_Forbiddable" />
+          <li>
+            <compClass>CompEquippable</compClass>
+          </li>
+          <li Class="CompProperties_Styleable" />
+          <li Class="CompProperties_Art">
+            <nameMaker>NamerArtWeaponGun</nameMaker>
+            <descriptionMaker>ArtDescription_WeaponGun</descriptionMaker>
+            <minQualityForArtistic>Excellent</minQualityForArtistic>
+          </li>
+          <li>
+            <compClass>CompQuality</compClass>
+          </li>
+          <li Class="CompProperties_Biocodable" />
+        </comps>
+        <graphicData>
+          <onGroundRandomRotateAngle>35</onGroundRandomRotateAngle>
+          <texPath>Things/Item/Equipment/WeaponRanged/ChainShotgun</texPath>
+          <graphicClass>Graphic_Single</graphicClass>
+        </graphicData>
+        <allowedArchonexusCount>1</allowedArchonexusCount>
+        <techLevel>Industrial</techLevel>
+        <smeltable>true</smeltable>
+        <relicChance>1</relicChance>
+        <thingCategories>
+          <li>WeaponsRanged</li>
+        </thingCategories>
+        <weaponClasses>
+          <li>Ranged</li>
+          <li>ShortShots</li>
+        </weaponClasses>
+        <inspectorTabs>
+          <li>ITab_Art</li>
+        </inspectorTabs>
+        <recipeMaker>
+          <workSpeedStat>GeneralLaborSpeed</workSpeedStat>
+          <workSkill>Crafting</workSkill>
+          <effectWorking>Smith</effectWorking>
+          <soundWorking>Recipe_Smith</soundWorking>
+          <recipeUsers>
+            <li>TableMachining</li>
+          </recipeUsers>
+          <unfinishedThingDef>UnfinishedGun</unfinishedThingDef>
+          <researchPrerequisite>GasOperation</researchPrerequisite>
+          <skillRequirements>
+            <Crafting>6</Crafting>
+          </skillRequirements>
+          <displayPriority>435</displayPriority>
+        </recipeMaker>
+        <weaponTags>
+          <li>Gun</li>
+          <li>IndustrialGunAdvanced</li>
+          <li>ShortShots</li>
+        </weaponTags>
+        <tradeTags>
+          <li>WeaponRanged</li>
+        </tradeTags>
+        <defName>Gun_ChainShotgun</defName>
+        <label>chain shotgun</label>
+        <description>A magazine-fed fully automatic shotgun. It is even shorter-ranged than a typical shotgun, but is extraordinarily dangerous due to burst fire.</description>
+        <soundInteract>Interact_Shotgun</soundInteract>
+        <thingSetMakerTags>
+          <li>RewardStandardQualitySuper</li>
+        </thingSetMakerTags>
+        <costList>
+          <Steel>70</Steel>
+          <ComponentIndustrial>5</ComponentIndustrial>
+        </costList>
+        <verbs>
+          <li>
+            <verbClass>Verb_Shoot</verbClass>
+            <hasStandardCommand>true</hasStandardCommand>
+            <defaultProjectile>Bullet_Shotgun</defaultProjectile>
+            <warmupTime>1.2</warmupTime>
+            <range>12.9</range>
+            <burstShotCount>3</burstShotCount>
+            <ticksBetweenBurstShots>10</ticksBetweenBurstShots>
+            <soundCast>Shot_Shotgun</soundCast>
+            <soundCastTail>GunTail_Heavy</soundCastTail>
+            <muzzleFlashScale>9</muzzleFlashScale>
+          </li>
+        </verbs>
+        <tools>
+          <li>
+            <label>stock</label>
+            <capacities>
+              <li>Blunt</li>
+            </capacities>
+            <power>9</power>
+            <cooldownTime>2</cooldownTime>
+          </li>
+          <li>
+            <label>barrel</label>
+            <capacities>
+              <li>Blunt</li>
+              <li>Poke</li>
+            </capacities>
+            <power>9</power>
+            <cooldownTime>2</cooldownTime>
+          </li>
+        </tools>
+        <modExtensions>
+          <li Class="ArmouryTactics.TwoHander" />
+          <li Class="MuzzleFlash.MuzzleFlashProps">
+            <def>MF_StandardMuzzleFalsh</def>
+            <drawSize>(1,1.5)</drawSize>
+            <offsets>
+              <li>(0.4,0.07)</li>
+            </offsets>
+          </li>
+        </modExtensions>
+      </ThingDef>
+    </sourceWeapon>
+    <convertedVerbs>
+      <li>
+        <verbIndex>0</verbIndex>
+        <verbPropertiesType>Verse.VerbProperties, Assembly-CSharp, Version=1.7.9819.35854, Culture=neutral, PublicKeyToken=null</verbPropertiesType>
+        <convertSingleShot>true</convertSingleShot>
+        <originalBurstCount>3</originalBurstCount>
+        <originalBurstSpacing>10</originalBurstSpacing>
+        <originalWarmupSeconds>1.2</originalWarmupSeconds>
+        <convertedBurstCount>1</convertedBurstCount>
+        <convertedBurstSpacing>10</convertedBurstSpacing>
+        <convertedWarmupSeconds>0.4</convertedWarmupSeconds>
+        <timingBurstCount>3</timingBurstCount>
+        <totalBurstSpacingTicks>20</totalBurstSpacingTicks>
+        <experienceCycleCorrectionSeconds>1.1333334</experienceCycleCorrectionSeconds>
+      </li>
+    </convertedVerbs>
+  </KRWF.RimKata.RimKataAllowedWeaponDef>
+</Defs>

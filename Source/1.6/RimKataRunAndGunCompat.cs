@@ -22,6 +22,7 @@ namespace KRWF.RimKata
         }
 
         [ThreadStatic] private static CastScope current;
+        private static Type movingWarmupType, movingCooldownType;
 
         internal static void Apply(Harmony harmony)
         {
@@ -30,6 +31,7 @@ namespace KRWF.RimKata
             {
                 Type patchType = RimKataActiveModTypes.Find("RunAndGun.Harmony.Verb_TryStartCastOn");
                 if (patchType == null) return;
+                RimKataCompatibilityCatalog.Expect("RunAndGun", patchType, "RunAndGun", "RunAndGunOpening");
 
                 MethodInfo runAndGun = AccessTools.DeclaredMethod(patchType, "Prefix", new[]
                 {
@@ -39,6 +41,9 @@ namespace KRWF.RimKata
                 });
                 if (runAndGun?.ReturnType != typeof(bool))
                     throw new InvalidOperationException("RunAndGun opening cast API does not match.");
+
+                Type warmup = RimKataActiveModTypes.Find(patchType.Assembly, "RunAndGun.Stance_RunAndGun");
+                Type cooldown = RimKataActiveModTypes.Find(patchType.Assembly, "RunAndGun.Stance_RunAndGun_Cooldown");
 
                 MethodInfo startCast = AccessTools.DeclaredMethod(typeof(Verb), nameof(Verb.TryStartCastOn),
                     new[] { typeof(LocalTargetInfo), typeof(LocalTargetInfo), typeof(bool),
@@ -54,9 +59,14 @@ namespace KRWF.RimKata
                 begin.before = new[] { harmony.Id, "RunAndGun" };
                 RimKataStartupPatches.Patch(adapter, startCast,
                     prefix: begin, finalizer: Patch(nameof(EndCast)));
+                movingWarmupType = warmup != null && typeof(Stance_Warmup).IsAssignableFrom(warmup) ? warmup : null;
+                movingCooldownType = cooldown != null && typeof(Stance_Cooldown).IsAssignableFrom(cooldown) ? cooldown : null;
+                RimKataCompatibilityCatalog.Set("RunAndGun", "RunAndGunOpening");
             }
             catch (Exception exception)
             {
+                movingWarmupType = movingCooldownType = null;
+                RimKataCompatibilityCatalog.Set("RunAndGun", "RunAndGunOpening", false);
                 try { adapter?.UnpatchAll(adapter.Id); }
                 catch (Exception cleanup)
                 {
@@ -68,6 +78,12 @@ namespace KRWF.RimKata
 
         private static HarmonyMethod Patch(string name) =>
             new HarmonyMethod(typeof(RimKataRunAndGunCompat), name);
+
+        internal static bool IsMovingFireStance(Stance stance)
+        {
+            Type type = stance?.GetType();
+            return type != null && (type == movingWarmupType || type == movingCooldownType);
+        }
 
         private static void BeginCast(Verb __instance, out SavedScope __state)
         {
@@ -82,7 +98,11 @@ namespace KRWF.RimKata
 
         private static void MarkAccepted(Verb verb)
         {
-            if (current.verb == verb) current.accepted = true;
+            if (current.verb != verb) return;
+            current.accepted = true;
+            // This Prefix accepts a cast while leaving TryStartCastOn's result false.
+            // Publish its native owner before the prepared-opening callback can run.
+            RimKataRulesOfEngagementMovingFire.AcceptExternalOpening(verb);
         }
 
         private static void CompleteOpening(Verb __0, LocalTargetInfo __1, bool __2,

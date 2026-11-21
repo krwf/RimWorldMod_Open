@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <KRWF_RimKata_PatchContents>Nội dung bản vá</KRWF_RimKata_PatchContents>
+  <KRWF_RimKata_CompatibilityDescriptionIntro>Chỉ áp dụng bản vá tương thích riêng cho các mod xung đột với RimKata hoặc cần tích hợp thêm.</KRWF_RimKata_CompatibilityDescriptionIntro>
+  <KRWF_RimKata_CompatibilityPartial>Đã áp dụng một phần</KRWF_RimKata_CompatibilityPartial>
+  <KRWF_RimKata_CompatibilityNotApplied>Không khả dụng</KRWF_RimKata_CompatibilityNotApplied>
+  <KRWF_RimKata_CompatPSControl>Kết nối thao tác, bắn khi di chuyển, hai vũ khí và tư thế đặc biệt khi điều khiển trực tiếp bằng PS.</KRWF_RimKata_CompatPSControl>
+  <KRWF_RimKata_CompatIWRendering>Giữ cách hiển thị vũ khí chính của IW và kết nối hiển thị vũ khí phụ.</KRWF_RimKata_CompatIWRendering>
+  <KRWF_RimKata_CompatIWCombat>Kết nối trạng thái chờ chiến đấu và đòn cận chiến của IW với chiến đấu RimKata.</KRWF_RimKata_CompatIWCombat>
+  <KRWF_RimKata_CompatSidearmsUnarmed>Kết nối việc cất và trang bị lại cả hai vũ khí khi buộc đánh tay không.</KRWF_RimKata_CompatSidearmsUnarmed>
+  <KRWF_RimKata_CompatSidearmsSecondary>Cho phép trang bị vũ khí phụ bằng nút chuột giữa.</KRWF_RimKata_CompatSidearmsSecondary>
+  <KRWF_RimKata_CompatPocketSandExchange>Giữ vũ khí phụ khi đổi vũ khí.</KRWF_RimKata_CompatPocketSandExchange>
+  <KRWF_RimKata_CompatMeleeAnimationRendering>Kết nối hiển thị hoạt ảnh của vũ khí phụ.</KRWF_RimKata_CompatMeleeAnimationRendering>
+  <KRWF_RimKata_CompatMeleeAnimationReplay>Kết nối phát hoạt ảnh tấn công cận chiến với các ô vũ khí.</KRWF_RimKata_CompatMeleeAnimationReplay>
+  <KRWF_RimKata_CompatDACDefense>Kết nối né tránh, đỡ đòn, sát thương sượt và chọn vũ khí.</KRWF_RimKata_CompatDACDefense>
+  <KRWF_RimKata_CompatInkDefense>Kết nối né cận chiến, đỡ đòn và phản ứng với sát thương bổ sung.</KRWF_RimKata_CompatInkDefense>
+  <KRWF_RimKata_CompatMonolynStorage>Cho phép trang bị vũ khí lưu trong sách hoặc đèn lồng vào ô phụ.</KRWF_RimKata_CompatMonolynStorage>
+  <KRWF_RimKata_CompatReboundSecondary>Kết nối kiểm tra phản xạ và sát thương của vũ khí phụ.</KRWF_RimKata_CompatReboundSecondary>
+  <KRWF_RimKata_CompatRunAndGunOpening>Chuyển bắn khi di chuyển sang bước bắt đầu chiến đấu RimKata.</KRWF_RimKata_CompatRunAndGunOpening>
+  <KRWF_RimKata_CompatMuzzleFlashPose>Kết nối vị trí lửa đầu nòng cho vũ khí phụ và tư thế đặc biệt.</KRWF_RimKata_CompatMuzzleFlashPose>
+  <KRWF_RimKata_CompatRatkinRendering>Kết nối kích thước và độ giật của vũ khí Ratkin với hiển thị từng ô.</KRWF_RimKata_CompatRatkinRendering>
+  <KRWF_RimKata_CompatSYSRendering>Kết nối hiển thị bao vũ khí SYS với vũ khí phụ.</KRWF_RimKata_CompatSYSRendering>
+  <KRWF_RimKata_CompatPocketSandSecondary>Cho phép trang bị vũ khí phụ bằng nút chuột giữa.</KRWF_RimKata_CompatPocketSandSecondary>
+  <KRWF_RimKata_CompatCEAmmo>Kết nối kiểm tra đạn và nạp đạn tự động.</KRWF_RimKata_CompatCEAmmo>
+  <KRWF_RimKata_CompatCEAssistedReload>Kết nối hỗ trợ nạp đạn cho vũ khí phụ.</KRWF_RimKata_CompatCEAssistedReload>
+  <KRWF_RimKata_CompatCELoadout>Tính vũ khí phụ vào trọng lượng, thể tích và tạo trang bị.</KRWF_RimKata_CompatCELoadout>
+  <KRWF_RimKata_CompatCEReload>Cho phép công việc nạp đạn dùng vũ khí phụ.</KRWF_RimKata_CompatCEReload>
+  <KRWF_RimKata_CompatCEGizmos>Hiển thị nút lệnh đạn và nạp đạn của vũ khí phụ.</KRWF_RimKata_CompatCEGizmos>
+  <KRWF_RimKata_CompatCEFireModes>Kết nối nút lệnh chế độ bắn và ngắm của vũ khí phụ.</KRWF_RimKata_CompatCEFireModes>
+  <KRWF_RimKata_CompatCEFiring>Kết nối chu kỳ bắn và điều chỉnh độ chính xác RimKata với bắn CE.</KRWF_RimKata_CompatCEFiring>
+  <KRWF_RimKata_CompatCEMelee>Kết nối phòng thủ RimKata với đòn cận chiến CE.</KRWF_RimKata_CompatCEMelee>
+  <KRWF_RimKata_CompatCERiposte>Kết nối phòng thủ RimKata với sát thương phản công CE.</KRWF_RimKata_CompatCERiposte>
+  <KRWF_RimKata_CompatCEProjectiles>Kết nối né tránh và đánh chặn RimKata với đạn CE.</KRWF_RimKata_CompatCEProjectiles>
+  <KRWF_RimKata_CompatCEDirectionalFire>Kết nối bắn loạn RimKata với bắn CE.</KRWF_RimKata_CompatCEDirectionalFire>
+  <KRWF_RimKata_CompatCEGroundPose>Kết nối tư thế đặc biệt RimKata với bắn CE.</KRWF_RimKata_CompatCEGroundPose>
+  <KRWF_RimKata_CompatMultiplayerRwmt>Đồng bộ lệnh RimKata, gồm trang bị vũ khí phụ, tập trung tấn công, bắn loạn và khống chế.</KRWF_RimKata_CompatMultiplayerRwmt>
+  <KRWF_RimKata_CompatMultiplayerColony>Xử lý chiến đấu RimKata trên máy chủ và gửi trạng thái vũ khí, tư thế và khống chế cho người chơi khác.</KRWF_RimKata_CompatMultiplayerColony>
+  <KRWF_RimKata_CompatMultiplayerTogether>Giữ trạng thái RimKata khi chuyển nhân vật và công việc; kết nối quyền ra lệnh và trạng thái chiến đấu trong chuyến thăm và đột kích.</KRWF_RimKata_CompatMultiplayerTogether>
+  <KRWF_RimKata_CompatMultiplayerProfiles>Chuyển hồ sơ máy chủ trong khi giữ riêng hồ sơ cá nhân.</KRWF_RimKata_CompatMultiplayerProfiles>
+  <KRWF_RimKata_CompatCESummary>Tích hợp đạn, nạp đạn, chế độ bắn, nút lệnh, trọng lượng và thể tích của vũ khí phụ. Kết nối né tránh, đánh chặn, bắn loạn và tư thế đặc biệt RimKata với bắn, phòng thủ cận chiến và xử lý đạn của CE.</KRWF_RimKata_CompatCESummary>
+</LanguageData>

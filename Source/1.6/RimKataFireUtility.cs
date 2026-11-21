@@ -225,6 +225,7 @@ namespace KRWF.RimKata
         {
             RimKataSettings settings = RimKataTargetAccess.SettingsFor(shooter);
             float nextMovingAccuracyMultiplier = movingShot
+                && RimKataFeatureAccess.Enabled(shooter, RimKataCombatFeature.MovingFire)
                 ? settings?.GetMovingAccuracyMultiplier(shooter) ?? 1f
                 : 1f;
             float? nextInterceptionChanceOverride = interceptionShot
@@ -291,6 +292,8 @@ namespace KRWF.RimKata
             RimKataMapComponent component = ownsDefenseScope
                 ? projectile?.Map?.GetComponent<RimKataMapComponent>()
                 : null;
+            RimKataCloseProjectileState closeShot = ownsDefenseScope
+                ? component?.CloseShotFor(projectile) : CurrentCloseShot;
             projectileStack.Push(new ImpactScope
             {
                 previousProjectile = CurrentProjectile,
@@ -298,12 +301,17 @@ namespace KRWF.RimKata
                 component = component,
                 ownsDefenseScope = ownsDefenseScope
             });
-            CurrentProjectile = projectile;
-            if (ownsDefenseScope)
+            try
             {
-                CurrentCloseShot = component?.CloseShotFor(projectile);
-                RimKataDefenseUtility.EnterProjectileImpact();
+                if (ownsDefenseScope) RimKataDefenseUtility.EnterProjectileImpact();
             }
+            catch
+            {
+                projectileStack.Pop();
+                throw;
+            }
+            CurrentProjectile = projectile;
+            CurrentCloseShot = closeShot;
         }
 
         public static void Exit()
@@ -955,7 +963,7 @@ namespace KRWF.RimKata
             if (usedPawn != null
                 && usedPawn == intendedPawn
                 && IsTrackableOrdinaryRangedProjectile(__instance)
-                && RimKataEligibility.HasRimKataAccess(usedPawn)
+                && RimKataEligibility.HasAnyRimKataAccess(usedPawn)
                 && launcher != usedPawn
                 && (launcher?.Faction == null
                     || usedPawn.Faction == null
@@ -1064,11 +1072,11 @@ namespace KRWF.RimKata
             MethodInfo prefixMethod = AccessTools.Method(
                 typeof(Patch_Projectile_Impact_Context),
                 nameof(Prefix),
-                new[] { typeof(Projectile), typeof(Thing).MakeByRefType(), typeof(bool) });
+                new[] { typeof(Projectile), typeof(Thing).MakeByRefType(), typeof(bool), typeof(bool).MakeByRefType() });
             MethodInfo finalizerMethod = AccessTools.Method(
                 typeof(Patch_Projectile_Impact_Context),
                 nameof(Finalizer),
-                new[] { typeof(Exception) });
+                new[] { typeof(Exception), typeof(bool) });
             if (prefixMethod == null || finalizerMethod == null)
             {
                 throw new InvalidOperationException("Could not resolve Projectile.Impact context patch methods.");
@@ -1156,9 +1164,12 @@ namespace KRWF.RimKata
         public static bool Prefix(
             Projectile __instance,
             ref Thing __0,
-            bool __1)
+            bool __1,
+            out bool __state)
         {
+            __state = false;
             RimKataProjectileImpactContext.Enter(__instance);
+            __state = true;
 
             if (RimKataDefenseUtility.ExplosiveDodgeTarget(__instance) != null
                 && __instance.Map?.GetComponent<RimKataMapComponent>()
@@ -1190,9 +1201,9 @@ namespace KRWF.RimKata
             return true;
         }
 
-        public static Exception Finalizer(Exception __exception)
+        public static Exception Finalizer(Exception __exception, bool __state)
         {
-            RimKataProjectileImpactContext.Exit();
+            if (__state) RimKataProjectileImpactContext.Exit();
             return __exception;
         }
     }

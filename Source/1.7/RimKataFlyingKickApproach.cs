@@ -89,7 +89,7 @@ namespace KRWF.RimKata
             }
 
             if (entry?.registeredQualified != true || entry.flyingKick.HasValue
-                || WasUsedForCurrentJob(pawn) || RimKataTargetAccess.SettingsFor(pawn)?.flyingKickEnabled != true)
+                || WasUsedForCurrentJob(pawn) || !RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.FlyingKick))
             {
                 Remove(pawn);
                 return;

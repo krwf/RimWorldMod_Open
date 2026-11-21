@@ -11,6 +11,7 @@ namespace KRWF.RimKata
     internal static class RimKataCombatExtendedMelee
     {
         private static MethodInfo ceDodgeChance;
+        private static bool defensePatternMatched;
         private static readonly MethodInfo ResolveDefense = AccessTools.Method(
             typeof(RimKataDefenseUtility), nameof(RimKataDefenseUtility.TryResolveCombatExtendedMeleeDefense));
         private static readonly MethodInfo RandChance = AccessTools.Method(
@@ -28,6 +29,7 @@ namespace KRWF.RimKata
         {
             Type ceMelee = RimKataActiveModTypes.Find("CombatExtended.Verb_MeleeAttackCE");
             if (ceMelee == null) return true;
+            RimKataCompatibilityCatalog.Expect("CE", ceMelee, "Combat Extended", "CEMelee", "CERiposte");
 
             MethodInfo attack = AccessTools.DeclaredMethod(ceMelee, "TryCastShot");
             ceDodgeChance = AccessTools.DeclaredMethod(ceMelee, "GetDodgeChance", new[] { typeof(Pawn) });
@@ -55,6 +57,8 @@ namespace KRWF.RimKata
                     postfix: new HarmonyMethod(shot, nameof(Patch_Verb_TryCastShot_RimKata.Postfix)),
                     finalizer: new HarmonyMethod(shot, nameof(Patch_Verb_TryCastShot_RimKata.Finalizer)));
             }
+            // A wrapper can install while the transpiler deliberately keeps CE's original defense.
+            RimKataCompatibilityCatalog.Set("CE", "CEMelee", defensePatternMatched);
             RimKataCombatExtendedRiposte.Apply(harmony, ceMelee);
             return true;
         }
@@ -63,9 +67,11 @@ namespace KRWF.RimKata
             IEnumerable<CodeInstruction> instructions, ILGenerator generator)
         {
             List<CodeInstruction> codes = new List<CodeInstruction>(instructions);
+            defensePatternMatched = false;
             if (!TryFindLayout(codes, out int defenseStart, out int dodgeStart,
                 out int resultStore, out int attackerFollowup, out int staggerGuard, out int afterStagger))
             {
+                RimKataCompatibilityCatalog.Set("CE", "CEMelee", false);
                 Log.Warning("[RimKata] Combat Extended melee instructions changed; keeping its original melee defense.");
                 return codes;
             }
@@ -107,6 +113,7 @@ namespace KRWF.RimKata
                 storeFailedHit,
                 new CodeInstruction(OpCodes.Br, followup)
             });
+            defensePatternMatched = true;
             return codes;
         }
 

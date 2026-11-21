@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <KRWF_RimKata_CompatibilityFeatures>互換機能</KRWF_RimKata_CompatibilityFeatures>
+  <KRWF_RimKata_RoEDualWield>RoE - 二刀流</KRWF_RimKata_RoEDualWield>
+  <KRWF_RimKata_RoEMovingFire>RoE - 移動射撃</KRWF_RimKata_RoEMovingFire>
+  <KRWF_RimKata_NoCompatibilityFeatures>対応する互換MODが有効になっていません。</KRWF_RimKata_NoCompatibilityFeatures>
+  <KRWF_RimKata_CompatibilityUnavailable>この互換パッチを適用できません。</KRWF_RimKata_CompatibilityUnavailable>
+  <KRWF_RimKata_AllConditions>全条件を満たす</KRWF_RimKata_AllConditions>
+  <KRWF_RimKata_AllRequirements>この機能を使うには、選択したすべての条件を\n満たす必要があります。</KRWF_RimKata_AllRequirements>
+  <KRWF_RimKata_CompactCount>{0}個</KRWF_RimKata_CompactCount>
+</LanguageData>

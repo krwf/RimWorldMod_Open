@@ -45,7 +45,11 @@ namespace KRWF.RimKata
                 else if (string.Equals(id, "Rimworld.Multiplayer", StringComparison.OrdinalIgnoreCase)) provider = "colony";
 #endif
                 else if (string.Equals(id, "nova.rimworldtogether", StringComparison.OrdinalIgnoreCase)) provider = "together";
-                if (provider != null) break;
+                if (provider != null)
+                {
+                    RimKataCompatibilityCatalog.Expect("Multiplayer", mod, "MultiplayerProfiles");
+                    break;
+                }
             }
             Initialize();
             received = HasPersistentReceivedSource();
@@ -84,6 +88,7 @@ namespace KRWF.RimKata
             {
                 Log.Warning("[RimKata] Multiplayer profile settings connection failed: " + error);
             }
+            RimKataCompatibilityCatalog.Set("Multiplayer", "MultiplayerProfiles", installed);
         }
 
         internal static void SetNativeSource(Func<bool> source) { nativeSource = source; }

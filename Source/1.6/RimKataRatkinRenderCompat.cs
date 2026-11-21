@@ -20,6 +20,7 @@ namespace KRWF.RimKata
         {
             Type type = RimKataActiveModTypes.Find("NewRatkin.GeneDrawScaleRenderPatches");
             if (type == null) return;
+            RimKataCompatibilityCatalog.Expect("Ratkin", type, "Ratkin", "RatkinRendering");
             MethodInfo owner = AccessTools.Method(type, "PawnForEquippedThing", new[] { typeof(Thing) });
             MethodInfo draw = AccessTools.Method(type, "DrawEquipmentAimingScaled",
                 new[] { typeof(Thing), typeof(Vector3), typeof(float), typeof(float) });
@@ -42,10 +43,12 @@ namespace KRWF.RimKata
                 RimKataStartupPatches.Patch(adapter, owner,
                     postfix: new HarmonyMethod(typeof(RimKataRatkinRenderCompat), nameof(OwnerPostfix)));
                 drawScale = scaleGetter;
+                RimKataCompatibilityCatalog.Set("Ratkin", "RatkinRendering");
             }
             catch (Exception exception)
             {
                 adapter.UnpatchAll(adapter.Id);
+                RimKataCompatibilityCatalog.Set("Ratkin", "RatkinRendering", false);
                 Log.Warning("[RimKata] Ratkin secondary weapon scaling integration failed: " + exception);
             }
         }

@@ -132,7 +132,7 @@ namespace KRWF.RimKata
 
         private static bool IsValidExplosiveProjectile(Pawn pawn, Verb verb, Projectile projectile, float rangeSquared)
         {
-            if (RimKataTargetAccess.SettingsFor(pawn)?.explosiveInterceptionEnabled == false)
+            if (!RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.ExplosiveInterception))
             {
                 return false;
             }

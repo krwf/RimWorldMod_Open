@@ -355,19 +355,34 @@ namespace KRWF.RimKata
             if (supported.TryGetValue(stat, out bool result)) return result;
             // Preparation only: derived workers may change labels without changing calculation.
             if (!initialized) Initialize();
-            result = readValue != null && readCooldown != null
-                && UsesBaseCalculation(stat.Worker.GetType());
-            supported[stat] = result;
-            if (result)
+            return PrepareSupportedStat(stat, new HashSet<StatDef>());
+        }
+
+        private static bool PrepareSupportedStat(StatDef stat, HashSet<StatDef> visiting)
+        {
+            if (stat == null) return false;
+            if (supported.TryGetValue(stat, out bool result)) return result;
+            // A cyclic calculation cannot be separated. Do not publish provisional success.
+            if (!visiting.Add(stat)) return false;
+            try
             {
-                // The copied vanilla calculation reads these definitions recursively.
-                // Prepare them with the root stat; firing only consumes this lookup.
-                if (stat.statFactors != null)
-                    foreach (StatDef dependency in stat.statFactors) IsSupported(dependency);
-                if (stat.postProcessStatFactors != null)
-                    foreach (StatDef dependency in stat.postProcessStatFactors) IsSupported(dependency);
+                result = readValue != null && readCooldown != null
+                    && UsesBaseCalculation(stat.Worker.GetType());
+                if (result)
+                {
+                    // Prepare every dependency even after a rejection; later queries must see
+                    // its completed result rather than a partial parent calculation.
+                    if (stat.statFactors != null)
+                        foreach (StatDef dependency in stat.statFactors)
+                            result &= PrepareSupportedStat(dependency, visiting);
+                    if (stat.postProcessStatFactors != null)
+                        foreach (StatDef dependency in stat.postProcessStatFactors)
+                            result &= PrepareSupportedStat(dependency, visiting);
+                }
+                supported[stat] = result;
+                return result;
             }
-            return result;
+            finally { visiting.Remove(stat); }
         }
 
         private static bool UsesBaseCalculation(Type type)

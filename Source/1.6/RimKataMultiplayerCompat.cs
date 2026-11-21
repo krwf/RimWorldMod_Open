@@ -56,18 +56,12 @@ namespace KRWF.RimKata
             }
         }
 
-        internal static bool AllowsSimulation(Map map)
-        {
-#if RIMWORLD_1_7
-            if (provider == Provider.Colony) return !RimKataMultiplayerColonyCompat.IsReplicaClient;
-#endif
-            return provider != Provider.Together || !RimKataMultiplayerTogetherCompat.IsReplicaClient(map);
-        }
 
         internal static void Initialize(Harmony harmony)
         {
             if (initialized) return;
             initialized = true;
+            ModContentPack activeMod = null;
             // Installed Workshop folders are irrelevant. Resolve the one running provider
             // before loading optional APIs or registering any input/simulation hooks.
             foreach (ModContentPack mod in LoadedModManager.RunningModsListForReading)
@@ -81,9 +75,16 @@ namespace KRWF.RimKata
 #endif
                 else if (string.Equals(id, "nova.rimworldtogether", StringComparison.OrdinalIgnoreCase))
                     provider = Provider.Together;
-                if (Active) break;
+                if (Active)
+                {
+                    activeMod = mod;
+                    break;
+                }
             }
             if (!Active) return;
+            string part = provider == Provider.Rwmt ? "MultiplayerRwmt"
+                : provider == Provider.Colony ? "MultiplayerColony" : "MultiplayerTogether";
+            RimKataCompatibilityCatalog.Expect("Multiplayer", activeMod, part);
             try
             {
                 // Install the input boundary first: failed registration must not
@@ -111,6 +112,7 @@ namespace KRWF.RimKata
                 ready = false;
                 Log.Error("[RimKata] Multiplayer integration failed for " + provider + ".\n" + exception);
             }
+            RimKataCompatibilityCatalog.Set("Multiplayer", part, ready);
         }
     }
 }

@@ -41,6 +41,8 @@ namespace KRWF.RimKata
         {
             Type launcher = RimKataActiveModTypes.Find("CombatExtended.Verb_LaunchProjectileCE");
             Type shooter = RimKataActiveModTypes.Find("CombatExtended.Verb_ShootCE");
+            if (launcher != null)
+                RimKataCompatibilityCatalog.Expect("CE", launcher, "Combat Extended", "CEFiring");
             if (launcher == null || shooter == null) return;
             MethodInfo shots = AccessTools.PropertyGetter(launcher, "ShotsPerBurst");
             MethodInfo shootShots = AccessTools.PropertyGetter(shooter, "ShotsPerBurst");
@@ -111,6 +113,7 @@ namespace KRWF.RimKata
             ApplyPublicShotPatches(harmony, launcher);
             RimKataCombatExtendedNativeAttack.Apply(harmony, launcher);
             RimKataCombatExtendedCrawlFire.Apply(harmony, shooter);
+            RimKataCompatibilityCatalog.Set("CE", "CEFiring");
         }
 
         private static IEnumerable<CodeInstruction> WeaponStatTranspiler(IEnumerable<CodeInstruction> instructions)

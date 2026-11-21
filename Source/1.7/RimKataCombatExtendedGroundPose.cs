@@ -36,6 +36,7 @@ namespace KRWF.RimKata
             if (applied) return;
             Type verbType = RimKataActiveModTypes.Find("CombatExtended.Verb_LaunchProjectileCE");
             if (verbType == null) return;
+            RimKataCompatibilityCatalog.Expect("CE", verbType, "Combat Extended", "CEGroundPose");
             Type projectileType = RimKataActiveModTypes.Find("CombatExtended.ProjectileCE");
             Type propsType = RimKataActiveModTypes.Find("CombatExtended.ProjectilePropertiesCE");
             Type workerType = RimKataActiveModTypes.Find("CombatExtended.BaseTrajectoryWorker");
@@ -126,6 +127,7 @@ namespace KRWF.RimKata
                 RimKataStartupPatches.Patch(adapter, ray, prefix: Patch(nameof(RayPrefix)));
                 RimKataStartupPatches.Patch(adapter, thrown, prefix: Patch(nameof(ThrowPrefix)));
                 applied = true;
+                RimKataCompatibilityCatalog.Set("CE", "CEGroundPose");
             }
             catch
             {

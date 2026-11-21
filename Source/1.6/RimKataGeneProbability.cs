@@ -92,7 +92,6 @@ namespace KRWF.RimKata
                 RimKataTargetCategory.Humanlike, ThingDefOf.Human));
 
         internal static bool IsShamblerEntry(RimKataTargetEntry entry) => entry?.Key == ShamblerKey;
-        internal static bool IsCreepJoinerEntry(RimKataTargetEntry entry) => entry?.Key == CreepJoinerKey;
 
         internal static RimKataTargetEntry Resolve(Pawn pawn)
         {

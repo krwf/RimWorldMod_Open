@@ -71,7 +71,8 @@ namespace KRWF.RimKata
         internal static int Revision { get; private set; }
 
         internal static bool AnyExplosiveInterceptionEnabled =>
-            RimKataMod.Settings?.explosiveInterceptionEnabled != false || inactiveInterceptionEnabled;
+            RimKataMod.Settings?.explosiveInterceptionEnabled != false || inactiveInterceptionEnabled
+                || RimKataFeatureAccess.AnyInterceptionConditions;
 
         internal static bool IsEnabled(Pawn pawn)
         {

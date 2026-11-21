@@ -13,7 +13,7 @@ namespace KRWF.RimKata
     internal static class RimKataSubdueDefense
     {
         internal static bool IsDamageTransferEnabled(RimKataSubdueState state)
-            => RimKataTargetAccess.SettingsFor(state.pawn)?.subdueDamageTransferEnabled != false;
+            => RimKataFeatureAccess.Enabled(state.pawn, RimKataCombatFeature.SubdueDamageTransfer);
 
         internal static bool HoldsLivingTarget(Pawn pawn)
         {

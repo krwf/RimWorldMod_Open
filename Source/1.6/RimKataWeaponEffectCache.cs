@@ -18,7 +18,7 @@ namespace KRWF.RimKata
     {
         private const string Category = "weapon_effects";
         private const string StatusCategory = "weapon_effect_status";
-        private const string Schema = "5";
+        private const string Schema = "6";
         private const int MaximumMethods = RimKataWeaponExecutionDiscovery.MaximumMethods;
         private const int MaximumEffects = 128;
         // A rejection survives unequipping and ordinary settings refreshes, but never a new process.
@@ -157,6 +157,7 @@ namespace KRWF.RimKata
             => RimKataEquipmentMemory.Fingerprint(Schema + "\n" + execution.Def.defName
                 + "\n" + TypeIdentity(execution.VerbType) + "\n" + execution.Fingerprint
                 + "\n" + RimKataWeaponEffectDiscovery.AccessFingerprint()
+                + "\n" + RimKataWeaponDefinitionGuard.Fingerprint(execution.Def)
                 + "\n" + TypeIdentity(typeof(Verb)) + "\n" + TypeIdentity(typeof(Harmony))
                 + "\n" + TypeIdentity(typeof(RimKataWeaponEffectCache)));
 
@@ -180,6 +181,8 @@ namespace KRWF.RimKata
                 || data.GetAttribute("schema") != Schema || data.GetAttribute("weapon") != execution.Def.defName) return false;
             if (data.GetAttribute("status") != "prepared") return false;
             var methods = new List<MethodInfo>();
+            var dependencies = new List<MethodBase>();
+            var callbacks = new List<MethodInfo>();
             var managers = new List<HediffDef>();
             var effects = new List<HediffDef>();
             var stats = new List<StatDef>();
@@ -191,6 +194,18 @@ namespace KRWF.RimKata
                     var method = ResolveMember(item.GetAttribute("identity")) as MethodInfo;
                     if (method == null || methods.Contains(method) || methods.Count >= MaximumMethods) return false;
                     methods.Add(method);
+                }
+                else if (item.Name == "dependency")
+                {
+                    var method = ResolveMember(item.GetAttribute("identity")) as MethodBase;
+                    if (method == null || dependencies.Contains(method) || dependencies.Count >= MaximumMethods) return false;
+                    dependencies.Add(method);
+                }
+                else if (item.Name == "callback")
+                {
+                    var method = ResolveMember(item.GetAttribute("identity")) as MethodInfo;
+                    if (method == null || callbacks.Contains(method) || callbacks.Count >= MaximumMethods) return false;
+                    callbacks.Add(method);
                 }
                 else if (item.Name == "manager" || item.Name == "effect")
                 {
@@ -211,7 +226,7 @@ namespace KRWF.RimKata
             {
                 WeaponDef = execution.Def, VerbType = execution.VerbType,
                 ManagerDefs = managers.ToArray(), Effects = effects.ToArray(), AnalyzedMethods = methods.ToArray(),
-                ChangedStats = stats.ToArray()
+                ChangedStats = stats.ToArray(), DependencyMethods = dependencies.ToArray(), CallbackSlots = callbacks.ToArray()
             };
             if (!Valid(execution, restored, validateSource)
                 || !MatchesSnapshot(execution, restored, data.GetAttribute("snapshot"), validateSource)) return false;
@@ -240,6 +255,8 @@ namespace KRWF.RimKata
             if (plan == null || plan.WeaponDef != execution.Def || plan.VerbType != execution.VerbType
                 || plan.AnalyzedMethods == null || plan.AnalyzedMethods.Length == 0
                 || plan.AnalyzedMethods.Length > MaximumMethods || plan.ManagerDefs == null
+                || plan.DependencyMethods == null || plan.DependencyMethods.Length > MaximumMethods
+                || plan.CallbackSlots == null || plan.CallbackSlots.Length > MaximumMethods
                 || plan.Effects == null || plan.Effects.Length == 0
                 || plan.ChangedStats == null || plan.ChangedStats.Length == 0
                 || plan.ChangedStats.Length > MaximumMethods
@@ -248,6 +265,14 @@ namespace KRWF.RimKata
             if (methods.Contains(null) || methods.Count != plan.AnalyzedMethods.Length) return false;
             foreach (MethodInfo method in methods)
                 if (method.ContainsGenericParameters || method.DeclaringType == null) return false;
+            var dependencies = new HashSet<MethodBase>(plan.DependencyMethods);
+            if (dependencies.Contains(null) || dependencies.Count != plan.DependencyMethods.Length) return false;
+            foreach (MethodBase method in dependencies)
+                if (method.DeclaringType == null) return false;
+            var callbacks = new HashSet<MethodInfo>(plan.CallbackSlots);
+            if (callbacks.Contains(null) || callbacks.Count != plan.CallbackSlots.Length) return false;
+            foreach (MethodInfo method in callbacks)
+                if (!method.IsVirtual || method.ContainsGenericParameters || method.DeclaringType == null) return false;
             if (!Unique(plan.ManagerDefs) || !Unique(plan.Effects)) return false;
             var managers = new HashSet<HediffDef>(plan.ManagerDefs);
             if (validateDefinitions)
@@ -273,19 +298,38 @@ namespace KRWF.RimKata
         private static bool Store(RimKataWeaponExecutionPlan execution, RimKataWeaponEffectPlan plan)
         {
             if (plan != null)
+            {
                 foreach (MethodInfo method in plan.AnalyzedMethods) if (!CanStoreMethod(method)) return false;
+                foreach (MethodBase method in plan.DependencyMethods)
+                    if (!Equals(ResolveMember(MemberIdentity(method)), method)) return false;
+                foreach (MethodInfo method in plan.CallbackSlots) if (!CanStoreMethod(method)) return false;
+            }
             XmlElement data = RimKataEquipmentMemory.NewData();
             data.SetAttribute("schema", Schema);
             data.SetAttribute("weapon", execution.Def.defName);
             data.SetAttribute("status", plan == null ? "none" : "prepared");
             string snapshot = Snapshot(execution, plan);
             string fingerprint = BaseFingerprint(execution);
+            if (plan?.CallbackSlots.Length > 0 && !RimKataWeaponEffectCallbacks.SnapshotsMatch(plan.CallbackSlots))
+                return false;
             data.SetAttribute("snapshot", snapshot);
             if (plan != null)
             {
                 foreach (MethodInfo method in plan.AnalyzedMethods)
                 {
                     XmlElement item = data.OwnerDocument.CreateElement("method");
+                    item.SetAttribute("identity", MemberIdentity(method));
+                    data.AppendChild(item);
+                }
+                foreach (MethodBase method in plan.DependencyMethods)
+                {
+                    XmlElement item = data.OwnerDocument.CreateElement("dependency");
+                    item.SetAttribute("identity", MemberIdentity(method));
+                    data.AppendChild(item);
+                }
+                foreach (MethodInfo method in plan.CallbackSlots)
+                {
+                    XmlElement item = data.OwnerDocument.CreateElement("callback");
                     item.SetAttribute("identity", MemberIdentity(method));
                     data.AppendChild(item);
                 }
@@ -320,6 +364,8 @@ namespace KRWF.RimKata
             var text = new StringBuilder();
             Token(text, RimKataAllowedWeaponStore.CapturedSourceXml(execution.Def));
             Token(text, RouteFingerprint(plan?.AnalyzedMethods ?? Array.Empty<MethodInfo>()));
+            Token(text, DependencyFingerprint(plan?.DependencyMethods ?? Array.Empty<MethodBase>()));
+            Token(text, RimKataWeaponEffectCallbacks.Fingerprint(plan?.CallbackSlots ?? Array.Empty<MethodInfo>()));
             var writer = new DataWriter(text);
             writer.Value(execution.Def.Verbs);
             writer.Value(execution.Def.comps);
@@ -333,6 +379,28 @@ namespace KRWF.RimKata
         {
             if (value == null) { text.Append("-1:"); return; }
             text.Append(value.Length.ToString(CultureInfo.InvariantCulture)).Append(':').Append(value);
+        }
+
+        private static string DependencyFingerprint(MethodBase[] dependencies)
+        {
+            var methods = new List<MethodInfo>();
+            var constructors = new List<string>();
+            foreach (MethodBase dependency in dependencies)
+                if (dependency is MethodInfo method) methods.Add(method);
+                else
+                {
+                    // Receiver proofs reject every constructor hook. Preserve that exact condition
+                    // without making a proof dependency an installed effect method.
+                    Patches patches = Harmony.GetPatchInfo(dependency);
+                    bool patched = patches != null && (patches.Prefixes.Count != 0 || patches.Postfixes.Count != 0
+                        || patches.Transpilers.Count != 0 || patches.Finalizers.Count != 0);
+                    if (patches != null)
+                        foreach (string kind in new[] { "InnerPrefixes", "InnerPostfixes", "InnerFinalizers" })
+                            foreach (Patch patch in ExtraPatches(patches, kind)) patched = true;
+                    constructors.Add(MemberIdentity(dependency) + ":" + patched);
+                }
+            constructors.Sort(StringComparer.Ordinal);
+            return RouteFingerprint(methods.ToArray()) + "\n" + string.Join("\n", constructors);
         }
 
         // Read fields only, never properties. Def references terminate recursion; the

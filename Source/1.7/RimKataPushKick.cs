@@ -12,7 +12,7 @@ namespace KRWF.RimKata
             if (attacker?.Spawned != true || target?.Spawned != true || target.Dead
                 || target == attacker || target.Map != attacker.Map) return false;
             RimKataSettings settings = RimKataTargetAccess.SettingsFor(attacker);
-            if (settings?.pushKickEnabled != true) return false;
+            if (!RimKataFeatureAccess.Enabled(attacker, RimKataCombatFeature.PushKick)) return false;
             double limit = RimKataStrengthUtility.BodyMass(attacker)
                 * (settings.GetPushKickMassMultiplier(attacker) + (double)RimKataStrengthUtility.Bonus(attacker));
             if (RimKataStrengthUtility.BodyMass(target) > limit) return false;

@@ -595,6 +595,17 @@ namespace KRWF.RimKata
                     && string.Equals(entry.Fingerprint, fingerprint, StringComparison.Ordinal);
             }
 
+            // A staged payload may still be rejected by Flush. This is metadata-only;
+            // equipment release never reads a file or retries a write.
+            internal bool ContainsPublishedAnalysis(string category, string key, string fingerprint)
+            {
+                if (!Contains(category, key, fingerprint)) return false;
+                Entry entry = categories[category][key];
+                return entry.Payload != null
+                    && (!stagedPayloads.TryGetValue(entry.Payload, out string stagedSource)
+                        || entry.PayloadPath != stagedSource);
+            }
+
             private void EnsureOpen()
             {
                 if (disposed) throw new ObjectDisposedException(nameof(View));

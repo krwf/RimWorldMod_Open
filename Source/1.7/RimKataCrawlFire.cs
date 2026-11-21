@@ -41,7 +41,11 @@ namespace KRWF.RimKata
             for (int i = moving.Count - 1; i >= 0; i--)
             {
                 RimKataCrawlFireEntry entry = moving[i];
-                if (!entry.removed) RimKataCrawlFireUtility.Tick(entry);
+                try
+                {
+                    if (!entry.removed) RimKataCrawlFireUtility.Tick(entry);
+                }
+                catch (Exception exception) { RimKataCrawlFireUtility.FailTick(entry, exception); }
                 if (entry.removed) moving.RemoveAt(i);
             }
         }
@@ -68,8 +72,8 @@ namespace KRWF.RimKata
         {
             if (!RimKataCrawlFireUtility.CanContinue(verb))
             {
-                RimKataCrawlFireUtility.CancelCast(verb);
-                if (stanceTracker.curStance == this) Interrupt();
+                try { RimKataCrawlFireUtility.CancelCast(verb); }
+                finally { if (stanceTracker.curStance == this) Interrupt(); }
                 return;
             }
             base.StanceTick();
@@ -120,15 +124,6 @@ namespace KRWF.RimKata
         internal static bool IsCrawlWeapon(ThingWithComps weapon) =>
             Weapons.Count != 0 && weapon != null && Weapons.Contains(weapon);
 
-        internal static bool TryGetAim(Pawn pawn, out ThingWithComps weapon, out LocalTargetInfo target)
-        {
-            weapon = null;
-            target = LocalTargetInfo.Invalid;
-            if (!hasAims || pawn == null || !Aims.TryGetValue(pawn, out Aim aim)) return false;
-            weapon = aim.weapon;
-            target = aim.target;
-            return true;
-        }
 
         internal static bool TryGetCooldownIndicator(Pawn pawn, out Verb verb,
             out LocalTargetInfo target, out int ticks)
@@ -151,28 +146,39 @@ namespace KRWF.RimKata
         {
             if (!RimKataDownedWeaponUtility.TryGet(pawn, out RimKataDownedWeaponState record)) return;
             NotifyReleased(pawn);
-            if (RimKataCombatStatePresenceCache.TryGetOwner(pawn, out RimKataMapComponent owner))
-            {
-                RimKataPawnCombatState state = owner.GetState(pawn, false);
-                state?.CancelDraftedFire(false);
-                state?.CancelWeaponCycles();
-            }
-            Verb verb = record.weapon.TryGetComp<CompEquippable>()?.PrimaryVerb;
-            if (verb != null)
-            {
-                // A loaded native burst can resume before its movement gate has been restored.
-                if (verb.state == VerbState.Bursting)
-                    record.nextFireTick = Math.Max(record.nextFireTick,
-                        Find.TickManager.TicksGame + NativeCooldown(pawn, verb));
-                if (pawn.stances?.curStance is Stance_Warmup warmup && warmup.verb == verb)
-                    warmup.Interrupt();
-                verb.Reset();
-                RimKataPreparedWeaponData.Restore(verb);
-            }
+            // Actual ownership survives a failed external reset. Only a completed
+            // preparation may enter the firing loop; retry at the next explicit restore.
             Retained[pawn] = record;
             Weapons.Add(record.weapon);
-            TrackFireOverride(record);
-            NotifyPathStarted(pawn);
+            record.firePreparationFailed = true;
+            try
+            {
+                if (RimKataCombatStatePresenceCache.TryGetOwner(pawn, out RimKataMapComponent owner))
+                {
+                    RimKataPawnCombatState state = owner.GetState(pawn, false);
+                    state?.CancelDraftedFire(false);
+                    state?.CancelWeaponCycles();
+                }
+                Verb verb = record.weapon.TryGetComp<CompEquippable>()?.PrimaryVerb;
+                if (verb != null)
+                {
+                    // A loaded native burst can resume before its movement gate has been restored.
+                    if (verb.state == VerbState.Bursting)
+                        record.nextFireTick = Math.Max(record.nextFireTick,
+                            Find.TickManager.TicksGame + NativeCooldown(pawn, verb));
+                    if (pawn.stances?.curStance is Stance_Warmup warmup && warmup.verb == verb)
+                        warmup.Interrupt();
+                    Reset(verb);
+                }
+                TrackFireOverride(record);
+                record.firePreparationFailed = false;
+                NotifyPathStarted(pawn);
+            }
+            catch (Exception exception)
+            {
+                record.firePreparationFailed = true;
+                ReportFailure(record, exception);
+            }
         }
 
         internal static void NotifyReleased(Pawn pawn)
@@ -201,10 +207,10 @@ namespace KRWF.RimKata
         {
             if (Retained.Count == 0 || pawn == null || Moving.ContainsKey(pawn)
                 || !Retained.TryGetValue(pawn, out RimKataDownedWeaponState record)
-                || !record.activeDowned || !record.fireAllowed || !pawn.Spawned || !pawn.Downed
+                || record.firePreparationFailed || !record.activeDowned || !record.fireAllowed || !pawn.Spawned || !pawn.Downed
                 || pawn.pather?.Moving != true || !pawn.Crawling
                 || RimKataTemporaryInactivity.IsInactive(pawn)
-                || RimKataTargetAccess.SettingsFor(pawn)?.crawlFireEnabled != true
+                || !RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.CrawlFire)
                 || !RimKataGroundPoseHead.Supports(pawn))
                 return;
             Verb verb = record.weapon.TryGetComp<CompEquippable>()?.PrimaryVerb;
@@ -223,11 +229,15 @@ namespace KRWF.RimKata
         internal static void NotifyPathStopped(Pawn pawn)
         {
             if (pawn == null || Moving.Count == 0 || !Moving.TryGetValue(pawn, out var entry)) return;
-            Cancel(entry);
-            entry.removed = true;
-            Moving.Remove(pawn);
-            Verbs.Remove(entry.verb);
-            RimKataPreparedWeaponData.Restore(entry.verb);
+            try { Cancel(entry); }
+            catch (Exception exception) { ReportFailure(entry, exception); }
+            finally
+            {
+                entry.removed = true;
+                Moving.Remove(pawn);
+                Verbs.Remove(entry.verb);
+                RimKataPreparedWeaponData.Restore(entry.verb);
+            }
         }
 
         private static bool ActuallyMoving(Pawn pawn, bool firing = false) =>
@@ -277,7 +287,7 @@ namespace KRWF.RimKata
             }
             int now = Find.TickManager.TicksGame;
             if (now < entry.record.nextFireTick || now < entry.nextSearchTick) return;
-            if (RimKataTargetAccess.SettingsFor(pawn)?.crawlFireEnabled != true)
+            if (!RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.CrawlFire))
             {
                 NotifyPathStopped(pawn);
                 return;
@@ -354,7 +364,8 @@ namespace KRWF.RimKata
             entry = null;
             if (Verbs.Count == 0 || verb == null || !Verbs.TryGetValue(verb, out entry)) return true;
             if (CanContinue(entry)) return true;
-            Cancel(entry);
+            try { Cancel(entry); }
+            catch (Exception exception) { ReportFailure(entry, exception); }
             return false;
         }
 
@@ -376,18 +387,63 @@ namespace KRWF.RimKata
 
         internal static void CancelCast(Verb verb)
         {
-            if (Verbs.Count != 0 && verb != null && Verbs.TryGetValue(verb, out var entry)) Cancel(entry);
+            if (Verbs.Count == 0 || verb == null || !Verbs.TryGetValue(verb, out var entry)) return;
+            try { Cancel(entry); }
+            catch (Exception exception) { ReportFailure(entry, exception); }
+        }
+
+        internal static void FailTick(RimKataCrawlFireEntry entry, Exception exception)
+        {
+            // A postfix can throw after a shot was already emitted. Keep the
+            // shot notification's nextFireTick and isolate only this caster.
+            entry.nextSearchTick = Math.Max(entry.nextSearchTick, Find.TickManager.TicksGame + 30);
+            try { Cancel(entry); }
+            catch (Exception cleanup)
+            { exception = new AggregateException(exception, cleanup); }
+            ReportFailure(entry, exception);
+        }
+
+        private static void ReportFailure(RimKataCrawlFireEntry entry, Exception exception)
+            => ReportFailure(entry.record, exception);
+
+        internal static void ReportFailure(RimKataDownedWeaponState record, Exception exception)
+        {
+            Pawn pawn = record.pawn;
+            Log.ErrorOnce("[RimKata] Crawl firing failed for " + pawn + " with "
+                + record.weapon + ".\n" + exception,
+                pawn.thingIDNumber ^ record.weapon.thingIDNumber ^ 0x3A176C2);
         }
 
         private static void Cancel(RimKataCrawlFireEntry entry)
         {
             Pawn pawn = entry.record.pawn;
-            ClearAim(pawn);
-            if (pawn.stances?.curStance is Stance_RimKataCrawlWarmup warmup && warmup.verb == entry.verb)
-                warmup.Interrupt();
-            if (entry.casting || entry.verb.state == VerbState.Bursting) entry.verb.Reset();
+            bool reset = entry.casting || entry.verb.state == VerbState.Bursting;
             entry.casting = false;
+            entry.starting = false;
             entry.target = null;
+            try { ClearAim(pawn); }
+            finally
+            {
+                try
+                {
+                    if (pawn.stances?.curStance is Stance_RimKataCrawlWarmup warmup && warmup.verb == entry.verb)
+                        warmup.Interrupt();
+                }
+                finally { if (reset) Reset(entry.verb); }
+            }
+        }
+
+        private static void Reset(Verb verb)
+        {
+            try { verb.Reset(); }
+            catch
+            {
+                // This owned cast was explicitly cancelled. A failing external
+                // Reset must not leave its old burst running outside our registry.
+                verb.state = VerbState.Idle;
+                throw;
+            }
+            finally { RimKataPreparedWeaponData.Restore(verb); }
         }
 
         private static void ClearAim(Pawn pawn)

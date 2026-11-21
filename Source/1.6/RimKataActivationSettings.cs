@@ -94,6 +94,7 @@ namespace KRWF.RimKata
         {
             RimKataMod.Settings?.SanitizeGeneProbabilityRules();
             if (applying) return;
+            RimKataFeatureAccess.Rebuild();
             bool personalChanged = RimKataPersonalActivation.Rebuild(RimKataMod.Settings);
             bool statsChanged = RimKataStatActivation.Rebuild(RimKataMod.Settings);
             int mask = Mask;
@@ -172,6 +173,12 @@ namespace KRWF.RimKata
         private static void StopUnavailableCombat(Pawn pawn)
         {
             if (!pawn.Spawned || RimKataEligibility.HasRimKataAccess(pawn)) return;
+            // Feature-only users are valid combat participants too. A directional
+            // order still requires its own permission, not just a defensive grant.
+            if (RimKataFeatureAccess.HasCombatWeaponAccess(pawn)
+                && (!(pawn.jobs?.curDriver is JobDriver_RimKataAttack driver)
+                    || !driver.IsDirectionalFire
+                    || RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.DirectionalFire))) return;
             if (RimKataCombatStatePresenceCache.TryGetOwner(pawn, out RimKataMapComponent owner))
             {
                 RimKataPawnCombatState state = owner.GetState(pawn, false);

@@ -21,6 +21,7 @@ namespace KRWF.RimKata
         private const float Gap = 8f;
         private const float ButtonHeight = 30f;
         private readonly RimKataSettings settings;
+        private readonly bool editOnly;
         private readonly List<Row> rows = new List<Row>();
         private readonly List<Row> filtered = new List<Row>();
         private readonly Dictionary<string, RimKataTraitActivationRule> rules =
@@ -32,9 +33,10 @@ namespace KRWF.RimKata
         private bool commitChangesOnClose;
         private Vector2 scrollPosition;
 
-        public Dialog_RimKataTraitSelector(RimKataSettings settings)
+        public Dialog_RimKataTraitSelector(RimKataSettings settings, bool editOnly = false)
         {
             this.settings = settings;
+            this.editOnly = editOnly;
             foreach (RimKataTraitActivationRule original in settings.traitActivationRules
                 ?? Enumerable.Empty<RimKataTraitActivationRule>())
             {
@@ -148,6 +150,7 @@ namespace KRWF.RimKata
                 || original.friendly != rule.friendly || original.hostile != rule.hostile);
             if (!changed) return;
             settings.traitActivationRules = selected;
+            if (editOnly) return;
             RimKataActivationSettings.Apply(true);
             RimKataMod.CommitListSettings();
         }

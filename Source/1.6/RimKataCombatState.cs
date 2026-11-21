@@ -467,7 +467,7 @@ namespace KRWF.RimKata
         private static ThingWithComps UsableSecondary(
             Pawn pawn, BodyVisualEntry entry, ThingWithComps secondary, ThingWithComps primary)
             => entry.registeredQualified && secondary != null
-                && RimKataTargetAccess.SettingsFor(pawn)?.secondaryWeaponEnabled != false
+                && RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.SecondaryWeapon)
                 && RimKataEquipmentUtility.IsWeaponEnabled(primary?.def)
                 && (RimKataGripUtility.GripTypeFor(primary?.def) == RimKataGripType.OneHand || entry.enhancedGrip)
                     ? secondary : null;
@@ -566,6 +566,19 @@ namespace KRWF.RimKata
             }
         }
 
+        internal static void ClearPush(Pawn pawn, RimKataPushVisual expected)
+        {
+            if (pawn == null || expected == null) return;
+            lock (UpdateLock)
+            {
+                BodyVisualEntry previous = BodyVisualFor(pawn);
+                if (previous?.push != expected) return;
+                BodyVisualEntry entry = CopyBodyVisual(previous);
+                entry.push = null;
+                StoreBodyVisual(pawn, entry);
+            }
+        }
+
         internal static void PublishCrawl(Pawn pawn, ThingWithComps weapon, LocalTargetInfo target)
         {
             if (pawn == null) return;
@@ -598,16 +611,7 @@ namespace KRWF.RimKata
             }
         }
 
-        public static bool IsParticipant(Pawn pawn)
-        {
-            return pawn != null && ByPawn.ContainsKey(pawn);
-        }
 
-        public static bool IsBodyVisualParticipant(Pawn pawn)
-        {
-            BodyVisualEntry entry = BodyVisualFor(pawn);
-            return entry?.body == true || entry?.reactive.HasValue == true;
-        }
 
         public static bool TryGetParticipantWeapons(
             Pawn pawn,
@@ -3227,7 +3231,7 @@ namespace KRWF.RimKata
         private void StartProjectileWakeTraversal()
         {
             projectileWakeTraversal.Clear();
-            var pawns = map.mapPawns.AllPawnsSpawned;
+            var pawns = RimKataEligibilityCache.GetQualifiedPawns(map);
             for (int i = 0; i < pawns.Count; i++)
             {
                 Pawn pawn = pawns[i];
@@ -3327,7 +3331,7 @@ namespace KRWF.RimKata
                 || verb == null
                 || verb.IsMeleeAttack
                 || rangeSquared <= 0f
-                || RimKataTargetAccess.SettingsFor(pawn)?.explosiveInterceptionEnabled == false)
+                || !RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.ExplosiveInterception))
             {
                 return false;
             }
@@ -3365,7 +3369,7 @@ namespace KRWF.RimKata
                 || verb.IsMeleeAttack
                 || rangeSquared <= 0f
                 || destination == null
-                || RimKataTargetAccess.SettingsFor(pawn)?.explosiveInterceptionEnabled == false)
+                || !RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.ExplosiveInterception))
             {
                 return;
             }
@@ -3962,7 +3966,7 @@ namespace KRWF.RimKata
                             RimKataWeaponSlotUtility.PrimaryWeapon(pawn);
                         Verb primaryVerb =
                             RimKataWeaponSlotUtility.CombatVerb(pawn, primary);
-                        if (RimKataTargetAccess.SettingsFor(pawn)?.closeFireEnabled == false
+                        if (!RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.CloseFire)
                             && primaryVerb?.IsMeleeAttack == false)
                         {
                             ready = false;

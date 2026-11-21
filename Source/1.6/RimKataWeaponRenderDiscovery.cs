@@ -46,6 +46,7 @@ namespace KRWF.RimKata
         private static bool initialized;
         private static Harmony patcher;
         private static readonly HashSet<MethodInfo> instrumented = new HashSet<MethodInfo>();
+        private static readonly HashSet<MethodBase> unmatchedSheathMethods = new HashSet<MethodBase>();
 
         internal static bool HasRenderers => renderers.Count != 0;
         internal static IReadOnlyList<Renderer> Renderers => renderers;
@@ -268,6 +269,7 @@ namespace KRWF.RimKata
             string owner = __originalMethod.DeclaringType?.FullName;
             bool sheath = (owner == "SYS.DrawEquipment_WeaponBackPatch" && __originalMethod.Name == "DrawSheath")
                 || (owner == "MihoLib.DrawEquipment_WeaponBackPatch" && __originalMethod.Name == "DrawSheathLogic");
+            bool matched = false;
             foreach (CodeInstruction instruction in instructions)
             {
                 if ((instruction.opcode == OpCodes.Call || instruction.opcode == OpCodes.Callvirt)
@@ -279,10 +281,20 @@ namespace KRWF.RimKata
                     {
                         instruction.opcode = OpCodes.Call;
                         instruction.operand = replacement;
+                        matched = true;
                     }
                 }
 
                 yield return instruction;
+            }
+            if (sheath)
+            {
+                if (matched) unmatchedSheathMethods.Remove(__originalMethod);
+                else
+                {
+                    unmatchedSheathMethods.Add(__originalMethod);
+                    RimKataCompatibilityCatalog.Set("SYS", "SYSRendering", false);
+                }
             }
         }
 

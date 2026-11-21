@@ -240,22 +240,33 @@ namespace KRWF.RimKata
             DrawGeneralSettings(viewRect.width, ref y, settings, buffers);
             y += 3f;
             string activationFeaturesLabel = "KRWF_RimKata_ActivationFeatures".Translate();
+            string compatibilityLabel = "KRWF_RimKata_CompatibilityFeatures".Translate();
             string geneProbabilityLabel = "KRWF_RimKata_GeneProbability".Translate();
             string strengthLabel = "KRWF_RimKata_StrengthEnhancement".Translate();
+            bool showCompatibility = RimKataCompatibilityCatalog.HasAny;
             float activationFeaturesWidth = Mathf.Max(Text.CalcSize(activationFeaturesLabel).x + 24f, 80f);
+            float compatibilityWidth = showCompatibility ? Mathf.Max(Text.CalcSize(compatibilityLabel).x + 24f, 80f) : 0f;
             float geneProbabilityWidth = Mathf.Max(Text.CalcSize(geneProbabilityLabel).x + 24f, 80f);
             float strengthWidth = Mathf.Max(Text.CalcSize(strengthLabel).x + 24f, 80f);
-            float activationRowWidth = activationFeaturesWidth + geneProbabilityWidth + strengthWidth + ColumnGap * 2f;
+            float activationGaps = ColumnGap * (showCompatibility ? 3f : 2f);
+            float activationRowWidth = compatibilityWidth + activationFeaturesWidth + geneProbabilityWidth + strengthWidth + activationGaps;
             if (activationRowWidth > viewRect.width)
             {
-                float scale = Mathf.Max(0f, viewRect.width - ColumnGap * 2f)
-                    / (activationFeaturesWidth + geneProbabilityWidth + strengthWidth);
+                float scale = Mathf.Max(0f, viewRect.width - activationGaps)
+                    / (compatibilityWidth + activationFeaturesWidth + geneProbabilityWidth + strengthWidth);
+                compatibilityWidth *= scale;
                 activationFeaturesWidth *= scale;
                 geneProbabilityWidth *= scale;
                 strengthWidth *= scale;
-                activationRowWidth = activationFeaturesWidth + geneProbabilityWidth + strengthWidth + ColumnGap * 2f;
+                activationRowWidth = compatibilityWidth + activationFeaturesWidth + geneProbabilityWidth + strengthWidth + activationGaps;
             }
             float activationX = (viewRect.width - activationRowWidth) * 0.5f;
+            if (showCompatibility)
+            {
+                if (Widgets.ButtonText(new Rect(activationX, y, compatibilityWidth, ButtonHeight), compatibilityLabel))
+                    Find.WindowStack.Add(new Dialog_RimKataCompatibilityFeatures(settings));
+                activationX += compatibilityWidth + ColumnGap;
+            }
             if (Widgets.ButtonText(new Rect(activationX, y, activationFeaturesWidth, ButtonHeight), activationFeaturesLabel))
             {
                 Find.WindowStack.Add(new Dialog_RimKataActivationFeatures(settings, buffers));
@@ -779,22 +790,6 @@ namespace KRWF.RimKata
             y += RowHeight;
         }
 
-        private static void DrawSimpleIntRow(
-            float width,
-            ref float y,
-            string labelKey,
-            ref int value,
-            ref string buffer,
-            int minimum,
-            int maximum,
-            string unit)
-        {
-            Rect row = new Rect(0f, y, width, RowHeight);
-            SplitRow(row, false, out Rect labelRect, out Rect valueRect, out _, out _);
-            DrawIntField(valueRect, ref value, ref buffer, minimum, maximum, unit);
-            DrawRowLabel(labelRect, labelKey.Translate());
-            y += RowHeight;
-        }
 
         private static void SplitRow(
             Rect row,

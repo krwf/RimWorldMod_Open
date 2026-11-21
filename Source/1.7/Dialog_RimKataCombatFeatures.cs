@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
 using UnityEngine;
 using Verse;
 
@@ -5,309 +9,115 @@ namespace KRWF.RimKata
 {
     public sealed class Dialog_RimKataCombatFeatures : RimKataSettingsWindow
     {
-        private const float RowHeight = 30f;
-        private const float CloseButtonHeight = 30f;
-        private const float BottomButtonGap = 8f;
-        private const float MinimumButtonWidth = 90f;
-        private const float ButtonHorizontalPadding = 28f;
-        private const float CheckboxSize = 24f;
-        private const float CheckboxLabelGap = 6f;
-        private const float VerticalPadding = 18f;
-        private const float MinimumWindowWidth = 220f;
-        private const float WindowScreenMargin = 80f;
-        private readonly RimKataSettings settings;
-        private bool commitChangesOnClose;
-        private bool secondaryWeaponEnabled;
-        private bool singleShotConversionEnabled;
-        private bool randomAttackEnabled;
-        private bool explosiveInterceptionEnabled;
-        private bool movingFireEnabled;
-        private bool closeFireEnabled;
-        private bool targetRushEnabled;
-        private bool breachEnabled;
-        private bool flyingKickEnabled;
-        private bool kickEnabled;
-        private bool pushKickEnabled;
-        private bool subdueEnabled;
-        private bool autoSubdueEnabled;
-        private bool subdueDamageTransferEnabled;
-        private bool responseEnabled;
-        private bool rangedDodgeEnabled;
-        private bool tumbleEnabled;
-        private bool proneFireEnabled;
-        private bool crawlFireEnabled;
-        private bool slidingEnabled;
-        private bool shakeOffEnabled;
-        private bool directionalFireEnabled;
-
-        private static readonly string[] LabelKeys =
+        private const float RowHeight = 30f, Gap = 8f, FooterHeight = 40f;
+        private static readonly RimKataCombatFeature[] Features =
+            (RimKataCombatFeature[])Enum.GetValues(typeof(RimKataCombatFeature));
+        // UI-only reflection, resolved once. Combat uses published feature permissions.
+        private static readonly FieldInfo[] Flags = Features.Select(feature =>
         {
-            "KRWF_RimKata_FeatureSecondaryWeapon",
-            "KRWF_RimKata_FeatureSingleShotConversion",
-            "KRWF_RimKata_FeatureRandomAttack",
-            "KRWF_RimKata_FeatureExplosiveInterception",
-            "KRWF_RimKata_FeatureMovingFire",
-            "KRWF_RimKata_FeatureCloseFire",
-            "KRWF_RimKata_FeatureProneFire",
-            "KRWF_RimKata_FeatureCrawlFire",
-            "KRWF_RimKata_FeatureDirectionalFire",
-            "KRWF_RimKata_FeatureTargetRush",
-            "KRWF_RimKata_FeatureBreach",
-            "KRWF_RimKata_FeatureFlyingKick",
-            "KRWF_RimKata_FeatureKick",
-            "KRWF_RimKata_FeaturePushKick",
-            "KRWF_RimKata_FeatureSubdue",
-            "KRWF_RimKata_FeatureAutoSubdue",
-            "KRWF_RimKata_FeatureSubdueDamageTransfer",
-            "KRWF_RimKata_FeatureRangedDodge",
-            "KRWF_RimKata_FeatureTumble",
-            "KRWF_RimKata_FeatureResponse",
-            "KRWF_RimKata_FeatureShakeOff",
-            "KRWF_RimKata_FeatureSliding"
-        };
+            string name = feature.ToString();
+            return typeof(RimKataSettings).GetField(char.ToLowerInvariant(name[0]) + name.Substring(1) + "Enabled");
+        }).ToArray();
+        private readonly RimKataSettings settings;
+        private readonly bool[] values;
+        private readonly List<RimKataFeatureActivationRule> rules;
+        private bool commitChangesOnClose;
+        private Vector2 scroll;
+        private float conditionWidth;
 
         public Dialog_RimKataCombatFeatures(RimKataSettings settings)
         {
             this.settings = settings;
-            if (settings != null)
-            {
-                secondaryWeaponEnabled = settings.secondaryWeaponEnabled;
-                singleShotConversionEnabled =
-                    settings.singleShotConversionEnabled;
-                randomAttackEnabled = settings.randomAttackEnabled;
-                explosiveInterceptionEnabled =
-                    settings.explosiveInterceptionEnabled;
-                movingFireEnabled = settings.movingFireEnabled;
-                closeFireEnabled = settings.closeFireEnabled;
-                targetRushEnabled = settings.targetRushEnabled;
-                breachEnabled = settings.breachEnabled;
-                flyingKickEnabled = settings.flyingKickEnabled;
-                kickEnabled = settings.kickEnabled;
-                pushKickEnabled = settings.pushKickEnabled;
-                subdueEnabled = settings.subdueEnabled;
-                autoSubdueEnabled = settings.autoSubdueEnabled;
-                subdueDamageTransferEnabled = settings.subdueDamageTransferEnabled;
-                responseEnabled = settings.responseEnabled;
-                rangedDodgeEnabled = settings.rangedDodgeEnabled;
-                tumbleEnabled = settings.tumbleEnabled;
-                proneFireEnabled = settings.proneFireEnabled;
-                crawlFireEnabled = settings.crawlFireEnabled;
-                slidingEnabled = settings.slidingEnabled;
-                shakeOffEnabled = settings.shakeOffEnabled;
-                directionalFireEnabled = settings.directionalFireEnabled;
-            }
+            values = Flags.Select(field => settings != null && (bool)field.GetValue(settings)).ToArray();
+            rules = settings?.featureActivationRules?.Where(rule => rule != null).Select(rule => rule.Copy()).ToList()
+                ?? new List<RimKataFeatureActivationRule>();
+            doCloseX = doCloseButton = closeOnAccept = false;
+            closeOnClickedOutside = closeOnCancel = absorbInputAroundWindow = draggable = true;
+        }
 
-            doCloseX = false;
-            doCloseButton = false;
-            closeOnClickedOutside = true;
-            closeOnAccept = false;
-            closeOnCancel = true;
-            absorbInputAroundWindow = true;
-            resizeable = false;
-            draggable = true;
+        private static string ConditionLabel(RimKataFeatureActivationRule rule)
+        {
+            var traits = rule?.traitActivationRules;
+            int common = (rule?.SelectedCount ?? 0)
+                - (traits?.Count(item => item != null && (item.friendly || item.hostile)) ?? 0);
+            return RimKataFeatureWindowUtility.CountLabel("KRWF_RimKata_AllConditions".Translate(),
+                common + (traits?.Count(item => item?.friendly == true) ?? 0),
+                common + (traits?.Count(item => item?.hostile == true) ?? 0));
         }
 
         public override Vector2 InitialSize
         {
             get
             {
-                float featureLabelWidth = 0f;
-                for (int i = 0; i < LabelKeys.Length; i++)
-                {
-                    featureLabelWidth = Mathf.Max(
-                        featureLabelWidth,
-                        Text.CalcSize(LabelKeys[i].Translate()).x);
-                }
-
-                float closeWidth = Mathf.Max(
-                    MinimumButtonWidth,
-                    Text.CalcSize("Close".Translate()).x
-                        + ButtonHorizontalPadding);
-                float confirmWidth = Mathf.Max(
-                    MinimumButtonWidth,
-                    Text.CalcSize("Confirm".Translate()).x
-                        + ButtonHorizontalPadding);
-                float buttonRowWidth = closeWidth
-                    + BottomButtonGap
-                    + confirmWidth;
-                float contentWidth = Mathf.Max(
-                    featureLabelWidth + CheckboxSize + CheckboxLabelGap,
-                    buttonRowWidth);
-                float width = contentWidth + Margin * 2f;
-                float height = VerticalPadding * 2f
-                    + LabelKeys.Length * RowHeight
-                    + 10f
-                    + CloseButtonHeight;
-                float maximumWindowWidth = Mathf.Max(
-                    MinimumWindowWidth,
-                    UI.screenWidth - WindowScreenMargin);
-                return new Vector2(
-                    Mathf.Clamp(
-                        width,
-                        MinimumWindowWidth,
-                        maximumWindowWidth),
-                    height);
+                conditionWidth = Mathf.Max(Text.CalcSize(ConditionLabel(null)).x,
+                    rules.Select(rule => Text.CalcSize(ConditionLabel(rule)).x).DefaultIfEmpty(0f).Max()) + 24f;
+                float labelWidth = Features.Max(feature => Text.CalcSize(
+                    ("KRWF_RimKata_Feature" + feature).Translate()).x);
+                float naturalHeight = Features.Length * RowHeight + FooterHeight + Margin * 2f;
+                float height = Mathf.Min(UI.screenHeight - 80f, naturalHeight);
+                return new Vector2(Mathf.Min(UI.screenWidth - 80f,
+                    labelWidth + 30f + Gap + conditionWidth + Margin * 2f + (height < naturalHeight ? 18f : 0f)), height);
             }
         }
 
         public override void DoWindowContents(Rect inRect)
         {
-            if (settings == null)
+            if (settings == null) { Close(); return; }
+            Rect viewport = new Rect(inRect.x, inRect.y, inRect.width, inRect.height - FooterHeight);
+            float contentHeight = Features.Length * RowHeight;
+            Rect content = new Rect(0f, 0f, viewport.width - (contentHeight > viewport.height ? 18f : 0f), contentHeight);
+            Widgets.BeginScrollView(viewport, ref scroll, content);
+            for (int i = 0; i < Features.Length; i++)
             {
-                Close();
-                return;
+                float y = i * RowHeight;
+                if (y + RowHeight < scroll.y || y > scroll.y + viewport.height) continue;
+                RimKataCombatFeature feature = Features[i];
+                RimKataFeatureActivationRule rule = rules.FirstOrDefault(item => item.feature == feature);
+                int count = rule?.SelectedCount ?? 0;
+                float buttonWidth = Mathf.Min(conditionWidth, content.width * 0.58f);
+                Rect row = new Rect(0f, y, content.width - buttonWidth - Gap, RowHeight);
+                string label = ("KRWF_RimKata_Feature" + feature).Translate();
+                if (count == 0) RimKataFeatureWindowUtility.DrawCheckbox(row, label, ref values[i]);
+                else
+                {
+                    TextAnchor old = Text.Anchor;
+                    Text.Anchor = TextAnchor.MiddleLeft;
+                    Widgets.Label(row, label);
+                    Text.Anchor = old;
+                }
+                if (feature == RimKataCombatFeature.SubdueDamageTransfer)
+                    TooltipHandler.TipRegion(row, "KRWF_RimKata_FeatureSubdueDamageTransferDesc".Translate());
+                if (Widgets.ButtonText(new Rect(row.xMax + Gap, y, buttonWidth, RowHeight - 2f), ConditionLabel(rule)))
+                    Find.WindowStack.Add(new Dialog_RimKataActivationFeatures(
+                        rule ?? new RimKataFeatureActivationRule { feature = feature }, edited =>
+                        {
+                            rules.RemoveAll(item => item.feature == feature);
+                            rules.Add(edited.Copy());
+                            conditionWidth = Mathf.Max(conditionWidth, Text.CalcSize(ConditionLabel(edited)).x + 24f);
+                        }));
             }
-
-            float y = inRect.y;
-            DrawCheckbox(inRect, ref y, LabelKeys[0], ref secondaryWeaponEnabled);
-            DrawCheckbox(inRect, ref y, LabelKeys[1], ref singleShotConversionEnabled);
-            DrawCheckbox(inRect, ref y, LabelKeys[2], ref randomAttackEnabled);
-            DrawCheckbox(inRect, ref y, LabelKeys[3], ref explosiveInterceptionEnabled);
-            DrawCheckbox(inRect, ref y, LabelKeys[4], ref movingFireEnabled);
-            DrawCheckbox(inRect, ref y, LabelKeys[5], ref closeFireEnabled);
-            DrawCheckbox(inRect, ref y, LabelKeys[6], ref proneFireEnabled);
-            DrawCheckbox(inRect, ref y, LabelKeys[7], ref crawlFireEnabled);
-            DrawCheckbox(inRect, ref y, LabelKeys[8], ref directionalFireEnabled);
-            DrawCheckbox(inRect, ref y, LabelKeys[9], ref targetRushEnabled);
-            DrawCheckbox(inRect, ref y, LabelKeys[10], ref breachEnabled);
-            DrawCheckbox(inRect, ref y, LabelKeys[11], ref flyingKickEnabled);
-            DrawCheckbox(inRect, ref y, LabelKeys[12], ref kickEnabled);
-            DrawCheckbox(inRect, ref y, LabelKeys[13], ref pushKickEnabled);
-            DrawCheckbox(inRect, ref y, LabelKeys[14], ref subdueEnabled);
-            DrawCheckbox(inRect, ref y, LabelKeys[15], ref autoSubdueEnabled);
-            DrawCheckbox(inRect, ref y, LabelKeys[16], ref subdueDamageTransferEnabled,
-                "KRWF_RimKata_FeatureSubdueDamageTransferDesc");
-            DrawCheckbox(inRect, ref y, LabelKeys[17], ref rangedDodgeEnabled);
-            DrawCheckbox(inRect, ref y, LabelKeys[18], ref tumbleEnabled);
-            DrawCheckbox(inRect, ref y, LabelKeys[19], ref responseEnabled);
-            DrawCheckbox(inRect, ref y, LabelKeys[20], ref shakeOffEnabled);
-            DrawCheckbox(inRect, ref y, LabelKeys[21], ref slidingEnabled);
-
-            y += 10f;
-            string closeLabel = "Close".Translate();
-            string confirmLabel = "Confirm".Translate();
-            float closeWidth = Mathf.Max(
-                MinimumButtonWidth,
-                Text.CalcSize(closeLabel).x + ButtonHorizontalPadding);
-            float confirmWidth = Mathf.Max(
-                MinimumButtonWidth,
-                Text.CalcSize(confirmLabel).x + ButtonHorizontalPadding);
-            float availableButtonWidth = Mathf.Max(
-                0f,
-                inRect.width - BottomButtonGap);
-            float naturalButtonWidth = closeWidth + confirmWidth;
-            if (naturalButtonWidth > availableButtonWidth
-                && naturalButtonWidth > 0f)
-            {
-                float scale = availableButtonWidth / naturalButtonWidth;
-                closeWidth *= scale;
-                confirmWidth *= scale;
-            }
-
-            float buttonRowWidth = closeWidth
-                + BottomButtonGap
-                + confirmWidth;
-            float buttonX = inRect.x
-                + (inRect.width - buttonRowWidth) * 0.5f;
-            Rect closeRect = new Rect(
-                buttonX,
-                y,
-                closeWidth,
-                CloseButtonHeight);
-            if (Widgets.ButtonText(closeRect, closeLabel))
-            {
-                Close();
-                return;
-            }
-
-            Rect confirmRect = new Rect(
-                closeRect.xMax + BottomButtonGap,
-                y,
-                confirmWidth,
-                CloseButtonHeight);
-            if (Widgets.ButtonText(confirmRect, confirmLabel))
-            {
-                commitChangesOnClose = true;
-                Close();
-            }
+            Widgets.EndScrollView();
+            float width = Mathf.Min(140f, (inRect.width - Gap) * 0.5f);
+            float x = inRect.center.x - width - Gap * 0.5f;
+            float footerY = inRect.yMax - RowHeight;
+            if (Widgets.ButtonText(new Rect(x, footerY, width, RowHeight), "Close".Translate())) Close();
+            if (Widgets.ButtonText(new Rect(x + width + Gap, footerY, width, RowHeight), "Confirm".Translate()))
+            { commitChangesOnClose = true; Close(); }
         }
 
         protected override void OnSettingsClosed()
         {
-            if (!commitChangesOnClose || settings == null)
-            {
-                return;
-            }
+            if (!commitChangesOnClose || settings == null) return;
             commitChangesOnClose = false;
-
-            bool changed = settings.secondaryWeaponEnabled
-                    != secondaryWeaponEnabled
-                || settings.singleShotConversionEnabled
-                    != singleShotConversionEnabled
-                || settings.randomAttackEnabled != randomAttackEnabled
-                || settings.explosiveInterceptionEnabled
-                    != explosiveInterceptionEnabled
-                || settings.movingFireEnabled != movingFireEnabled
-                || settings.closeFireEnabled != closeFireEnabled
-                || settings.targetRushEnabled != targetRushEnabled
-                || settings.breachEnabled != breachEnabled
-                || settings.flyingKickEnabled != flyingKickEnabled
-                || settings.kickEnabled != kickEnabled
-                || settings.pushKickEnabled != pushKickEnabled
-                || settings.subdueEnabled != subdueEnabled
-                || settings.autoSubdueEnabled != autoSubdueEnabled
-                || settings.subdueDamageTransferEnabled != subdueDamageTransferEnabled
-                || settings.responseEnabled != responseEnabled
-                || settings.rangedDodgeEnabled != rangedDodgeEnabled
-                || settings.tumbleEnabled != tumbleEnabled
-                || settings.proneFireEnabled != proneFireEnabled
-                || settings.crawlFireEnabled != crawlFireEnabled
-                || settings.slidingEnabled != slidingEnabled
-                || settings.shakeOffEnabled != shakeOffEnabled
-                || settings.directionalFireEnabled != directionalFireEnabled;
-
-            settings.secondaryWeaponEnabled = secondaryWeaponEnabled;
-            settings.singleShotConversionEnabled =
-                singleShotConversionEnabled;
-            settings.randomAttackEnabled = randomAttackEnabled;
-            settings.explosiveInterceptionEnabled =
-                explosiveInterceptionEnabled;
-            settings.movingFireEnabled = movingFireEnabled;
-            settings.closeFireEnabled = closeFireEnabled;
-            settings.targetRushEnabled = targetRushEnabled;
-            settings.breachEnabled = breachEnabled;
-            settings.flyingKickEnabled = flyingKickEnabled;
-            settings.kickEnabled = kickEnabled;
-            settings.pushKickEnabled = pushKickEnabled;
-            settings.subdueEnabled = subdueEnabled;
-            settings.autoSubdueEnabled = autoSubdueEnabled;
-            settings.subdueDamageTransferEnabled = subdueDamageTransferEnabled;
-            settings.responseEnabled = responseEnabled;
-            settings.rangedDodgeEnabled = rangedDodgeEnabled;
-            settings.tumbleEnabled = tumbleEnabled;
-            settings.proneFireEnabled = proneFireEnabled;
-            settings.crawlFireEnabled = crawlFireEnabled;
-            settings.slidingEnabled = slidingEnabled;
-            settings.shakeOffEnabled = shakeOffEnabled;
-            settings.directionalFireEnabled = directionalFireEnabled;
-
-            if (changed)
+            bool changed = RimKataFeatureProfileCodec.Encode(settings.featureActivationRules)
+                != RimKataFeatureProfileCodec.Encode(rules);
+            for (int i = 0; i < Flags.Length; i++)
             {
-                RimKataMod.ApplyCombatFeatureSettingsChange();
+                changed |= (bool)Flags[i].GetValue(settings) != values[i];
+                Flags[i].SetValue(settings, values[i]);
             }
+            settings.featureActivationRules = rules.Select(rule => rule.Copy()).ToList();
+            if (changed) RimKataMod.ApplyCombatFeatureSettingsChange(refreshEquipment: false);
         }
-
-        private static void DrawCheckbox(Rect inRect, ref float y, string key, ref bool value,
-            string descriptionKey = null)
-        {
-            Rect rowRect = new Rect(inRect.x, y, inRect.width, RowHeight);
-            RimKataFeatureWindowUtility.DrawCheckbox(rowRect, key.Translate(), ref value);
-            if (descriptionKey != null)
-            {
-                TooltipHandler.TipRegion(rowRect, descriptionKey.Translate());
-            }
-            y += RowHeight;
-        }
-
     }
 }

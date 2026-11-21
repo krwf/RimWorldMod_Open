@@ -60,7 +60,7 @@ namespace KRWF.RimKata
             settings = null;
             if (pawn == null || target?.stances?.stunner.Stunned != true) return false;
             settings = RimKataTargetAccess.SettingsFor(pawn);
-            if (settings?.autoSubdueEnabled != true || !settings.subdueEnabled
+            if (!RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.AutoSubdue) || !RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.Subdue)
                 || pawn?.Spawned != true || pawn.Dead || pawn.Downed || !pawn.Awake()
                 || pawn.InMentalState || pawn.stances?.stunner.Stunned == true
                 || pawn.carryTracker == null || pawn.carryTracker.CarriedThing != null
@@ -95,7 +95,7 @@ namespace KRWF.RimKata
                 registry.pending.RemoveAt(i);
                 ClearFlag(pending);
                 if (!valid || !CanTake(pawn, pending.target, out _)
-                    || !RimKataEligibility.HasActiveRimKataAccess(pawn)) continue;
+                    || !RimKataEligibility.HasActiveAnyRimKataAccess(pawn)) continue;
                 Job hold = JobMaker.MakeJob(RimKataDefOf.RimKata_Subdue, pending.target);
                 hold.count = 1; // Automatic: already in Touch range, then remain in the hold toil.
                 hold.canUseRangedWeapon = false;

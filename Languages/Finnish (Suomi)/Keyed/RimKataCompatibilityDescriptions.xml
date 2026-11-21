@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <KRWF_RimKata_PatchContents>Korjausten tiedot</KRWF_RimKata_PatchContents>
+  <KRWF_RimKata_CompatibilityDescriptionIntro>Erillisiä yhteensopivuuskorjauksia käytetään vain modeihin, jotka ovat ristiriidassa RimKatan kanssa tai vaativat lisäintegraation.</KRWF_RimKata_CompatibilityDescriptionIntro>
+  <KRWF_RimKata_CompatibilityPartial>Osittain käytössä</KRWF_RimKata_CompatibilityPartial>
+  <KRWF_RimKata_CompatibilityNotApplied>Ei käytettävissä</KRWF_RimKata_CompatibilityNotApplied>
+  <KRWF_RimKata_CompatPSControl>Yhdistää syötteet, liikkeestä ampumisen, kaksi asetta ja erikoisasennot PS:n suorassa ohjauksessa.</KRWF_RimKata_CompatPSControl>
+  <KRWF_RimKata_CompatIWRendering>Säilyttää IW:n pääaseen piirron ja yhdistää toissijaisen aseen piirron.</KRWF_RimKata_CompatIWRendering>
+  <KRWF_RimKata_CompatIWCombat>Yhdistää IW:n taistelussa odottamisen ja lähihyökkäykset RimKatan taisteluun.</KRWF_RimKata_CompatIWCombat>
+  <KRWF_RimKata_CompatSidearmsUnarmed>Yhdistää molempien aseiden säilyttämisen ja palauttamisen, kun aseeton taistelu pakotetaan.</KRWF_RimKata_CompatSidearmsUnarmed>
+  <KRWF_RimKata_CompatSidearmsSecondary>Mahdollistaa toissijaisen aseen varustamisen hiiren keskipainikkeella.</KRWF_RimKata_CompatSidearmsSecondary>
+  <KRWF_RimKata_CompatPocketSandExchange>Säilyttää toissijaisen aseen aseita vaihdettaessa.</KRWF_RimKata_CompatPocketSandExchange>
+  <KRWF_RimKata_CompatMeleeAnimationRendering>Yhdistää toissijaisen aseen animaatiopiirron.</KRWF_RimKata_CompatMeleeAnimationRendering>
+  <KRWF_RimKata_CompatMeleeAnimationReplay>Yhdistää animoitujen lähihyökkäysten toiston asepaikkoihin.</KRWF_RimKata_CompatMeleeAnimationReplay>
+  <KRWF_RimKata_CompatDACDefense>Yhdistää väistöt, torjunnat, hipaisuvahingot ja asevalinnan.</KRWF_RimKata_CompatDACDefense>
+  <KRWF_RimKata_CompatInkDefense>Yhdistää lähiväistöt, torjunnat ja lisävahinkoon reagoinnin.</KRWF_RimKata_CompatInkDefense>
+  <KRWF_RimKata_CompatMonolynStorage>Mahdollistaa koodeksiin tai lyhtyyn tallennettujen aseiden varustamisen toissijaisiksi.</KRWF_RimKata_CompatMonolynStorage>
+  <KRWF_RimKata_CompatReboundSecondary>Yhdistää toissijaisen aseen heijastustarkistukset ja vahingon.</KRWF_RimKata_CompatReboundSecondary>
+  <KRWF_RimKata_CompatRunAndGunOpening>Siirtää liikkeestä ampumisen RimKata-taistelun aloitukseen.</KRWF_RimKata_CompatRunAndGunOpening>
+  <KRWF_RimKata_CompatMuzzleFlashPose>Yhdistää toissijaisen aseen ja erikoisasentojen suuliekin sijainnit.</KRWF_RimKata_CompatMuzzleFlashPose>
+  <KRWF_RimKata_CompatRatkinRendering>Yhdistää Ratkin-aseiden koon ja rekyylin kunkin asepaikan piirtoon.</KRWF_RimKata_CompatRatkinRendering>
+  <KRWF_RimKata_CompatSYSRendering>Yhdistää SYS:n huotrien piirron toissijaiseen aseeseen.</KRWF_RimKata_CompatSYSRendering>
+  <KRWF_RimKata_CompatPocketSandSecondary>Mahdollistaa toissijaisen aseen varustamisen hiiren keskipainikkeella.</KRWF_RimKata_CompatPocketSandSecondary>
+  <KRWF_RimKata_CompatCEAmmo>Yhdistää ammustarkistukset ja automaattisen lataamisen.</KRWF_RimKata_CompatCEAmmo>
+  <KRWF_RimKata_CompatCEAssistedReload>Yhdistää toissijaisen aseen avustetun lataamisen.</KRWF_RimKata_CompatCEAssistedReload>
+  <KRWF_RimKata_CompatCELoadout>Huomioi toissijaisen aseen painossa, tilavuudessa ja varusteiden luonnissa.</KRWF_RimKata_CompatCELoadout>
+  <KRWF_RimKata_CompatCEReload>Sallii lataustehtävien käyttää toissijaista asetta.</KRWF_RimKata_CompatCEReload>
+  <KRWF_RimKata_CompatCEGizmos>Näyttää toissijaisen aseen ammus- ja latauskomennot.</KRWF_RimKata_CompatCEGizmos>
+  <KRWF_RimKata_CompatCEFireModes>Yhdistää toissijaisen aseen tuli- ja tähtäystilojen komennot.</KRWF_RimKata_CompatCEFireModes>
+  <KRWF_RimKata_CompatCEFiring>Yhdistää RimKatan tulisyklin ja tarkkuuskorjaukset CE:n ammuntaan.</KRWF_RimKata_CompatCEFiring>
+  <KRWF_RimKata_CompatCEMelee>Yhdistää RimKatan puolustuksen CE:n lähihyökkäyksiin.</KRWF_RimKata_CompatCEMelee>
+  <KRWF_RimKata_CompatCERiposte>Yhdistää RimKatan puolustuksen CE:n vastaiskuvahinkoon.</KRWF_RimKata_CompatCERiposte>
+  <KRWF_RimKata_CompatCEProjectiles>Yhdistää RimKatan väistön ja torjunnan CE:n ammuksiin.</KRWF_RimKata_CompatCEProjectiles>
+  <KRWF_RimKata_CompatCEDirectionalFire>Yhdistää RimKatan hajautetun tulen CE:n ammuntaan.</KRWF_RimKata_CompatCEDirectionalFire>
+  <KRWF_RimKata_CompatCEGroundPose>Yhdistää RimKatan erikoisasennot CE:n ammuntaan.</KRWF_RimKata_CompatCEGroundPose>
+  <KRWF_RimKata_CompatMultiplayerRwmt>Synkronoi RimKata-komennot, kuten toissijaisen aseen, keskitetyt hyökkäykset, hajautetun tulen ja taltuttamisen.</KRWF_RimKata_CompatMultiplayerRwmt>
+  <KRWF_RimKata_CompatMultiplayerColony>Suorittaa RimKata-taistelun isännällä ja lähettää ase-, asento- ja taltutustilat muille pelaajille.</KRWF_RimKata_CompatMultiplayerColony>
+  <KRWF_RimKata_CompatMultiplayerTogether>Säilyttää RimKata-tilan hahmojen ja tehtävien siirrossa ja yhdistää komentovallan sekä taistelutilan vierailuilla ja hyökkäyksissä.</KRWF_RimKata_CompatMultiplayerTogether>
+  <KRWF_RimKata_CompatMultiplayerProfiles>Siirtää isännän profiilit pitäen henkilökohtaiset profiilit erillään.</KRWF_RimKata_CompatMultiplayerProfiles>
+  <KRWF_RimKata_CompatCESummary>Yhdistää toissijaisen aseen ammukset, lataamisen, tulitilat, komennot, painon ja tilavuuden. Liittää RimKatan väistöt, torjunnan, hajautetun tulen ja erikoisasennot CE:n ammuntaan, lähipuolustukseen ja ammusten käsittelyyn.</KRWF_RimKata_CompatCESummary>
+</LanguageData>

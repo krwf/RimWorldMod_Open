@@ -66,7 +66,7 @@ namespace KRWF.RimKata
 
         internal static bool ExtendsManualFireToRange(Pawn pawn)
             => HasManualFireInput(pawn)
-                && RimKataTargetAccess.SettingsFor(pawn)?.directionalFireEnabled == true;
+                && RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.DirectionalFire);
 
         private static bool OwnsManualCycle(RimKataWeaponCycleState cycle)
             => cycle?.weapon != null

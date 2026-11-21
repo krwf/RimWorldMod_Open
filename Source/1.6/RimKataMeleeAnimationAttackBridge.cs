@@ -11,6 +11,7 @@ namespace KRWF.RimKata
     {
         private static bool enabled;
         private static bool failed;
+        internal static bool Installed => enabled && !failed;
         private static Action consumeHitNotification;
 
         internal static void Apply(Harmony harmony)
@@ -127,6 +128,7 @@ namespace KRWF.RimKata
         private static void Fail(Exception exception)
         {
             enabled = false;
+            RimKataCompatibilityCatalog.Set("MeleeAnimation", "MeleeAnimationReplay", false);
             if (failed) return;
             failed = true;
             Log.Warning("[RimKata] Melee Animation secondary attack notifications disabled after an error: "

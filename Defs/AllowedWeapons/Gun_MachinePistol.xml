@@ -2,12 +2,13 @@
 <Defs>
   <KRWF.RimKata.RimKataAllowedWeaponDef>
     <defName>RimKata_AllowedWeapon_Gun_MachinePistol</defName>
-    <label>기관권총</label>
+    <label>RimKata prepared weapon</label>
     <schemaVersion>1</schemaVersion>
     <sourceDefName>Gun_MachinePistol</sourceDefName>
+    <sourceLabel>기관권총</sourceLabel>
     <sourceModId>Ludeon.RimWorld</sourceModId>
-    <sourceDefType>Verse.ThingDef, Assembly-CSharp, Version=1.6.9676.17735, Culture=neutral, PublicKeyToken=null</sourceDefType>
-    <fingerprint>7ca9f66f640f818c23995d4c71f252b0e5a43507695e6c0e21881cb49dcef47e</fingerprint>
+    <sourceDefType>Verse.ThingDef, Assembly-CSharp, Version=1.7.9819.35854, Culture=neutral, PublicKeyToken=null</sourceDefType>
+    <fingerprint>3e3a27b2bf70f2fc16cf3c9719afc9cc0ac2dfc7329a2f9c03fd6a511db66d34</fingerprint>
     <sourceXmlAvailable>true</sourceXmlAvailable>
     <sourceXmlStatus>Captured after XML patches and inheritance resolution.</sourceXmlStatus>
     <sourceWeapon>
@@ -53,6 +54,11 @@
             <compClass>CompQuality</compClass>
           </li>
           <li Class="CompProperties_Biocodable" />
+          <li Class="NewRatkin.CompProperties_WeaponGripType">
+            <gripTypes>
+              <li>OneHand</li>
+            </gripTypes>
+          </li>
         </comps>
         <graphicData>
           <onGroundRandomRotateAngle>35</onGroundRandomRotateAngle>
@@ -138,22 +144,34 @@
             <cooldownTime>2</cooldownTime>
           </li>
         </tools>
+        <modExtensions>
+          <li Class="VEF.Things.ThingDefExtension">
+            <usableWithShields>true</usableWithShields>
+          </li>
+          <li Class="MuzzleFlash.MuzzleFlashProps">
+            <def>MF_StandardMuzzleFalshTwo</def>
+            <drawSize>(0.6,0.6)</drawSize>
+            <offsets>
+              <li>(0.3,0.05)</li>
+            </offsets>
+          </li>
+        </modExtensions>
       </ThingDef>
     </sourceWeapon>
     <convertedVerbs>
       <li>
         <verbIndex>0</verbIndex>
-        <verbPropertiesType>Verse.VerbProperties, Assembly-CSharp, Version=1.6.9676.17735, Culture=neutral, PublicKeyToken=null</verbPropertiesType>
+        <verbPropertiesType>Verse.VerbProperties, Assembly-CSharp, Version=1.7.9819.35854, Culture=neutral, PublicKeyToken=null</verbPropertiesType>
         <convertSingleShot>true</convertSingleShot>
         <originalBurstCount>3</originalBurstCount>
         <originalBurstSpacing>7</originalBurstSpacing>
         <originalWarmupSeconds>0.5</originalWarmupSeconds>
         <convertedBurstCount>1</convertedBurstCount>
         <convertedBurstSpacing>7</convertedBurstSpacing>
-        <convertedWarmupSeconds>0.166666672</convertedWarmupSeconds>
+        <convertedWarmupSeconds>0.16666667</convertedWarmupSeconds>
         <timingBurstCount>3</timingBurstCount>
         <totalBurstSpacingTicks>14</totalBurstSpacingTicks>
-        <experienceCycleCorrectionSeconds>0.566666663</experienceCycleCorrectionSeconds>
+        <experienceCycleCorrectionSeconds>0.56666666</experienceCycleCorrectionSeconds>
       </li>
     </convertedVerbs>
   </KRWF.RimKata.RimKataAllowedWeaponDef>

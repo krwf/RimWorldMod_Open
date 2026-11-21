@@ -67,6 +67,9 @@ namespace KRWF.RimKata
                 return true;
             }
 
+            if (RimKataNativeAttack.TryGetOriginalAttackState(pawn, cycle, out result))
+                return true;
+
             if (cycle.cooldownTicksRemaining > 0)
             {
                 if (!cycle.rangedCooldown)
@@ -81,7 +84,9 @@ namespace KRWF.RimKata
                 && RimKataDualWeaponController.IsRangedCycleAction(pawn, cycle, closeCombatContext))
             {
                 result = new RimKataRangedAttackState(
-                    RimKataRangedAttackPhase.Aiming, new LocalTargetInfo(cycle.plannedTarget));
+                    RimKataRangedAttackPhase.Aiming, cycle.plannedDirectionalFireCell.IsValid
+                        ? new LocalTargetInfo(cycle.plannedDirectionalFireCell)
+                        : new LocalTargetInfo(cycle.plannedTarget));
                 return true;
             }
             return false;

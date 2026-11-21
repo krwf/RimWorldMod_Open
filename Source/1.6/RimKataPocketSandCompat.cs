@@ -39,6 +39,7 @@ namespace KRWF.RimKata
         {
             Type driver = RimKataActiveModTypes.Find("PocketSand.JobDriver_Equip");
             if (driver == null) return;
+            RimKataCompatibilityCatalog.Expect("PocketSand", driver, "Pocket Sand", "PocketSandExchange", "PocketSandSecondary");
             var harmony = new Harmony("krwf.rimkata.pocketsand");
             try
             {
@@ -63,10 +64,12 @@ namespace KRWF.RimKata
                     throw new InvalidOperationException("PocketSand equipment exchange API did not match.");
                 RimKataStartupPatches.Patch(harmony, exchange, transpiler: new HarmonyMethod(
                     typeof(RimKataPocketSandCompat), nameof(ExchangeTranspiler)));
+                RimKataCompatibilityCatalog.Set("PocketSand", "PocketSandExchange");
             }
             catch (Exception exception)
             {
                 harmony.UnpatchAll(harmony.Id);
+                RimKataCompatibilityCatalog.Set("PocketSand", "PocketSandExchange", false);
                 Log.Warning("[RimKata] PocketSand equipment exchange integration was not applied.\n" + exception);
             }
             ApplySecondaryClicks(driver.Assembly);
@@ -109,10 +112,12 @@ namespace KRWF.RimKata
                 RimKataStartupPatches.Patch(harmony,
                     AccessTools.Method(multi, "ProcessInput", new[] { typeof(Event) }),
                     prefix: new HarmonyMethod(typeof(RimKataPocketSandCompat), nameof(MultiInputPrefix)));
+                RimKataCompatibilityCatalog.Set("PocketSand", "PocketSandSecondary");
             }
             catch (Exception exception)
             {
                 harmony.UnpatchAll(harmony.Id);
+                RimKataCompatibilityCatalog.Set("PocketSand", "PocketSandSecondary", false);
                 Log.Warning("[RimKata] PocketSand secondary weapon click integration was not applied.\n" + exception);
             }
         }

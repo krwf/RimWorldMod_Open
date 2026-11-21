@@ -14,7 +14,7 @@ namespace KRWF.RimKata
                 && job.targetA.Thing is Building_Door door && door.Spawned && !door.Open
                 && pawn?.IsPlayerControlled == false
                 && RimKataEligibilityCache.IsCachedQualifiedPawn(pawn)
-                && RimKataTargetAccess.SettingsFor(pawn)?.breachEnabled == true;
+                && RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.Breach);
         }
 
         internal static void DiscardUnstarted(Pawn pawn, Job created)
@@ -80,6 +80,7 @@ namespace KRWF.RimKata
 
             bool player = ___pawn.IsPlayerControlled;
             Job replacement = null;
+            JobDriver originalDriver = ___pawn.jobs.curDriver;
             int originalStartTick = current.startTick;
             bool preserveTiming = false;
             if (target is Building_Door door && (!player || current.playerForced && ___pawn.Drafted))
@@ -106,6 +107,8 @@ namespace KRWF.RimKata
                     replacement.startTick = originalStartTick;
             }
             finally { RimKataBreachEvents.DiscardUnstarted(___pawn, replacement); }
+            if (___pawn.CurJob == current && ___pawn.jobs.curDriver == originalDriver)
+                return true;
             __result = false;
             return false;
         }
@@ -139,6 +142,8 @@ namespace KRWF.RimKata
             }
             finally { RimKataBreachEvents.DiscardUnstarted(actor, replacement); }
 
+            if (actor.CurJob == current && actor.jobs.curDriver == __instance)
+                return true;
             // After this skipped damage call, the native mining callback only resets its hit timer.
             return false;
         }

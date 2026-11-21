@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <KRWF_RimKata_PatchContents>Detalhes dos patches</KRWF_RimKata_PatchContents>
+  <KRWF_RimKata_CompatibilityDescriptionIntro>Só são aplicados patches de compatibilidade dedicados a mods que entrem em conflito com RimKata ou precisem de integração adicional.</KRWF_RimKata_CompatibilityDescriptionIntro>
+  <KRWF_RimKata_CompatibilityPartial>Aplicado parcialmente</KRWF_RimKata_CompatibilityPartial>
+  <KRWF_RimKata_CompatibilityNotApplied>Indisponível</KRWF_RimKata_CompatibilityNotApplied>
+  <KRWF_RimKata_CompatPSControl>Integra comandos, disparo em movimento, duas armas e posturas especiais durante o controlo direto com PS.</KRWF_RimKata_CompatPSControl>
+  <KRWF_RimKata_CompatIWRendering>Mantém a representação da arma principal de IW e integra a da arma secundária.</KRWF_RimKata_CompatIWRendering>
+  <KRWF_RimKata_CompatIWCombat>Liga a espera em combate e os ataques corpo a corpo de IW ao combate de RimKata.</KRWF_RimKata_CompatIWCombat>
+  <KRWF_RimKata_CompatSidearmsUnarmed>Integra guardar e reequipar ambas as armas ao forçar o combate desarmado.</KRWF_RimKata_CompatSidearmsUnarmed>
+  <KRWF_RimKata_CompatSidearmsSecondary>Permite equipar uma arma secundária com o botão central do rato.</KRWF_RimKata_CompatSidearmsSecondary>
+  <KRWF_RimKata_CompatPocketSandExchange>Preserva a arma secundária ao trocar de arma.</KRWF_RimKata_CompatPocketSandExchange>
+  <KRWF_RimKata_CompatMeleeAnimationRendering>Integra a representação animada da arma secundária.</KRWF_RimKata_CompatMeleeAnimationRendering>
+  <KRWF_RimKata_CompatMeleeAnimationReplay>Liga a reprodução dos ataques animados corpo a corpo aos espaços de armas.</KRWF_RimKata_CompatMeleeAnimationReplay>
+  <KRWF_RimKata_CompatDACDefense>Integra esquivas, defesas, danos de raspão e seleção de armas.</KRWF_RimKata_CompatDACDefense>
+  <KRWF_RimKata_CompatInkDefense>Integra esquivas corpo a corpo, defesas e reações a danos adicionais.</KRWF_RimKata_CompatInkDefense>
+  <KRWF_RimKata_CompatMonolynStorage>Permite equipar como secundárias as armas guardadas no códice ou na lanterna.</KRWF_RimKata_CompatMonolynStorage>
+  <KRWF_RimKata_CompatReboundSecondary>Integra as verificações de reflexão e os danos da arma secundária.</KRWF_RimKata_CompatReboundSecondary>
+  <KRWF_RimKata_CompatRunAndGunOpening>Transfere o disparo em movimento para o início do combate de RimKata.</KRWF_RimKata_CompatRunAndGunOpening>
+  <KRWF_RimKata_CompatMuzzleFlashPose>Integra as posições do clarão de disparo para armas secundárias e posturas especiais.</KRWF_RimKata_CompatMuzzleFlashPose>
+  <KRWF_RimKata_CompatRatkinRendering>Liga o tamanho e o recuo das armas Ratkin à representação de cada espaço.</KRWF_RimKata_CompatRatkinRendering>
+  <KRWF_RimKata_CompatSYSRendering>Integra a representação das bainhas SYS para a arma secundária.</KRWF_RimKata_CompatSYSRendering>
+  <KRWF_RimKata_CompatPocketSandSecondary>Permite equipar uma arma secundária com o botão central do rato.</KRWF_RimKata_CompatPocketSandSecondary>
+  <KRWF_RimKata_CompatCEAmmo>Liga as verificações de munição e a recarga automática.</KRWF_RimKata_CompatCEAmmo>
+  <KRWF_RimKata_CompatCEAssistedReload>Liga a recarga assistida da arma secundária.</KRWF_RimKata_CompatCEAssistedReload>
+  <KRWF_RimKata_CompatCELoadout>Inclui a arma secundária no peso, volume e geração de equipamento.</KRWF_RimKata_CompatCELoadout>
+  <KRWF_RimKata_CompatCEReload>Permite que as tarefas de recarga usem a arma secundária.</KRWF_RimKata_CompatCEReload>
+  <KRWF_RimKata_CompatCEGizmos>Mostra os comandos de munição e recarga da arma secundária.</KRWF_RimKata_CompatCEGizmos>
+  <KRWF_RimKata_CompatCEFireModes>Liga os comandos dos modos de disparo e mira da arma secundária.</KRWF_RimKata_CompatCEFireModes>
+  <KRWF_RimKata_CompatCEFiring>Liga o ciclo de disparo e os ajustes de precisão de RimKata aos disparos de CE.</KRWF_RimKata_CompatCEFiring>
+  <KRWF_RimKata_CompatCEMelee>Liga as defesas de RimKata aos ataques corpo a corpo de CE.</KRWF_RimKata_CompatCEMelee>
+  <KRWF_RimKata_CompatCERiposte>Liga as defesas de RimKata ao dano de contra-ataque de CE.</KRWF_RimKata_CompatCERiposte>
+  <KRWF_RimKata_CompatCEProjectiles>Liga as esquivas e interceções de RimKata aos projéteis de CE.</KRWF_RimKata_CompatCEProjectiles>
+  <KRWF_RimKata_CompatCEDirectionalFire>Liga o fogo disperso de RimKata aos disparos de CE.</KRWF_RimKata_CompatCEDirectionalFire>
+  <KRWF_RimKata_CompatCEGroundPose>Liga as posturas especiais de RimKata aos disparos de CE.</KRWF_RimKata_CompatCEGroundPose>
+  <KRWF_RimKata_CompatMultiplayerRwmt>Sincroniza comandos de RimKata, incluindo armas secundárias, ataques concentrados, fogo disperso e subjugação.</KRWF_RimKata_CompatMultiplayerRwmt>
+  <KRWF_RimKata_CompatMultiplayerColony>Processa o combate RimKata no anfitrião e envia estados de armas, posturas e subjugação aos outros jogadores.</KRWF_RimKata_CompatMultiplayerColony>
+  <KRWF_RimKata_CompatMultiplayerTogether>Preserva o estado RimKata nas transferências de personagens e tarefas e liga a autoridade dos comandos e o estado de combate durante visitas e ataques.</KRWF_RimKata_CompatMultiplayerTogether>
+  <KRWF_RimKata_CompatMultiplayerProfiles>Transfere os perfis do anfitrião mantendo os perfis pessoais separados.</KRWF_RimKata_CompatMultiplayerProfiles>
+  <KRWF_RimKata_CompatCESummary>Integra munição, recarga, modos de disparo, comandos, peso e volume da arma secundária. Liga esquivas, interceções, fogo disperso e posturas especiais de RimKata aos disparos, defesa corpo a corpo e projéteis de CE.</KRWF_RimKata_CompatCESummary>
+</LanguageData>

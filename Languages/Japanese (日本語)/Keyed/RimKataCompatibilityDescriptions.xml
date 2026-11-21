@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <KRWF_RimKata_PatchContents>パッチ内容</KRWF_RimKata_PatchContents>
+  <KRWF_RimKata_CompatibilityDescriptionIntro>RimKata と競合するか、追加の機能連携が必要な MOD にのみ専用の互換パッチを適用します。</KRWF_RimKata_CompatibilityDescriptionIntro>
+  <KRWF_RimKata_CompatibilityPartial>一部適用</KRWF_RimKata_CompatibilityPartial>
+  <KRWF_RimKata_CompatibilityNotApplied>適用不可</KRWF_RimKata_CompatibilityNotApplied>
+  <KRWF_RimKata_CompatPSControl>PS の直接操作中の入力・移動射撃・二刀流・特殊姿勢を連携させます。</KRWF_RimKata_CompatPSControl>
+  <KRWF_RimKata_CompatIWRendering>IW の主武器描画を維持し、副武器の描画を連携させます。</KRWF_RimKata_CompatIWRendering>
+  <KRWF_RimKata_CompatIWCombat>IW の戦闘待機と近接攻撃を RimKata の戦闘に連携させます。</KRWF_RimKata_CompatIWCombat>
+  <KRWF_RimKata_CompatSidearmsUnarmed>素手戦闘を強制した際の両武器の収納と復帰を連携させます。</KRWF_RimKata_CompatSidearmsUnarmed>
+  <KRWF_RimKata_CompatSidearmsSecondary>マウスの中ボタンで副武器を装備できるようにします。</KRWF_RimKata_CompatSidearmsSecondary>
+  <KRWF_RimKata_CompatPocketSandExchange>武器の持ち替え時に副武器を保持します。</KRWF_RimKata_CompatPocketSandExchange>
+  <KRWF_RimKata_CompatMeleeAnimationRendering>副武器のアニメーション描画を連携させます。</KRWF_RimKata_CompatMeleeAnimationRendering>
+  <KRWF_RimKata_CompatMeleeAnimationReplay>近接アニメーションの攻撃再生と武器スロットを連携させます。</KRWF_RimKata_CompatMeleeAnimationReplay>
+  <KRWF_RimKata_CompatDACDefense>回避・受け流し・かすり傷・武器選択を連携させます。</KRWF_RimKata_CompatDACDefense>
+  <KRWF_RimKata_CompatInkDefense>近接回避・受け流し・追加ダメージへの反応を連携させます。</KRWF_RimKata_CompatInkDefense>
+  <KRWF_RimKata_CompatMonolynStorage>コーデックスやランタンに保管した武器を副武器として装備できるようにします。</KRWF_RimKata_CompatMonolynStorage>
+  <KRWF_RimKata_CompatReboundSecondary>副武器の反射判定とダメージを連携させます。</KRWF_RimKata_CompatReboundSecondary>
+  <KRWF_RimKata_CompatRunAndGunOpening>移動射撃から RimKata の戦闘開始へ引き継ぎます。</KRWF_RimKata_CompatRunAndGunOpening>
+  <KRWF_RimKata_CompatMuzzleFlashPose>副武器と特殊姿勢でのマズルフラッシュの位置を連携させます。</KRWF_RimKata_CompatMuzzleFlashPose>
+  <KRWF_RimKata_CompatRatkinRendering>Ratkin 武器の大きさと反動を各スロットの描画に連携させます。</KRWF_RimKata_CompatRatkinRendering>
+  <KRWF_RimKata_CompatSYSRendering>SYS の鞘の描画を副武器に連携させます。</KRWF_RimKata_CompatSYSRendering>
+  <KRWF_RimKata_CompatPocketSandSecondary>マウスの中ボタンで副武器を装備できるようにします。</KRWF_RimKata_CompatPocketSandSecondary>
+  <KRWF_RimKata_CompatCEAmmo>弾薬確認と自動リロードを連携させます。</KRWF_RimKata_CompatCEAmmo>
+  <KRWF_RimKata_CompatCEAssistedReload>副武器の補助リロードを連携させます。</KRWF_RimKata_CompatCEAssistedReload>
+  <KRWF_RimKata_CompatCELoadout>重量・かさばり・装備生成の処理に副武器を含めます。</KRWF_RimKata_CompatCELoadout>
+  <KRWF_RimKata_CompatCEReload>リロード作業で副武器を使用できるようにします。</KRWF_RimKata_CompatCEReload>
+  <KRWF_RimKata_CompatCEGizmos>副武器の弾薬・リロードのギズモを表示します。</KRWF_RimKata_CompatCEGizmos>
+  <KRWF_RimKata_CompatCEFireModes>副武器の射撃・照準モードのギズモを連携させます。</KRWF_RimKata_CompatCEFireModes>
+  <KRWF_RimKata_CompatCEFiring>RimKata の発射サイクルと命中補正を CE の射撃に連携させます。</KRWF_RimKata_CompatCEFiring>
+  <KRWF_RimKata_CompatCEMelee>RimKata の防御処理を CE の近接攻撃に連携させます。</KRWF_RimKata_CompatCEMelee>
+  <KRWF_RimKata_CompatCERiposte>RimKata の防御処理を CE の反撃ダメージに連携させます。</KRWF_RimKata_CompatCERiposte>
+  <KRWF_RimKata_CompatCEProjectiles>RimKata の回避・迎撃を CE の投射物に連携させます。</KRWF_RimKata_CompatCEProjectiles>
+  <KRWF_RimKata_CompatCEDirectionalFire>RimKata の乱射処理を CE の射撃に連携させます。</KRWF_RimKata_CompatCEDirectionalFire>
+  <KRWF_RimKata_CompatCEGroundPose>RimKata の特殊姿勢を CE の射撃に連携させます。</KRWF_RimKata_CompatCEGroundPose>
+  <KRWF_RimKata_CompatMultiplayerRwmt>副武器装備・集中攻撃・乱射・制圧などの RimKata の命令を同期します。</KRWF_RimKata_CompatMultiplayerRwmt>
+  <KRWF_RimKata_CompatMultiplayerColony>ホスト側で RimKata の戦闘を処理し、武器・姿勢・制圧状態を他のプレイヤーに送ります。</KRWF_RimKata_CompatMultiplayerColony>
+  <KRWF_RimKata_CompatMultiplayerTogether>ポーンと作業の転送時に RimKata の状態を保持し、訪問・襲撃中の命令権限と戦闘状態を連携させます。</KRWF_RimKata_CompatMultiplayerTogether>
+  <KRWF_RimKata_CompatMultiplayerProfiles>個人プロファイルを分離したままホストのプロファイルを転送します。</KRWF_RimKata_CompatMultiplayerProfiles>
+  <KRWF_RimKata_CompatCESummary>副武器の弾薬・リロード・射撃モード・ギズモと重量・かさばりの計算を連携させます。CE の射撃・近接防御・投射物処理に RimKata の回避・迎撃・乱射・特殊姿勢を連携させます。</KRWF_RimKata_CompatCESummary>
+</LanguageData>

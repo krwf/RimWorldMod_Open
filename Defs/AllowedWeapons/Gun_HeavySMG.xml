@@ -2,12 +2,13 @@
 <Defs>
   <KRWF.RimKata.RimKataAllowedWeaponDef>
     <defName>RimKata_AllowedWeapon_Gun_HeavySMG</defName>
-    <label>기관단총</label>
+    <label>RimKata prepared weapon</label>
     <schemaVersion>1</schemaVersion>
     <sourceDefName>Gun_HeavySMG</sourceDefName>
+    <sourceLabel>기관단총</sourceLabel>
     <sourceModId>Ludeon.RimWorld</sourceModId>
-    <sourceDefType>Verse.ThingDef, Assembly-CSharp, Version=1.6.9676.17735, Culture=neutral, PublicKeyToken=null</sourceDefType>
-    <fingerprint>c693cc230037099aefa7e2eef6dd885d871f4cdb18d2946fb220cd51b56e5cf6</fingerprint>
+    <sourceDefType>Verse.ThingDef, Assembly-CSharp, Version=1.7.9819.35854, Culture=neutral, PublicKeyToken=null</sourceDefType>
+    <fingerprint>a56417d51611633e0812c56b3706d9bc507b0fd1ed9c8b55c46c15bddf9db304</fingerprint>
     <sourceXmlAvailable>true</sourceXmlAvailable>
     <sourceXmlStatus>Captured after XML patches and inheritance resolution.</sourceXmlStatus>
     <sourceWeapon>
@@ -141,22 +142,32 @@
             <cooldownTime>2</cooldownTime>
           </li>
         </tools>
+        <modExtensions>
+          <li Class="ArmouryTactics.TwoHander" />
+          <li Class="MuzzleFlash.MuzzleFlashProps">
+            <def>MF_StandardMuzzleFalshTwo</def>
+            <drawSize>(0.6,0.6)</drawSize>
+            <offsets>
+              <li>(0.43,0.1)</li>
+            </offsets>
+          </li>
+        </modExtensions>
       </ThingDef>
     </sourceWeapon>
     <convertedVerbs>
       <li>
         <verbIndex>0</verbIndex>
-        <verbPropertiesType>Verse.VerbProperties, Assembly-CSharp, Version=1.6.9676.17735, Culture=neutral, PublicKeyToken=null</verbPropertiesType>
+        <verbPropertiesType>Verse.VerbProperties, Assembly-CSharp, Version=1.7.9819.35854, Culture=neutral, PublicKeyToken=null</verbPropertiesType>
         <convertSingleShot>true</convertSingleShot>
         <originalBurstCount>3</originalBurstCount>
         <originalBurstSpacing>11</originalBurstSpacing>
         <originalWarmupSeconds>0.9</originalWarmupSeconds>
         <convertedBurstCount>1</convertedBurstCount>
         <convertedBurstSpacing>11</convertedBurstSpacing>
-        <convertedWarmupSeconds>0.299999982</convertedWarmupSeconds>
+        <convertedWarmupSeconds>0.29999998</convertedWarmupSeconds>
         <timingBurstCount>3</timingBurstCount>
         <totalBurstSpacingTicks>22</totalBurstSpacingTicks>
-        <experienceCycleCorrectionSeconds>0.966666639</experienceCycleCorrectionSeconds>
+        <experienceCycleCorrectionSeconds>0.9666667</experienceCycleCorrectionSeconds>
       </li>
     </convertedVerbs>
   </KRWF.RimKata.RimKataAllowedWeaponDef>

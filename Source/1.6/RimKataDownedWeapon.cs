@@ -20,6 +20,7 @@ namespace KRWF.RimKata
         internal ThingWithComps originalPrimary;
         internal bool recoveryJobIssued;
         internal bool restoring;
+        internal bool firePreparationFailed;
 
         public void ExposeData()
         {
@@ -89,20 +90,28 @@ namespace KRWF.RimKata
             foreach (RimKataDownedWeaponState state in
                 new List<RimKataDownedWeaponState>(states.Values))
             {
-                if (state.pawn.Dead || !RimKataDownedWeaponUtility.StillHeld(state))
+                try
                 {
-                    states.Remove(state.pawn);
-                    continue;
+                    if (state.pawn.Dead || !RimKataDownedWeaponUtility.StillHeld(state))
+                    {
+                        states.Remove(state.pawn);
+                        continue;
+                    }
+                    state.activeDowned &= state.pawn.Downed;
+                    if (!state.activeDowned && !state.promotedSecondary)
+                    {
+                        states.Remove(state.pawn);
+                        continue;
+                    }
+                    RimKataDownedWeaponUtility.RefreshRecovery(state);
+                    if (state.activeDowned)
+                        RimKataCrawlFireUtility.NotifyRetained(state.pawn);
                 }
-                state.activeDowned &= state.pawn.Downed;
-                if (!state.activeDowned && !state.promotedSecondary)
+                catch (Exception exception)
                 {
-                    states.Remove(state.pawn);
-                    continue;
+                    state.firePreparationFailed = true;
+                    RimKataCrawlFireUtility.ReportFailure(state, exception);
                 }
-                RimKataDownedWeaponUtility.RefreshRecovery(state);
-                if (state.activeDowned)
-                    RimKataCrawlFireUtility.NotifyRetained(state.pawn);
             }
             saved?.Clear();
         }
@@ -158,7 +167,7 @@ namespace KRWF.RimKata
             }
             ThingWithComps primary = pawn.equipment?.Primary;
             if (!pawn.Spawned || pawn.Dead
-                || RimKataTargetAccess.SettingsFor(pawn)?.crawlFireEnabled != true
+                || !RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.CrawlFire)
                 || !RimKataWeaponSlotUtility.CanUseOneHandWeapon(pawn, primary)
                 || !RimKataGroundPoseHead.Supports(pawn))
                 return null;

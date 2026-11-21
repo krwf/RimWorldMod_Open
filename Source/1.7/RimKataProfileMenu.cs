@@ -12,7 +12,7 @@ namespace KRWF.RimKata
         internal static string DisplayName(RimKataStoredProfile profile)
         {
             if (profile == null) return "KRWF_RimKata_Profile".Translate();
-            return profile.Version < RimKataProfileStore.CurrentProfileVersion
+            return profile.Version == 0
                 ? profile.Name.Colorize(Color.yellow) : profile.Name;
         }
 

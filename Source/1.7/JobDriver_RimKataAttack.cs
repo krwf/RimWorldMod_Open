@@ -907,13 +907,19 @@ namespace KRWF.RimKata
     {
         [ThreadStatic] private static Verb orderedMeleeVerb;
 
+        public struct OrderScope
+        {
+            internal bool entered;
+            internal Verb previous;
+        }
+
         internal static Verb OrderedMeleeVerbFor(Pawn pawn, Job job)
             => job?.def == JobDefOf.AttackMelee && job.playerForced
                 && orderedMeleeVerb?.CasterPawn == pawn ? orderedMeleeVerb : null;
 
-        public static bool Prefix(Verb __instance, LocalTargetInfo target, out Verb __state)
+        public static bool Prefix(Verb __instance, LocalTargetInfo target, out OrderScope __state)
         {
-            __state = orderedMeleeVerb;
+            __state = new OrderScope { entered = true, previous = orderedMeleeVerb };
             orderedMeleeVerb = null;
             Pawn pawn = __instance?.CasterPawn;
             if (RimKataSubdueCombat.TryHandleWeaponOrder(__instance, target)) return false;
@@ -1041,9 +1047,9 @@ namespace KRWF.RimKata
             return false;
         }
 
-        public static void Finalizer(Verb __state)
+        public static void Finalizer(OrderScope __state)
         {
-            orderedMeleeVerb = __state;
+            if (__state.entered) orderedMeleeVerb = __state.previous;
         }
     }
 
@@ -2110,7 +2116,7 @@ namespace KRWF.RimKata
         {
             Thing threat = pawn?.mindState?.meleeThreat;
             if (pawn?.Map == null
-                || !RimKataEligibility.HasActiveRimKataAccess(pawn)
+                || !RimKataEligibility.HasActiveAnyRimKataAccess(pawn)
                 || RimKataDualWeaponController.CounterattackControlEnabled(pawn)
                 || pawn.Drafted
                 || pawn.InMentalState
@@ -2166,7 +2172,7 @@ namespace KRWF.RimKata
                 || job?.def != JobDefOf.AttackMelee
                 || job.playerForced
                 || !job.targetA.HasThing
-                || !RimKataEligibility.HasRimKataAccess(pawn)
+                || !RimKataEligibility.HasAnyRimKataAccess(pawn)
                 || RimKataTargeting.IsAutomaticEnemy(
                     pawn,
                     job.targetA.Thing))
@@ -2206,7 +2212,7 @@ namespace KRWF.RimKata
                 return;
             }
 
-            if (!RimKataEligibility.HasRimKataAccess(pawn))
+            if (!RimKataEligibility.HasAnyRimKataAccess(pawn))
             {
                 return;
             }

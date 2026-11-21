@@ -15,16 +15,19 @@ namespace KRWF.RimKata
             internal RimKataActivationStatItem item;
             internal RimKataStatActivationRule rule;
             internal Changes changes;
+            internal bool global;
         }
         private sealed class Watch
         {
             internal Pawn pawn;
             internal Map map;
             internal bool[] matches, known;
+            internal float[] values;
+            internal RimKataActivationStatItem.ReadResult[] readResults;
             internal bool qualified, reading, monitoring, resolved;
             internal int qualificationRetry = -1;
             internal int scheduled = -1, nextPeriodic, nextEvent;
-            internal Changes pending;
+            internal Changes pending, watchedChanges;
         }
         private struct Due
         {
@@ -40,9 +43,10 @@ namespace KRWF.RimKata
         private const int Period = 250, EventInterval = 60, Budget = 8;
         private static readonly List<Prepared> rules = new List<Prepared>();
         private static readonly HashSet<RecordDef> records = new HashSet<RecordDef>();
+        private static readonly Dictionary<string, int> indices = new Dictionary<string, int>(StringComparer.Ordinal);
         private static readonly Dictionary<Pawn, Watch> watches = new Dictionary<Pawn, Watch>();
         private static readonly Dictionary<Map, MapSchedule> maps = new Dictionary<Map, MapSchedule>();
-        private static bool health, periodic;
+        private static bool health, periodic, hasGlobalRules;
         [ThreadStatic] private static Pawn evaluating;
         internal static bool Enabled => rules.Count != 0;
         internal static bool HasScheduledWork => maps.Count != 0;
@@ -62,30 +66,41 @@ namespace KRWF.RimKata
                     if (item == null) continue;
                     next.Add(new Prepared
                     {
-                        item = item,
+                        item = item, global = true,
                         rule = new RimKataStatActivationRule
                         { key = rule.key, enabled = true, comparison = rule.comparison, value = rule.value },
                         changes = item.Record != null ? Changes.Record
                             : item.NeedsPeriodic ? Changes.Periodic : Changes.Health
                     });
                 }
+            foreach (string key in RimKataFeatureAccess.StatKeys)
+            {
+                if (next.Exists(value => value.rule.key == key)) continue;
+                RimKataActivationStatItem item = RimKataActivationStatCatalog.Find(key);
+                if (item == null) continue;
+                next.Add(new Prepared { item = item, rule = new RimKataStatActivationRule { key = key, enabled = true },
+                    changes = item.Record != null ? Changes.Record : item.NeedsPeriodic ? Changes.Periodic : Changes.Health });
+            }
             bool changed = next.Count != rules.Count;
             for (int i = 0; !changed && i < next.Count; i++)
                 changed = next[i].rule.key != rules[i].rule.key
                     || next[i].rule.comparison != rules[i].rule.comparison
-                    || next[i].rule.value != rules[i].rule.value;
+                    || next[i].rule.value != rules[i].rule.value || next[i].global != rules[i].global;
             if (!changed) return false;
             // Settings can replace stat rules while a publication retry still owns this watch.
             foreach (Watch watch in new List<Watch>(watches.Values)) StopMonitoring(watch.pawn);
             rules.Clear();
             rules.AddRange(next);
             records.Clear();
-            health = periodic = false;
+            indices.Clear();
+            for (int i = 0; i < rules.Count; i++) indices[rules[i].rule.key] = i;
+            health = periodic = hasGlobalRules = false;
             foreach (Prepared prepared in rules)
             {
                 if (prepared.item.Record != null) records.Add(prepared.item.Record);
                 health |= prepared.item.IsHealth;
                 periodic |= prepared.item.NeedsPeriodic;
+                hasGlobalRules |= prepared.global;
             }
             return true;
         }
@@ -102,6 +117,8 @@ namespace KRWF.RimKata
             qualified = false;
             if (pawn?.health == null) return false;
             if (!Enabled || pawn.Dead) return true;
+            if (!hasGlobalRules && !RimKataFeatureAccess.NeedsStats(pawn))
+            { StopMonitoring(pawn); return true; }
             if (monitor && (!RimKataEligibility.FactionEffectsEnabled(pawn)
                 || RimKataTargetAccess.IsEnabled(pawn)))
             { StopMonitoring(pawn); return true; }
@@ -111,7 +128,16 @@ namespace KRWF.RimKata
                 else if (existing.monitoring)
                 {
                     // Re-evaluate in place; do not discard pending events or the map schedule.
-                    if (refresh && !existing.reading) Evaluate(existing, Changes.All);
+                    if (refresh && !existing.reading)
+                    {
+                        bool wasPeriodic = (existing.watchedChanges & Changes.Periodic) != 0;
+                        Evaluate(existing, Changes.All);
+                        if (!wasPeriodic && (existing.watchedChanges & Changes.Periodic) != 0)
+                        {
+                            existing.nextPeriodic = Now + 1 + (pawn.thingIDNumber & int.MaxValue) % Period;
+                            Schedule(existing, existing.nextPeriodic);
+                        }
+                    }
                     qualified = existing.qualified;
                     return existing.resolved;
                 }
@@ -123,9 +149,11 @@ namespace KRWF.RimKata
             Watch watch = track ? GetWatch(pawn) : new Watch { pawn = pawn, map = pawn.Map };
             watch.matches = new bool[rules.Count];
             watch.known = new bool[rules.Count];
+            watch.values = new float[rules.Count];
+            watch.readResults = new RimKataActivationStatItem.ReadResult[rules.Count];
             watch.monitoring = track;
             Evaluate(watch, Changes.All);
-            if (track && periodic)
+            if (track && (watch.watchedChanges & Changes.Periodic) != 0)
             {
                 watch.nextPeriodic = Now + 1 + (pawn.thingIDNumber & int.MaxValue) % Period;
                 Schedule(watch, watch.nextPeriodic);
@@ -175,10 +203,13 @@ namespace KRWF.RimKata
             try
             {
                 bool any = false, allKnown = true;
+                watch.watchedChanges = Changes.None;
                 for (int i = 0; i < rules.Count; i++)
                 {
                     Prepared prepared = rules[i];
-                    if ((prepared.changes & changes) != 0)
+                    bool needed = prepared.global || RimKataFeatureAccess.NeedsStat(watch.pawn, prepared.rule.key);
+                    if (needed) watch.watchedChanges |= prepared.changes;
+                    if (needed && (prepared.changes & changes) != 0)
                     {
                         var result = prepared.item.ReadCurrent(watch.pawn, out float value);
                         if (result == RimKataActivationStatItem.ReadResult.Unavailable)
@@ -190,13 +221,18 @@ namespace KRWF.RimKata
                         }
                         else
                         {
+                            watch.values[i] = value;
+                            watch.readResults[i] = result;
                             watch.matches[i] = result == RimKataActivationStatItem.ReadResult.Value
                                 && prepared.item.Compare(value, prepared.rule);
                             watch.known[i] = true;
                         }
                     }
-                    any |= watch.matches[i];
-                    allKnown &= watch.known[i];
+                    if (prepared.global)
+                    {
+                        any |= watch.matches[i];
+                        allKnown &= watch.known[i];
+                    }
                 }
                 watch.qualified = any;
                 watch.resolved = any || allKnown;
@@ -204,8 +240,32 @@ namespace KRWF.RimKata
             finally { evaluating = previous; watch.reading = false; }
         }
 
+
+        internal static bool TryReadValue(Pawn pawn, string key, out float value,
+            out RimKataActivationStatItem.ReadResult result)
+        {
+            value = 0f;
+            result = RimKataActivationStatItem.ReadResult.NotApplicable;
+            if (!indices.TryGetValue(key ?? string.Empty, out int index)) return true;
+            if (pawn?.Spawned != true)
+            {
+                if (evaluating == pawn) return false;
+                Pawn previous = evaluating;
+                evaluating = pawn;
+                try { result = rules[index].item.ReadCurrent(pawn, out value); }
+                finally { evaluating = previous; }
+                return result != RimKataActivationStatItem.ReadResult.Unavailable;
+            }
+            if (!watches.TryGetValue(pawn, out Watch watch) || watch.known == null
+                || index >= watch.known.Length || !watch.known[index]) return false;
+            value = watch.values[index];
+            result = watch.readResults[index];
+            return true;
+        }
+
         internal static void NotifyHealth(Pawn pawn)
         {
+            if (RimKataWeaponEffects.IsInternalHealthChange(pawn)) return;
             if (HealthEnabled) Mark(pawn, Changes.Health | Changes.Periodic);
         }
 
@@ -218,6 +278,8 @@ namespace KRWF.RimKata
         {
             if (pawn == null || !watches.TryGetValue(pawn, out Watch watch)
                 || !watch.monitoring || watch.reading) return;
+            changes &= watch.watchedChanges;
+            if (changes == Changes.None) return;
             watch.pending |= changes;
             Schedule(watch, Math.Max(Now + 1, watch.nextEvent));
         }
@@ -249,7 +311,8 @@ namespace KRWF.RimKata
                 if (remaining-- <= 0) { Schedule(watch, now + 1); continue; }
                 Changes changes = watch.pending;
                 watch.pending = Changes.None;
-                if (watch.monitoring && periodic && now >= watch.nextPeriodic)
+                if (watch.monitoring && (watch.watchedChanges & Changes.Periodic) != 0
+                    && now >= watch.nextPeriodic)
                 {
                     changes |= Changes.Periodic;
                     watch.nextPeriodic = now + Period;
@@ -258,7 +321,8 @@ namespace KRWF.RimKata
                 bool previouslyResolved = watch.resolved;
                 if (watch.monitoring) Evaluate(watch, changes);
                 watch.nextEvent = now + EventInterval;
-                if (watch.monitoring && (previous != watch.qualified || previouslyResolved != watch.resolved))
+                if (watch.monitoring && (previous != watch.qualified || previouslyResolved != watch.resolved
+                    || RimKataFeatureAccess.NeedsStats(watch.pawn)))
                     RimKataEligibilityCache.RefreshStatSource(watch.pawn);
                 if (watch.qualificationRetry >= 0 && now >= watch.qualificationRetry)
                 {
@@ -267,7 +331,8 @@ namespace KRWF.RimKata
                 }
                 if (watches.TryGetValue(watch.pawn, out Watch current) && current == watch)
                 {
-                    if (watch.monitoring && periodic) Schedule(watch, watch.nextPeriodic);
+                    if (watch.monitoring && (watch.watchedChanges & Changes.Periodic) != 0)
+                        Schedule(watch, watch.nextPeriodic);
                     if (watch.qualificationRetry >= 0) Schedule(watch, watch.qualificationRetry);
                     else if (!watch.monitoring) Forget(watch.pawn);
                 }

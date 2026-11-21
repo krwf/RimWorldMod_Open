@@ -17,6 +17,8 @@ namespace KRWF.RimKata
         internal HediffDef[] ManagerDefs, Effects;
         internal StatDef[] ChangedStats = Array.Empty<StatDef>();
         internal MethodInfo[] AnalyzedMethods;
+        internal MethodBase[] DependencyMethods = Array.Empty<MethodBase>();
+        internal MethodInfo[] CallbackSlots = Array.Empty<MethodInfo>();
     }
 
     // Discover original execution and its scoped storage accesses. No gain/reset behavior is inferred.
@@ -28,8 +30,6 @@ namespace KRWF.RimKata
         private static readonly HashSet<MethodBase> ScopedAccesses = BuildScopedAccesses();
         private static readonly HashSet<MethodInfo> PresentationEntries = BuildPresentationEntries();
 
-        internal static bool TryAnalyze(RimKataWeaponExecutionPlan execution, out RimKataWeaponEffectPlan plan)
-            => TryAnalyze(execution, out plan, out _);
 
         internal static bool TryAnalyze(RimKataWeaponExecutionPlan execution, out RimKataWeaponEffectPlan plan, out string reason)
         {
@@ -82,9 +82,14 @@ namespace KRWF.RimKata
                 if (effects.Count == 0)
                     return Fail("Declared managers have no traceable stat-effect definitions; original ownership is retained.", out reason);
 
-                var graph = new Graph(execution.VerbType, owners, definitions);
-                foreach (Type owner in owners) graph.AddOwner(owner);
-                if (!graph.Inspect(out reason)) return false;
+                Graph graph = null;
+                for (int attempt = 0; attempt < 3; attempt++)
+                {
+                    graph = new Graph(execution.Def, execution.VerbType, owners, definitions);
+                    foreach (Type owner in owners) graph.AddOwner(owner);
+                    if (graph.Inspect(out reason)) break;
+                    if (!graph.SnapshotChanged || attempt == 2) return false;
+                }
                 if (graph.Methods.Count == 0)
                     return Fail("No custom effect execution was available to connect.", out reason);
                 plan = new RimKataWeaponEffectPlan
@@ -92,7 +97,9 @@ namespace KRWF.RimKata
                     WeaponDef = execution.Def, VerbType = execution.VerbType,
                     ManagerDefs = managers.ToArray(), Effects = effects.ToArray(),
                     ChangedStats = ChangedStats(effects),
-                    AnalyzedMethods = graph.Methods.ToArray()
+                    AnalyzedMethods = graph.Methods.ToArray(),
+                    DependencyMethods = graph.Dependencies.Cast<MethodBase>().Concat(graph.CallbackDependencies).Distinct().ToArray(),
+                    CallbackSlots = graph.CallbackSlots.ToArray()
                 };
                 return true;
             }
@@ -200,18 +207,27 @@ namespace KRWF.RimKata
 
         private sealed class Graph
         {
+            private readonly ThingDef weaponDef;
             private readonly Type verbType;
             private readonly HashSet<Type> owners;
             private readonly HashSet<HediffDef> definitions;
-            private readonly Queue<(MethodBase method, int depth)> pending = new Queue<(MethodBase, int)>();
+            private readonly Queue<(MethodBase method, int depth, ulong verbArguments)> pending = new Queue<(MethodBase, int, ulong)>();
             private readonly HashSet<MethodBase> seen = new HashSet<MethodBase>();
-            private readonly HashSet<MethodBase> inspectedPatches = new HashSet<MethodBase>();
+            private readonly HashSet<(MethodBase, ulong)> contexts = new HashSet<(MethodBase, ulong)>();
+            private readonly HashSet<(MethodBase, ulong)> inspectedPatches = new HashSet<(MethodBase, ulong)>();
+            private readonly HashSet<MethodBase> callbackMethods = new HashSet<MethodBase>();
             internal readonly HashSet<MethodInfo> Methods = new HashSet<MethodInfo>();
+            internal readonly HashSet<MethodInfo> Dependencies = new HashSet<MethodInfo>();
+            internal readonly HashSet<MethodBase> CallbackDependencies = new HashSet<MethodBase>();
+            internal readonly HashSet<MethodInfo> CallbackSlots = new HashSet<MethodInfo>();
+            internal bool SnapshotChanged;
             private string failure;
             private int instructions;
 
-            internal Graph(Type verbType, HashSet<Type> owners, HashSet<HediffDef> definitions)
-            { this.verbType = verbType; this.owners = owners; this.definitions = definitions; }
+            internal Graph(ThingDef weaponDef, Type verbType, HashSet<Type> owners, HashSet<HediffDef> definitions)
+            {
+                this.weaponDef = weaponDef; this.verbType = verbType; this.owners = owners; this.definitions = definitions;
+            }
             internal void AddOwner(Type owner)
             {
                 // Presentation callbacks are not independent effect lifecycle entries.
@@ -219,14 +235,19 @@ namespace KRWF.RimKata
                 for (Type type = owner; Custom(type); type = type.BaseType)
                 {
                     foreach (MethodInfo method in type.GetMethods(Fields | BindingFlags.Static))
-                        if (method.IsVirtual && !PresentationEntries.Contains(method.GetBaseDefinition())) Add(method);
-                    foreach (ConstructorInfo constructor in type.GetConstructors(Fields)) Add(constructor);
+                        if (method.IsVirtual && !PresentationEntries.Contains(method.GetBaseDefinition()))
+                            Add(method, verbArguments: typeof(Verb).IsAssignableFrom(owner) ? 1UL : 0);
+                    foreach (ConstructorInfo constructor in type.GetConstructors(Fields))
+                        Add(constructor, verbArguments: typeof(Verb).IsAssignableFrom(owner) ? 1UL : 0);
                 }
             }
 
-            private void Add(MethodBase method, int depth = 0)
+            private void Add(MethodBase method, int depth = 0, ulong verbArguments = 0)
             {
-                if (method == null || failure != null || seen.Contains(method) || UsesOtherComponent(method)) return;
+                if (method == null || failure != null || UsesOtherComponent(method)) return;
+                verbArguments = BodyArguments(method, verbArguments);
+                var context = (method, verbArguments);
+                if (contexts.Contains(context)) return;
                 // These API entries and all of their external hooks execute in the
                 // original health snapshots. Health.Initialize validates their mutation sites.
                 // The weapon graph must not expand unrelated health/graphics callbacks again.
@@ -235,43 +256,127 @@ namespace KRWF.RimKata
                 if (custom && depth > RimKataWeaponExecutionDiscovery.MaximumDepth)
                 { failure = "The connected effect graph exceeded " + RimKataWeaponExecutionDiscovery.MaximumDepth + " call levels at " + method; return; }
                 bool rewrittenHelper = false;
-                if ((custom || method.DeclaringType?.Assembly == GameAssembly) && inspectedPatches.Add(method))
+                if (inspectedPatches.Count >= RimKataWeaponExecutionDiscovery.MaximumContexts)
+                { failure = "The connected effect graph exceeded its receiver-context limit."; return; }
+                if ((custom || method.DeclaringType?.Assembly == GameAssembly) && inspectedPatches.Add(context))
                 {
                     Patches patches = Harmony.GetPatchInfo(method);
                     if (patches != null)
                     {
                         foreach (Patch patch in patches.Prefixes)
-                            if (!ExcludesWeapon(patch.PatchMethod, method)) Add(patch.PatchMethod, depth + 1);
+                            if (!ExcludesWeapon(patch.PatchMethod, method, verbArguments)) AddPatch(patch.PatchMethod, method, depth + 1, verbArguments, true);
                         foreach (Patch patch in patches.Postfixes.Concat(patches.Finalizers))
-                            if (patch.PatchMethod?.DeclaringType?.Assembly != OwnAssembly) Add(patch.PatchMethod, depth + 1);
+                            if (!ExcludesPatch(patch.PatchMethod, method, verbArguments)) AddPatch(patch.PatchMethod, method, depth + 1, verbArguments);
                         foreach (string kind in new[] { "InnerPrefixes", "InnerPostfixes", "InnerFinalizers" })
                             foreach (Patch patch in RimKataWeaponExecutionPlans.ExtraPatches(patches, kind))
-                                if (patch.PatchMethod?.DeclaringType?.Assembly != OwnAssembly
-                                    && (kind != "InnerPrefixes" || !ExcludesWeapon(patch.PatchMethod, method))) Add(patch.PatchMethod, depth + 1);
+                                // Inner hooks receive the selected callsite's inputs,
+                                // not the containing method's arguments or instance.
+                                if (!(kind == "InnerPrefixes" ? ExcludesWeapon(patch.PatchMethod, method, 0)
+                                    : ExcludesPatch(patch.PatchMethod, method, 0))) AddPatch(patch.PatchMethod, method, depth + 1, 0);
                         if (!custom && patches.Transpilers.Any(p => p.PatchMethod?.DeclaringType?.Assembly != OwnAssembly))
                             rewrittenHelper = true;
                     }
                 }
-                if ((!custom && !rewrittenHelper) || failure != null || seen.Contains(method)) return;
+                if ((!custom && !rewrittenHelper) || failure != null || contexts.Contains(context)) return;
                 if (depth > RimKataWeaponExecutionDiscovery.MaximumDepth)
                 { failure = "The connected effect graph exceeded " + RimKataWeaponExecutionDiscovery.MaximumDepth + " call levels at " + method; return; }
-                if (seen.Count >= RimKataWeaponExecutionDiscovery.MaximumMethods)
+                if ((!seen.Contains(method) && seen.Count >= RimKataWeaponExecutionDiscovery.MaximumMethods)
+                    || contexts.Count >= RimKataWeaponExecutionDiscovery.MaximumContexts)
                 { failure = "The connected effect graph exceeded " + RimKataWeaponExecutionDiscovery.MaximumMethods + " methods at " + method; return; }
                 seen.Add(method);
+                contexts.Add(context);
                 if (method.ContainsGenericParameters || method.IsAbstract || method.GetMethodBody() == null)
                 { failure = "An original method cannot be inspected: " + method; return; }
                 if (rewrittenHelper && !(method is MethodInfo))
                 { failure = "A rewritten game constructor cannot be retained as an effect dependency: " + method; return; }
-                pending.Enqueue((method, depth));
+                pending.Enqueue((method, depth, verbArguments));
                 if (method is MethodInfo callable) Methods.Add(callable);
                 // Transpilers are executed by GetCurrentInstructions; their emitted runtime calls are inspected below.
             }
 
-            private bool ExcludesWeapon(MethodInfo prefix, MethodBase original)
-                => prefix?.DeclaringType?.Assembly == OwnAssembly
-                    || (!original.IsStatic && typeof(Verb).IsAssignableFrom(original.DeclaringType)
-                        && original.DeclaringType.IsAssignableFrom(verbType)
-                        && RimKataWeaponExecutionDiscovery.ExcludesType(prefix, verbType));
+            private bool ExcludesWeapon(MethodInfo prefix, MethodBase original, ulong verbArguments)
+            {
+                if (ExcludesPatch(prefix, original, verbArguments, true)) return true;
+                if (!RimKataWeaponReceiverProof.OwnInstance(original, verbArguments)
+                    || !original.DeclaringType.IsAssignableFrom(verbType)) return false;
+                if (prefix != null) Dependencies.Add(prefix);
+                return RimKataWeaponExecutionDiscovery.ExcludesType(prefix, verbType);
+            }
+
+            private bool ExcludesPatch(MethodInfo patch, MethodBase original, ulong verbArguments, bool prefix = false)
+                => patch?.DeclaringType?.Assembly == OwnAssembly
+                    || (RimKataWeaponReceiverProof.OwnInstance(original, verbArguments)
+                        && RimKataWeaponDefinitionGuard.ExcludesPatch(patch, original, weaponDef, verbType, prefix, Dependencies));
+
+            private void AddPatch(MethodInfo patch, MethodBase original, int depth, ulong verbArguments, bool beforeBody = false)
+                => Add(patch, depth, beforeBody ? PrefixArguments(patch, original, verbArguments)
+                    : RimKataWeaponReceiverProof.PatchArguments(patch, original, verbArguments));
+
+            private static bool Remapped(MethodInfo patch, ParameterInfo parameter = null)
+                => patch.IsDefined(typeof(HarmonyArgument), true)
+                    || patch.DeclaringType?.IsDefined(typeof(HarmonyArgument), true) == true
+                    || parameter?.IsDefined(typeof(HarmonyArgument), true) == true;
+
+            private static int OriginalArgument(ParameterInfo[] original, string name)
+                => name?.StartsWith("__", StringComparison.Ordinal) == true
+                    ? int.TryParse(name.Substring(2), out int positional) ? positional : -1
+                    : Array.FindIndex(original, argument => argument.Name == name);
+
+            private static ulong PrefixArguments(MethodInfo patch, MethodBase original, ulong arguments)
+            {
+                if (patch == null || !patch.IsStatic || arguments == 0) return 0;
+                ParameterInfo[] parameters = original.GetParameters();
+                ulong result = 0;
+                foreach (ParameterInfo parameter in patch.GetParameters())
+                {
+                    if (parameter.ParameterType.IsByRef || Remapped(patch, parameter)) continue;
+                    int position = OriginalArgument(parameters, parameter.Name);
+                    int index = parameter.Name == "__instance" && !original.IsStatic ? 0
+                        : position >= 0 && position < parameters.Length ? position + (original.IsStatic ? 0 : 1) : -1;
+                    if (RimKataWeaponReceiverProof.Has(arguments, index) && parameter.Position < 64)
+                        result |= 1UL << parameter.Position;
+                }
+                return result;
+            }
+
+            private ulong BodyArguments(MethodBase method, ulong arguments)
+            {
+                if (arguments == 0) return 0;
+                Patches patches = Harmony.GetPatchInfo(method);
+                if (patches == null) return arguments;
+                foreach (Patch patch in patches.Prefixes)
+                    arguments = UnchangedArguments(method, patch.PatchMethod, arguments, false);
+                foreach (Patch patch in RimKataWeaponExecutionPlans.ExtraPatches(patches, "InnerPrefixes"))
+                    arguments = UnchangedArguments(method, patch.PatchMethod, arguments, true);
+                return arguments;
+            }
+
+            private ulong UnchangedArguments(MethodBase method, MethodInfo prefix, ulong arguments, bool inner)
+            {
+                if (arguments == 0 || prefix?.DeclaringType?.Assembly == OwnAssembly) return arguments;
+                if (prefix == null) return 0;
+                ParameterInfo[] original = method.GetParameters();
+                foreach (ParameterInfo parameter in prefix.GetParameters())
+                {
+                    // Ordinary __args excludes this; inner __args belongs to an
+                    // unproved callsite and cannot use the containing input map.
+                    if (parameter.Name == "__args") { arguments &= !inner && !method.IsStatic ? 1UL : 0UL; continue; }
+                    if (!parameter.ParameterType.IsByRef) continue;
+                    Type valueType = parameter.ParameterType.GetElementType();
+                    if (!valueType.ContainsGenericParameters && !valueType.IsAssignableFrom(verbType)) continue;
+                    // Do not guess callsite or attribute-based argument binding.
+                    if (inner || Remapped(prefix, parameter)) return 0;
+                    string name = parameter.Name;
+                    if (name == "__instance") { arguments &= ~1UL; continue; }
+                    if (name == "__result" || name == "__resultRef" || name == "__state"
+                        || name == "__exception" || name == "__runOriginal" || name?.StartsWith("___", StringComparison.Ordinal) == true) continue;
+                    int index = OriginalArgument(original, name);
+                    if (index < 0 || index >= original.Length) return 0;
+                    int ilIndex = index + (method.IsStatic ? 0 : 1);
+                    if (ilIndex < 64) arguments &= ~(1UL << ilIndex);
+                }
+                return arguments;
+            }
 
             internal bool Inspect(out string reason)
             {
@@ -281,13 +386,46 @@ namespace KRWF.RimKata
                     MethodBase current = entry.method;
                     int nextDepth = entry.depth + 1;
                     List<CodeInstruction> codes = PatchProcessor.GetCurrentInstructions(current);
+                    var callArguments = RimKataWeaponReceiverProof.Calls(current, codes, entry.verbArguments);
+                    // Evidence belongs to this exact callsite. Another invocation of
+                    // the same virtual slot does not inherit its receiver proof.
+                    var lookupDependencies = new HashSet<MethodBase>();
+                    var provenCallbacks = new HashSet<int>();
+                    var provenLookups = new HashSet<int>();
+                    int verbArgument = current.IsStatic ? Array.FindIndex(current.GetParameters(), parameter =>
+                        typeof(Verb).IsAssignableFrom(parameter.ParameterType)
+                        && RimKataWeaponReceiverProof.Has(entry.verbArguments, parameter.Position)) : -1;
+                    bool verbPatch = verbArgument >= 0;
+                    for (int candidateIndex = 0; candidateIndex < codes.Count; candidateIndex++)
+                    {
+                        CodeInstruction candidate = codes[candidateIndex];
+                        if (candidate.opcode != OpCodes.Callvirt || !(candidate.operand is MethodInfo callback)
+                            || !callback.IsVirtual || !Custom(callback.DeclaringType)
+                            || owners.Any(owner => callback.DeclaringType.IsAssignableFrom(owner))) continue;
+                        MethodBase[] proof;
+                        if (verbPatch && RimKataWeaponEffectCallbacks.FromVerbLookup(current, codes, callback, verbArgument, out proof))
+                        {
+                            // This proof covered every path of the static caller, including
+                            // each argument set passed to these lookup calls.
+                            for (int i = 0; i < codes.Count; i++)
+                                if (codes[i].operand is MethodBase lookup && proof.Contains(lookup)) provenLookups.Add(i);
+                        }
+                        else if (RimKataWeaponReceiverProof.OwnInstance(current, entry.verbArguments)
+                            && RimKataWeaponEffectCallbacks.FromVerbCallSite(current, codes, candidateIndex, callback,
+                            out proof, out int lookupIndex)) provenLookups.Add(lookupIndex);
+                        else continue;
+                        provenCallbacks.Add(candidateIndex);
+                        lookupDependencies.UnionWith(proof);
+                    }
+                    CallbackDependencies.UnionWith(lookupDependencies);
                     bool originalHelper = current.DeclaringType?.Assembly == GameAssembly;
                     var originalAccesses = originalHelper ? OriginalAccesses(current) : null;
                     instructions += codes.Count;
                     if (instructions > RimKataWeaponExecutionDiscovery.MaximumInstructions)
                     { failure = "The connected effect method graph exceeded " + RimKataWeaponExecutionDiscovery.MaximumInstructions + " instructions."; break; }
-                    foreach (CodeInstruction code in codes)
+                    for (int codeIndex = 0; codeIndex < codes.Count; codeIndex++)
                     {
+                        CodeInstruction code = codes[codeIndex];
                         // The native body remains an original call. Inspect accesses added by
                         // transpilers, rather than expanding unrelated native health callbacks.
                         // Opcode and occurrence count matter: a read changed to a write/address
@@ -303,6 +441,10 @@ namespace KRWF.RimKata
                             + field.DeclaringType?.FullName + "." + field.Name + " in "
                             + current.DeclaringType?.FullName + "." + current.Name; break; }
                         if (!(code.operand is MethodBase called)) continue;
+                        callArguments.TryGetValue(codeIndex, out ulong inputs);
+                        // These exact calls were proved to read the current Verb's keyed state.
+                        // Keep the lookup original; the returned callback implementations are inspected below.
+                        if (provenLookups.Contains(codeIndex)) continue;
                         // A callback on another component keeps that component's original
                         // state. Its caches and lifecycle are not owned by this weapon.
                         if (UsesOtherComponent(called)) continue;
@@ -312,7 +454,7 @@ namespace KRWF.RimKata
                             // Keep the weapon on its original effect path if that is required.
                             if (originalHelper)
                             { failure = "A rewritten game helper adds an unscoped health/equipment access: " + called; break; }
-                            Add(called, nextDepth);
+                            Add(called, nextDepth, inputs);
                             if (!(current is MethodInfo))
                                 failure = "A constructor requires a scoped health/equipment rewrite: " + current;
                             continue;
@@ -322,19 +464,36 @@ namespace KRWF.RimKata
                         if (called is MethodInfo virtualCall && code.opcode == OpCodes.Callvirt && virtualCall.IsVirtual
                             && Custom(virtualCall.DeclaringType))
                         {
-                            Type[] matches = owners.Where(t => virtualCall.DeclaringType.IsAssignableFrom(t)).ToArray();
+                            Type[] matches = owners.Where(t => virtualCall.DeclaringType.IsAssignableFrom(t)
+                                && (!typeof(Verb).IsAssignableFrom(t) || RimKataWeaponReceiverProof.OwnInstance(virtualCall, inputs))).ToArray();
                             if (matches.Length == 0 && !virtualCall.IsFinal && !virtualCall.DeclaringType.IsSealed)
-                            { failure = "A virtual effect receiver is unresolved: " + called; break; }
+                            {
+                                bool receiver = provenCallbacks.Contains(codeIndex);
+                                if (!receiver && callbackMethods.Contains(current))
+                                    receiver = RimKataWeaponEffectCallbacks.FromInstanceList(current, codes, codeIndex, virtualCall, CallbackDependencies);
+                                if (!receiver || !RimKataWeaponEffectCallbacks.TryImplementations(virtualCall, out var implementations))
+                                { failure = "A virtual effect receiver is unresolved: " + called; break; }
+                                CallbackSlots.Add(virtualCall);
+                                foreach (MethodInfo implementation in implementations)
+                                {
+                                    callbackMethods.Add(implementation);
+                                    Add(implementation, nextDepth, inputs);
+                                }
+                                continue;
+                            }
                             foreach (Type owner in matches)
                             {
                                 MethodInfo slot = owner.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
                                     .FirstOrDefault(m => m.GetBaseDefinition() == virtualCall.GetBaseDefinition());
-                                Add(slot, nextDepth);
+                                Add(slot, nextDepth, inputs);
                             }
                         }
-                        Add(called, nextDepth);
+                        Add(called, nextDepth, inputs);
                     }
                 }
+                if (failure == null && CallbackSlots.Count != 0
+                    && !RimKataWeaponEffectCallbacks.SnapshotsMatch(CallbackSlots))
+                { SnapshotChanged = true; failure = "The callback code snapshot changed during preparation."; }
                 reason = failure;
                 return failure == null;
             }

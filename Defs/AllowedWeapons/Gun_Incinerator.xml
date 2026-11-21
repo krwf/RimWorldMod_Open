@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <KRWF.RimKata.RimKataAllowedWeaponDef>
+    <defName>RimKata_AllowedWeapon_Gun_Incinerator</defName>
+    <label>RimKata prepared weapon</label>
+    <schemaVersion>1</schemaVersion>
+    <sourceDefName>Gun_Incinerator</sourceDefName>
+    <sourceLabel>소각기</sourceLabel>
+    <sourceModId>Ludeon.RimWorld.Anomaly</sourceModId>
+    <sourceDefType>Verse.ThingDef, Assembly-CSharp, Version=1.7.9819.35854, Culture=neutral, PublicKeyToken=null</sourceDefType>
+    <fingerprint>a1254a93432277df5779c58233c0eaa061d348b2e8ce1e5efd97ca3a5b4ded9c</fingerprint>
+    <sourceXmlAvailable>true</sourceXmlAvailable>
+    <sourceXmlStatus>Captured after XML patches and inheritance resolution.</sourceXmlStatus>
+    <sourceWeapon>
+      <ThingDef ParentName="BaseHumanMakeableGun">
+        <thingClass>ThingWithComps</thingClass>
+        <category>Item</category>
+        <drawerType>MapMeshOnly</drawerType>
+        <drawGUIOverlay>true</drawGUIOverlay>
+        <altitudeLayer>Item</altitudeLayer>
+        <alwaysHaulable>true</alwaysHaulable>
+        <tickerType>Never</tickerType>
+        <equipmentType>Primary</equipmentType>
+        <useHitPoints>true</useHitPoints>
+        <pathCost>14</pathCost>
+        <selectable>true</selectable>
+        <rotatable>false</rotatable>
+        <statBases>
+          <MaxHitPoints>100</MaxHitPoints>
+          <Flammability>0.7</Flammability>
+          <DeteriorationRate>2</DeteriorationRate>
+          <Beauty>-3</Beauty>
+          <SellPriceFactor>0.20</SellPriceFactor>
+          <WorkToMake>48000</WorkToMake>
+          <Mass>3.4</Mass>
+          <RangedWeapon_Cooldown>3</RangedWeapon_Cooldown>
+        </statBases>
+        <comps>
+          <li Class="CompProperties_EquippableAbilityReloadable">
+            <abilityDef>IncineratorBurner</abilityDef>
+            <maxCharges>1</maxCharges>
+            <soundReload>Standard_Reload</soundReload>
+            <chargeNoun>burner charge</chargeNoun>
+            <ammoDef>Bioferrite</ammoDef>
+            <ammoCountPerCharge>10</ammoCountPerCharge>
+            <baseReloadTicks>60</baseReloadTicks>
+          </li>
+          <li Class="CompProperties_Forbiddable" />
+          <li Class="CompProperties_Styleable" />
+          <li Class="CompProperties_Biocodable" />
+        </comps>
+        <graphicData>
+          <onGroundRandomRotateAngle>35</onGroundRandomRotateAngle>
+          <texPath>Things/Item/Equipment/WeaponRanged/Incinerator</texPath>
+          <graphicClass>Graphic_Single</graphicClass>
+        </graphicData>
+        <allowedArchonexusCount>1</allowedArchonexusCount>
+        <techLevel>Industrial</techLevel>
+        <smeltable>true</smeltable>
+        <relicChance>0</relicChance>
+        <thingCategories>
+          <li>WeaponsRanged</li>
+        </thingCategories>
+        <weaponClasses>
+          <li>Ranged</li>
+          <li>RangedHeavy</li>
+        </weaponClasses>
+        <inspectorTabs>
+          <li>ITab_Art</li>
+        </inspectorTabs>
+        <recipeMaker>
+          <workSpeedStat>GeneralLaborSpeed</workSpeedStat>
+          <workSkill>Crafting</workSkill>
+          <effectWorking>Smith</effectWorking>
+          <soundWorking>Recipe_Smith</soundWorking>
+          <recipeUsers>
+            <li>BioferriteShaper</li>
+          </recipeUsers>
+          <unfinishedThingDef>UnfinishedGun</unfinishedThingDef>
+          <researchPrerequisite>BioferriteIgnition</researchPrerequisite>
+          <skillRequirements>
+            <Crafting>6</Crafting>
+          </skillRequirements>
+          <displayPriority>70</displayPriority>
+        </recipeMaker>
+        <weaponTags>
+          <li>Gun</li>
+          <li>Flamethrower</li>
+        </weaponTags>
+        <tradeTags>
+          <li>WeaponRanged</li>
+        </tradeTags>
+        <defName>Gun_Incinerator</defName>
+        <label>incinerator</label>
+        <description>A heavy weapon that can spray a stream of flame into an area. It can shoot in an arc over allies without harming them. The flame burns off rapidly, so it will only ignite the most flammable targets.\n\nWhile the main flamethrower can be used without limit, the weapon also comes equipped with a bioferrite-powered mega-burner unit which generates a massive blast of flame from a pressurized bioferrite charge. The mega-burner unit must be refueled after each use.</description>
+        <soundInteract>Interact_Rifle</soundInteract>
+        <generateCommonality>0.3</generateCommonality>
+        <costList>
+          <Steel>75</Steel>
+          <ComponentIndustrial>6</ComponentIndustrial>
+          <Bioferrite>30</Bioferrite>
+        </costList>
+        <thingSetMakerTags>
+          <li>RewardStandardQualitySuper</li>
+        </thingSetMakerTags>
+        <verbs>
+          <li>
+            <verbClass>Verb_ArcSprayIncinerator</verbClass>
+            <hasStandardCommand>true</hasStandardCommand>
+            <warmupTime>0.5</warmupTime>
+            <range>15.9</range>
+            <minRange>5.9</minRange>
+            <beamFullWidthRange>11</beamFullWidthRange>
+            <burstShotCount>20</burstShotCount>
+            <showBurstShotStats>false</showBurstShotStats>
+            <requireLineOfSight>true</requireLineOfSight>
+            <beamWidth>6</beamWidth>
+            <ticksBetweenBurstShots>2</ticksBetweenBurstShots>
+            <beamDamageDef>Flame</beamDamageDef>
+            <soundCastTail>GunTail_Medium</soundCastTail>
+            <muzzleFlashScale>9</muzzleFlashScale>
+            <soundCastBeam>Flamethrower_Firing</soundCastBeam>
+            <beamGroundFleckDef>Fleck_IncineratorBeamBurn</beamGroundFleckDef>
+            <beamFleckChancePerTick>0.32</beamFleckChancePerTick>
+            <beamMaxDeviation>0.5</beamMaxDeviation>
+            <beamCurvature>0</beamCurvature>
+            <beamEndEffecterDef>IncineratorBeam_End</beamEndEffecterDef>
+            <beamChanceToStartFire>0.85</beamChanceToStartFire>
+            <beamFireSizeRange>0.55~0.85</beamFireSizeRange>
+            <beamStartOffset>.5</beamStartOffset>
+            <beamHitsNeighborCells>true</beamHitsNeighborCells>
+            <beamCantHitWithinMinRange>true</beamCantHitWithinMinRange>
+            <beamHitsNeighborCellsRequiresLOS>true</beamHitsNeighborCellsRequiresLOS>
+            <beamSetsGroundOnFire>true</beamSetsGroundOnFire>
+            <ai_BeamIsIncendiary>true</ai_BeamIsIncendiary>
+            <beamLineFleckDef>Fleck_IncineratorBeamSmoke</beamLineFleckDef>
+            <highlightColor>(180, 60, 10)</highlightColor>
+            <secondaryHighlightColor>(220, 210, 20)</secondaryHighlightColor>
+            <beamLineFleckChanceCurve>
+              <points>
+                <li>(0, 0)</li>
+                <li>(0.65, 0.02)</li>
+                <li>(1, .5)</li>
+              </points>
+            </beamLineFleckChanceCurve>
+            <targetParams>
+              <canTargetLocations>true</canTargetLocations>
+            </targetParams>
+            <flammabilityAttachFireChanceCurve>
+              <points>
+                <li>(0.6, 0)</li>
+                <li>(0.7, 0.2)</li>
+                <li>(1.2, 0.8)</li>
+              </points>
+            </flammabilityAttachFireChanceCurve>
+            <rangedFireRulepack>Combat_RangedFlamethrower</rangedFireRulepack>
+          </li>
+        </verbs>
+        <tools>
+          <li>
+            <label>stock</label>
+            <capacities>
+              <li>Blunt</li>
+            </capacities>
+            <power>9</power>
+            <cooldownTime>2</cooldownTime>
+          </li>
+          <li>
+            <label>barrel</label>
+            <capacities>
+              <li>Blunt</li>
+              <li>Poke</li>
+            </capacities>
+            <power>9</power>
+            <cooldownTime>2</cooldownTime>
+          </li>
+        </tools>
+        <modExtensions>
+          <li Class="ArmouryTactics.TwoHander" />
+        </modExtensions>
+      </ThingDef>
+    </sourceWeapon>
+    <convertedVerbs>
+      <li>
+        <verbIndex>0</verbIndex>
+        <verbPropertiesType>Verse.VerbProperties, Assembly-CSharp, Version=1.7.9819.35854, Culture=neutral, PublicKeyToken=null</verbPropertiesType>
+        <convertSingleShot>true</convertSingleShot>
+        <originalBurstCount>20</originalBurstCount>
+        <originalBurstSpacing>2</originalBurstSpacing>
+        <originalWarmupSeconds>0.5</originalWarmupSeconds>
+        <convertedBurstCount>1</convertedBurstCount>
+        <convertedBurstSpacing>2</convertedBurstSpacing>
+        <convertedWarmupSeconds>0.025</convertedWarmupSeconds>
+        <timingBurstCount>20</timingBurstCount>
+        <totalBurstSpacingTicks>38</totalBurstSpacingTicks>
+        <experienceCycleCorrectionSeconds>1.1083333</experienceCycleCorrectionSeconds>
+      </li>
+    </convertedVerbs>
+  </KRWF.RimKata.RimKataAllowedWeaponDef>
+</Defs>

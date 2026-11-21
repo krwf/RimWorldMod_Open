@@ -106,7 +106,7 @@ namespace KRWF.RimKata
                 || pawn.GetPosture() != PawnPosture.Standing
                 || HasMovementJob(pawn)
                 || pawn.stances?.stunner?.Stunned == true
-                || RimKataTargetAccess.SettingsFor(pawn)?.proneFireEnabled != true
+                || !RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.ProneFire)
                 || !RimKataEligibility.CanOperateCombatWeapon(pawn)
                 || !IsHeldRangedVerb(pawn, verb)
                 || !IsLiveTarget(pawn, target))
@@ -159,7 +159,7 @@ namespace KRWF.RimKata
             bool hasSecondary = HasEquippedWeapon(pawn, state.secondaryWeaponCycle);
             if (!hasPrimary && !hasSecondary) return false;
 
-            bool allowFixedTarget = RimKataTargetAccess.SettingsFor(pawn)?.randomAttackEnabled == false;
+            bool allowFixedTarget = !RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.RandomAttack);
             Thing target = null;
             if (hasPrimary
                 && !TryGetSingleCandidate(state.primaryWeaponCycle, allowFixedTarget, out target))

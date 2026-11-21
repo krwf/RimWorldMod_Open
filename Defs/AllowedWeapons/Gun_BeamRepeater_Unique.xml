@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <KRWF.RimKata.RimKataAllowedWeaponDef>
+    <defName>RimKata_AllowedWeapon_Gun_BeamRepeater_Unique</defName>
+    <label>RimKata prepared weapon</label>
+    <schemaVersion>1</schemaVersion>
+    <sourceDefName>Gun_BeamRepeater_Unique</sourceDefName>
+    <sourceLabel>특제 빔 리피터</sourceLabel>
+    <sourceModId>Ludeon.RimWorld.Odyssey</sourceModId>
+    <sourceDefType>Verse.ThingDef, Assembly-CSharp, Version=1.7.9819.35854, Culture=neutral, PublicKeyToken=null</sourceDefType>
+    <fingerprint>e29a69092455690e53e0b6820cab1436979479b861e26a7e39c60ba3bb8eefbc</fingerprint>
+    <sourceXmlAvailable>true</sourceXmlAvailable>
+    <sourceXmlStatus>Captured after XML patches and inheritance resolution.</sourceXmlStatus>
+    <sourceWeapon>
+      <ThingDef ParentName="Gun_BeamRepeater">
+        <thingClass>ThingWithComps</thingClass>
+        <category>Item</category>
+        <drawerType>MapMeshOnly</drawerType>
+        <drawGUIOverlay>true</drawGUIOverlay>
+        <altitudeLayer>Item</altitudeLayer>
+        <alwaysHaulable>true</alwaysHaulable>
+        <tickerType>Never</tickerType>
+        <equipmentType>Primary</equipmentType>
+        <useHitPoints>true</useHitPoints>
+        <pathCost>14</pathCost>
+        <selectable>true</selectable>
+        <rotatable>false</rotatable>
+        <statBases>
+          <MaxHitPoints>100</MaxHitPoints>
+          <Flammability>0.5</Flammability>
+          <DeteriorationRate>2</DeteriorationRate>
+          <Beauty>-3</Beauty>
+          <SellPriceFactor>0.20</SellPriceFactor>
+          <WorkToMake>60000</WorkToMake>
+          <Mass>10</Mass>
+          <AccuracyTouch>0.65</AccuracyTouch>
+          <AccuracyShort>0.72</AccuracyShort>
+          <AccuracyMedium>0.65</AccuracyMedium>
+          <AccuracyLong>0.6</AccuracyLong>
+          <RangedWeapon_Cooldown>3</RangedWeapon_Cooldown>
+        </statBases>
+        <comps>
+          <li Class="CompProperties_EquippableAbilityReloadable" />
+          <li Class="CompProperties_Forbiddable" />
+          <li Class="CompProperties_Styleable" />
+          <li Class="CompProperties_Biocodable" />
+          <li>
+            <compClass>CompQuality</compClass>
+          </li>
+          <li Class="CompProperties_Art">
+            <nameMaker>NamerArtWeaponGun</nameMaker>
+            <descriptionMaker>ArtDescription_WeaponGun</descriptionMaker>
+            <minQualityForArtistic>Excellent</minQualityForArtistic>
+          </li>
+          <li Class="CompProperties_UniqueWeapon">
+            <weaponCategories>
+              <li>Ranged</li>
+              <li>Gun</li>
+              <li>BurstFire</li>
+              <li>BeamWeapon</li>
+            </weaponCategories>
+            <namerLabels>
+              <li>repeater</li>
+              <li>beam repeater</li>
+              <li>beamgun</li>
+            </namerLabels>
+          </li>
+        </comps>
+        <graphicData>
+          <onGroundRandomRotateAngle>35</onGroundRandomRotateAngle>
+          <texPath>Things/Item/Equipment/WeaponRanged/UniqueWeapons/BeamRepeater</texPath>
+          <graphicClass>Graphic_Random</graphicClass>
+          <shaderType>CutoutComplex</shaderType>
+        </graphicData>
+        <allowedArchonexusCount>1</allowedArchonexusCount>
+        <techLevel>Spacer</techLevel>
+        <smeltable>true</smeltable>
+        <relicChance>1</relicChance>
+        <thingCategories>
+          <li>WeaponsUnique</li>
+        </thingCategories>
+        <weaponClasses>
+          <li>Ranged</li>
+          <li>RangedHeavy</li>
+          <li>Ultratech</li>
+        </weaponClasses>
+        <inspectorTabs>
+          <li>ITab_Art</li>
+        </inspectorTabs>
+        <recipeMaker IsNull="True" />
+        <weaponTags>
+          <li>Gun</li>
+          <li>GunHeavy</li>
+          <li>WeaponBeamRepeater</li>
+        </weaponTags>
+        <tradeTags>
+          <li>WeaponRanged</li>
+        </tradeTags>
+        <defName>Gun_BeamRepeater_Unique</defName>
+        <label>unique beam repeater</label>
+        <description>A beam repeater with customized parts.</description>
+        <soundInteract>Interact_Rifle</soundInteract>
+        <thingSetMakerTags>
+          <li>RewardStandardLowFreq</li>
+          <li>UniqueWeapon</li>
+        </thingSetMakerTags>
+        <costList>
+          <Plasteel>40</Plasteel>
+          <Steel>30</Steel>
+          <ComponentSpacer>3</ComponentSpacer>
+        </costList>
+        <equippedStatOffsets>
+          <MoveSpeed>-0.25</MoveSpeed>
+        </equippedStatOffsets>
+        <verbs>
+          <li>
+            <verbClass>Verb_Shoot</verbClass>
+            <hasStandardCommand>true</hasStandardCommand>
+            <defaultProjectile>Bullet_BeamRepeater</defaultProjectile>
+            <warmupTime>4</warmupTime>
+            <range>21.9</range>
+            <burstShotCount>30</burstShotCount>
+            <ticksBetweenBurstShots>10</ticksBetweenBurstShots>
+            <soundCast>Shot_BeamRepeater</soundCast>
+            <soundCastTail>GunTail_Medium</soundCastTail>
+            <muzzleFlashScale>9</muzzleFlashScale>
+            <aimingChargeMote>Mote_BeamRepeater_Charge</aimingChargeMote>
+            <aimingChargeMoteOffset>1.07</aimingChargeMoteOffset>
+          </li>
+        </verbs>
+        <tools>
+          <li>
+            <label>barrels</label>
+            <capacities>
+              <li>Blunt</li>
+            </capacities>
+            <power>11.7</power>
+            <cooldownTime>2.6</cooldownTime>
+          </li>
+        </tools>
+        <modExtensions>
+          <li Class="ArmouryTactics.TwoHander" />
+        </modExtensions>
+        <generateAllowChance>0</generateAllowChance>
+        <possessionCount>0</possessionCount>
+        <tradeability>Sellable</tradeability>
+        <descriptionHyperlinks>
+          <ThingDef>Gun_BeamRepeater</ThingDef>
+        </descriptionHyperlinks>
+      </ThingDef>
+    </sourceWeapon>
+    <convertedVerbs>
+      <li>
+        <verbIndex>0</verbIndex>
+        <verbPropertiesType>Verse.VerbProperties, Assembly-CSharp, Version=1.7.9819.35854, Culture=neutral, PublicKeyToken=null</verbPropertiesType>
+        <convertSingleShot>true</convertSingleShot>
+        <originalBurstCount>30</originalBurstCount>
+        <originalBurstSpacing>10</originalBurstSpacing>
+        <originalWarmupSeconds>4</originalWarmupSeconds>
+        <convertedBurstCount>1</convertedBurstCount>
+        <convertedBurstSpacing>10</convertedBurstSpacing>
+        <convertedWarmupSeconds>0.13333334</convertedWarmupSeconds>
+        <timingBurstCount>30</timingBurstCount>
+        <totalBurstSpacingTicks>290</totalBurstSpacingTicks>
+        <experienceCycleCorrectionSeconds>8.7</experienceCycleCorrectionSeconds>
+      </li>
+    </convertedVerbs>
+  </KRWF.RimKata.RimKataAllowedWeaponDef>
+</Defs>

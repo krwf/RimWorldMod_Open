@@ -778,7 +778,7 @@ namespace KRWF.RimKata
             bool includeProjectiles = randomAttack
                 || idleProjectilePriority;
             if (includeProjectiles
-                && RimKataTargetAccess.SettingsFor(pawn)?.explosiveInterceptionEnabled != false)
+                && RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.ExplosiveInterception))
             {
                 RimKataMapComponent mapComponent = knownComponent
                     ?? combatState.ownerComponent;

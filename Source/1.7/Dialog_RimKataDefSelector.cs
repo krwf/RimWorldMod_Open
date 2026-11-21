@@ -90,6 +90,8 @@ namespace KRWF.RimKata
         private AllowedStateFilter allowedStateFilter = AllowedStateFilter.All;
         private int nonHumanCategoryFilter = -1;
         private bool commitChangesOnClose;
+        private List<ThingDef> filteredCandidates;
+        private int filteredEquipmentRevision = -1;
 
         public Dialog_RimKataDefSelector(RimKataSettings settings, RimKataDefSelectionKind kind, bool nonHuman = false)
         {
@@ -137,7 +139,12 @@ namespace KRWF.RimKata
 
             float y = inRect.y + 42f;
             DrawCenteredLabel(new Rect(inRect.x, y, 90f, 30f), "KRWF_RimKata_Search".Translate());
-            searchText = Widgets.TextField(new Rect(inRect.x + 90f, y, inRect.width - 90f, 30f), searchText ?? string.Empty);
+            string nextSearch = Widgets.TextField(new Rect(inRect.x + 90f, y, inRect.width - 90f, 30f), searchText ?? string.Empty);
+            if (nextSearch != searchText)
+            {
+                searchText = nextSearch;
+                InvalidateFilteredCandidates();
+            }
             y += 36f;
 
             DrawFilterControls(new Rect(inRect.x, y, inRect.width, 30f));
@@ -162,6 +169,7 @@ namespace KRWF.RimKata
             List<ThingDef> filtered = FilteredCandidates();
             Rect outRect = new Rect(inRect.x, y, inRect.width, Mathf.Max(0f, inRect.yMax - y - 44f - BottomResetAreaHeight));
             Rect viewRect = new Rect(0f, 0f, outRect.width - 18f, Mathf.Max(outRect.height, filtered.Count * RowHeight));
+            scrollPosition.y = Mathf.Clamp(scrollPosition.y, 0f, Mathf.Max(0f, viewRect.height - outRect.height));
             Widgets.BeginScrollView(outRect, ref scrollPosition, viewRect);
 
             if (filtered.Count == 0)
@@ -170,7 +178,11 @@ namespace KRWF.RimKata
             }
             else
             {
-                for (int i = 0; i < filtered.Count; i++)
+                // Recompute from the current viewport after BeginScrollView has handled input.
+                int first = Mathf.Max(0, Mathf.FloorToInt(scrollPosition.y / RowHeight));
+                int last = outRect.height > 0f
+                    ? Mathf.Min(filtered.Count, Mathf.CeilToInt((scrollPosition.y + outRect.height) / RowHeight)) : first;
+                for (int i = first; i < last; i++)
                 {
                     ThingDef def = filtered[i];
                     Rect row = new Rect(0f, i * RowHeight, viewRect.width, RowHeight);
@@ -187,11 +199,11 @@ namespace KRWF.RimKata
                         paintable: allowedStateFilter == AllowedStateFilter.All);
                     if (selected)
                     {
-                        selectedDefNames.Add(def.defName);
+                        if (selectedDefNames.Add(def.defName)) InvalidateFilteredCandidates();
                     }
                     else
                     {
-                        selectedDefNames.Remove(def.defName);
+                        if (selectedDefNames.Remove(def.defName)) InvalidateFilteredCandidates();
                     }
 
                     if (kind == RimKataDefSelectionKind.Weapon)
@@ -221,9 +233,13 @@ namespace KRWF.RimKata
                             columns.Secondary.center.y - CheckboxSize * 0.5f), ref meleeSelected, CheckboxSize,
                             paintable: allowedStateFilter == AllowedStateFilter.All);
                         if (meleeSelected)
-                            selectedMeleeArmorDefNames.Add(def.defName);
+                        {
+                            if (selectedMeleeArmorDefNames.Add(def.defName)) InvalidateFilteredCandidates();
+                        }
                         else
-                            selectedMeleeArmorDefNames.Remove(def.defName);
+                        {
+                            if (selectedMeleeArmorDefNames.Remove(def.defName)) InvalidateFilteredCandidates();
+                        }
                     }
 
                     DrawInfoButton(new Rect(columns.Info.center.x - CheckboxSize * 0.5f,
@@ -299,6 +315,10 @@ namespace KRWF.RimKata
 
         private List<ThingDef> FilteredCandidates()
         {
+            int equipmentRevision = RimKataEquipmentUtility.WeaponConfigurationRevision;
+            if (filteredCandidates != null && filteredEquipmentRevision == equipmentRevision)
+                return filteredCandidates;
+
             string query = (searchText ?? string.Empty).Trim();
             IEnumerable<ThingDef> filtered = candidates;
 
@@ -339,8 +359,12 @@ namespace KRWF.RimKata
                     || def.LabelCap.ToString().IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0);
             }
 
-            return filtered.ToList();
+            filteredCandidates = filtered.ToList();
+            filteredEquipmentRevision = equipmentRevision;
+            return filteredCandidates;
         }
+
+        private void InvalidateFilteredCandidates() => filteredCandidates = null;
 
         private bool IsSelected(string defName)
         {
@@ -372,6 +396,7 @@ namespace KRWF.RimKata
                 twoHandedDefNames.ExceptWith(candidateDefNames);
                 oneHandedOverrideDefNames.ExceptWith(candidateDefNames);
             }
+            InvalidateFilteredCandidates();
         }
 
         private void ApplyScopedSelection(List<string> target, HashSet<string> edited)
@@ -557,6 +582,7 @@ namespace KRWF.RimKata
                 {
                     nonHumanCategoryFilter = value;
                     scrollPosition = Vector2.zero;
+                    InvalidateFilteredCandidates();
                 }),
                 payload = value
             };
@@ -599,17 +625,19 @@ namespace KRWF.RimKata
         private void SetFilteredSelection(HashSet<string> selection, bool selected)
         {
             List<ThingDef> filtered = FilteredCandidates();
+            bool changed = false;
             foreach (ThingDef def in filtered)
             {
                 if (selected)
                 {
-                    selection.Add(def.defName);
+                    changed |= selection.Add(def.defName);
                 }
                 else
                 {
-                    selection.Remove(def.defName);
+                    changed |= selection.Remove(def.defName);
                 }
             }
+            if (changed) InvalidateFilteredCandidates();
         }
 
         private IEnumerable<Widgets.DropdownMenuElement<ApparelKindFilter>> ApparelKindMenuElements()
@@ -627,7 +655,11 @@ namespace KRWF.RimKata
         {
             return new Widgets.DropdownMenuElement<ApparelKindFilter>
             {
-                option = new FloatMenuOption(ApparelKindLabel(value), () => apparelKindFilter = value),
+                option = new FloatMenuOption(ApparelKindLabel(value), () =>
+                {
+                    apparelKindFilter = value;
+                    InvalidateFilteredCandidates();
+                }),
                 payload = value
             };
         }
@@ -643,7 +675,11 @@ namespace KRWF.RimKata
         {
             return new Widgets.DropdownMenuElement<WeaponKindFilter>
             {
-                option = new FloatMenuOption(WeaponKindLabel(value), () => weaponKindFilter = value),
+                option = new FloatMenuOption(WeaponKindLabel(value), () =>
+                {
+                    weaponKindFilter = value;
+                    InvalidateFilteredCandidates();
+                }),
                 payload = value
             };
         }
@@ -659,7 +695,11 @@ namespace KRWF.RimKata
         {
             return new Widgets.DropdownMenuElement<AllowedStateFilter>
             {
-                option = new FloatMenuOption(AllowedStateLabel(value), () => allowedStateFilter = value),
+                option = new FloatMenuOption(AllowedStateLabel(value), () =>
+                {
+                    allowedStateFilter = value;
+                    InvalidateFilteredCandidates();
+                }),
                 payload = value
             };
         }

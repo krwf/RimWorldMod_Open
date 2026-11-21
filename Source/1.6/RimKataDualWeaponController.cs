@@ -959,7 +959,7 @@ namespace KRWF.RimKata
                 return;
             }
             bool randomAttackEnabled =
-                RimKataTargetAccess.SettingsFor(pawn)?.randomAttackEnabled != false;
+                RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.RandomAttack);
 
             BindCurrentWeapons(pawn, state, true);
             bool ordinaryAttackAllowed = state.primaryWeaponCycle.ordinaryWeaponEnabled
@@ -1439,7 +1439,7 @@ namespace KRWF.RimKata
 
             state.engagementOwnerWeapon = orderedVerb?.EquipmentSource as ThingWithComps;
             state.dualLastDrivenTick = -1;
-            if (RimKataTargetAccess.SettingsFor(pawn)?.randomAttackEnabled != false)
+            if (RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.RandomAttack))
                 RimKataSharedTargetSearch.Begin(pawn, state, pawn.Position);
             RefreshDualEngagementState(pawn, state);
             return true;
@@ -1685,7 +1685,7 @@ namespace KRWF.RimKata
                 && RimKataEligibilityCache.IsCachedQualifiedPawn(pawn)
                 && AutomaticRangedFireAllowed(pawn)
                 && pawn.IsPlayerControlled
-                && (RimKataTargetAccess.SettingsFor(pawn)?.randomAttackEnabled != false
+                && (RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.RandomAttack)
                     ? RimKataDraftedFireController.IsAutomaticFireJob(pawn.CurJobDef)
                     : AllowsNonRandomMovingSearch(pawn))
                 && MovingFireEnabledForPawn(pawn)
@@ -1870,15 +1870,15 @@ namespace KRWF.RimKata
         {
             return pawn?.Drafted == true
                 && (attackEligibilityVerified
-                    || RimKataEligibility.HasActiveRimKataAccess(pawn))
+                    || RimKataEligibility.HasActiveAnyRimKataAccess(pawn))
                 && AutomaticRangedFireAllowed(pawn)
-                && (RimKataTargetAccess.SettingsFor(pawn)?.randomAttackEnabled != false
+                && (RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.RandomAttack)
                     || AllowsNonRandomMovingSearch(pawn))
                 && MovingFireEnabledForPawn(pawn)
                 && (pawn.CurJobDef == RimKataDefOf.RimKata_Attack
                     || RimKataDraftedFireController.IsAutomaticFireJob(pawn.CurJobDef))
                 && Find.TickManager?.slower?.ForcedNormalSpeed == true
-                && (RimKataTargetAccess.SettingsFor(pawn)?.randomAttackEnabled != false
+                && (RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.RandomAttack)
                     ? !HasMovementSearchCandidates(state)
                     : RimKataSharedTargetSearch.HasNonRandomMovingVacancy(pawn, state))
                 && pawn.pather?.Moving == true;
@@ -2268,7 +2268,7 @@ namespace KRWF.RimKata
 
         private static bool MovingFireEnabledForPawn(Pawn pawn)
         {
-            return RimKataTargetAccess.SettingsFor(pawn)?.movingFireEnabled != false;
+            return RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.MovingFire);
         }
 
         internal static bool CounterattackControlEnabled(Pawn pawn)
@@ -2278,7 +2278,7 @@ namespace KRWF.RimKata
 
         internal static bool ShouldPauseFireForDodge(Pawn pawn)
         {
-            return RimKataTargetAccess.SettingsFor(pawn)?.movingFireEnabled == false
+            return !RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.MovingFire)
                 && RimKataDodgeMovementUtility.IsVisualLocked(pawn);
         }
 
@@ -2335,8 +2335,11 @@ namespace KRWF.RimKata
             Verb verb,
             LocalTargetInfo target)
         {
-            if (RimKataWeaponExecutionRuntime.IsStartingOriginalCast(verb)
-                || RimKataWeaponExecutionRuntime.RequiresOriginalCast(verb)) return false;
+            if (RimKataWeaponExecutionRuntime.IsStartingOriginalCast(verb)) return false;
+            // Original execution still has one owner per weapon. An external
+            // opening must not restart the same retained warmup/burst/cooldown.
+            if (RimKataWeaponExecutionRuntime.RequiresOriginalCast(verb))
+                return RimKataNativeAttack.OwnsOriginalCast(pawn, verb);
             if (!RimKataEligibilityCache.IsCachedQualifiedPawn(pawn)
                 || pawn?.InMentalState == true)
             {
@@ -2386,6 +2389,9 @@ namespace KRWF.RimKata
             {
                 return true;
             }
+
+            if (RimKataRulesOfEngagementMovingFire.CanRunNativeMovingFire(pawn, verb))
+                return false;
 
             if (UsesVanillaAutomaticTarget(pawn, target.Thing, state))
             {
@@ -2547,6 +2553,7 @@ namespace KRWF.RimKata
             LocalTargetInfo castTarget)
         {
             RimKataVanillaOpeningAttempt attempt = default(RimKataVanillaOpeningAttempt);
+            if (RimKataRulesOfEngagementMovingFire.CanRunNativeMovingFire(pawn, verb)) return attempt;
             if (pawn?.Map == null
                 || RimKataPerspectiveShiftCompat.BlocksAutomaticAttack(pawn)
                 || pawn.InMentalState
@@ -2613,7 +2620,7 @@ namespace KRWF.RimKata
             LocalTargetInfo castTarget,
             ref RimKataVanillaOpeningAttempt attempt)
         {
-            if (RimKataTargetAccess.SettingsFor(pawn)?.singleShotConversionEnabled != true
+            if (!RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.SingleShotConversion)
                 || verb == null
                 || RimKataWeaponExecutionRuntime.RequiresOriginalCast(verb)
                 || verb.IsMeleeAttack
@@ -2637,6 +2644,7 @@ namespace KRWF.RimKata
             Verb verb,
             RimKataVanillaOpeningAttempt attempt)
         {
+            if (RimKataRulesOfEngagementMovingFire.CanRunNativeMovingFire(pawn, verb)) return;
             if (!attempt.prepared
                 || pawn?.Map == null
                 || pawn.InMentalState
@@ -2822,11 +2830,12 @@ namespace KRWF.RimKata
         {
             Pawn pawn = verb?.CasterPawn;
             ThingWithComps weapon = verb?.EquipmentSource as ThingWithComps;
-            if (RimKataTargetAccess.SettingsFor(pawn)?.singleShotConversionEnabled != true
+            if (!RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.SingleShotConversion)
                 || pawn?.Map == null
                 || RimKataWeaponExecutionRuntime.RequiresOriginalCast(verb)
                 || weapon == null
                 || verb.IsMeleeAttack
+                || RimKataRulesOfEngagementMovingFire.PreservesNativeMovingFire(pawn, verb)
                 || RimKataFireContext.ActiveVerb != null)
             {
                 return false;
@@ -3304,7 +3313,7 @@ namespace KRWF.RimKata
             if (!ordinaryAttackAllowed)
             {
                 RimKataWeaponCycleState interceptionCycle = state.primaryWeaponCycle;
-                if (RimKataTargetAccess.SettingsFor(pawn)?.explosiveInterceptionEnabled == false
+                if (!RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.ExplosiveInterception)
                     || interceptionCycle.weapon == null
                     || !RimKataTargeting.IsProjectileVerb(BoundCombatVerb(pawn, interceptionCycle))
                     || !HasActiveInterceptionWork(pawn, interceptionCycle))
@@ -4412,7 +4421,7 @@ namespace KRWF.RimKata
             Job sourceJob,
             ThinkNode jobGiver)
         {
-            return RimKataTargetAccess.SettingsFor(pawn)?.targetRushEnabled != false
+            return RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.TargetRush)
                 && sourceJob?.def == JobDefOf.AttackMelee
                 && sourceJob.playerForced != true
                 && IsCounterattackJobGiver(jobGiver)
@@ -4424,7 +4433,7 @@ namespace KRWF.RimKata
             Thing target)
         {
             Job job = pawn?.CurJob;
-            return RimKataTargetAccess.SettingsFor(pawn)?.targetRushEnabled != false
+            return RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.TargetRush)
                 && job?.def == RimKataDefOf.RimKata_Attack
                 && job.playerForced != true
                 && job.targetA.Thing == target
@@ -4526,7 +4535,7 @@ namespace KRWF.RimKata
 
             return pawn.playerSettings?.UsesConfigurableHostilityResponse == true
                 && pawn.playerSettings.hostilityResponse == HostilityResponseMode.Attack
-                && RimKataTargetAccess.SettingsFor(pawn)?.targetRushEnabled != false
+                && RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.TargetRush)
                 && pawn?.CurJob?.playerForced != true
                 && IsCounterattackJobGiver(pawn.CurJob.jobGiver)
                 && (TargetWithinAutomaticCandidateCellRadius(pawn, target)
@@ -4546,7 +4555,7 @@ namespace KRWF.RimKata
                 && !pawn.Drafted
                 && !pawn.InMentalState
                 && RimKataEligibilityCache.IsCachedQualifiedPawn(pawn)
-                && RimKataTargetAccess.SettingsFor(pawn)?.targetRushEnabled != false
+                && RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.TargetRush)
                 && TargetWithinAutomaticCandidateCellRadius(pawn, target)
                 && RimKataTargeting.IsAutomaticEnemy(pawn, target)
                 && (!(target is Pawn targetPawn)
@@ -4781,7 +4790,7 @@ namespace KRWF.RimKata
                 || pawn.InMentalState
                 || verb == null
                 || !verb.IsMeleeAttack
-                || !RimKataEligibility.HasActiveRimKataAccess(pawn)
+                || !RimKataEligibility.HasActiveAnyRimKataAccess(pawn)
                 || !RimKataEquipmentUtility.HasEnabledArmor(
                     pawn, verb.EquipmentSource?.def?.IsMeleeWeapon ?? true))
             {
@@ -5384,7 +5393,7 @@ namespace KRWF.RimKata
                 default(RimKataCombatIndicatorFrame);
             RimKataPawnCombatState state = StateFor(pawn, false);
             frame.pauseFireForDodge =
-                RimKataTargetAccess.SettingsFor(pawn)?.movingFireEnabled == false
+                !RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.MovingFire)
                 && state?.DodgeVisualLocked == true;
             TryGetPotentialVanillaRangedCooldown(
                 pawn,
@@ -6185,7 +6194,7 @@ namespace KRWF.RimKata
                         state.secondaryWeaponCycle);
                 }
                 if (allowAutomaticEntryCandidate
-                    && RimKataTargetAccess.SettingsFor(pawn)?.randomAttackEnabled != false)
+                    && RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.RandomAttack))
                 {
                     RimKataSharedTargetSearch.TryAddKnownAutomaticTarget(
                         pawn, state, closeTarget, true);
@@ -6352,7 +6361,7 @@ namespace KRWF.RimKata
                 state.primaryWeaponCycle.executionFailure = null;
                 state.secondaryWeaponCycle.executionFailure = null;
                 ForgetExecutionFailures(pawn);
-                bool hasAccess = accessVerified || RimKataEligibility.HasRimKataAccess(pawn);
+                bool hasAccess = accessVerified || RimKataEligibility.HasAnyRimKataAccess(pawn);
                 ThingWithComps primary = hasAccess
                     ? RimKataWeaponSlotUtility.PrimaryWeapon(pawn)
                     : null;
@@ -6365,6 +6374,11 @@ namespace KRWF.RimKata
                                 .SecondaryWeaponWithVerifiedAccess(pawn)
                             : RimKataWeaponSlotUtility.SecondaryWeapon(pawn)
                         : null;
+                // Ownership can survive a rejected drop. Only a currently usable
+                // secondary may enter a combat cycle.
+                if (secondary != null
+                    && !RimKataWeaponSlotUtility.CanUseOneHandWeapon(pawn, secondary, hasAccess))
+                    secondary = null;
 
                 bool slotsMoved = (primary != state.primaryWeaponCycle.weapon
                         && primary != null
@@ -6385,7 +6399,7 @@ namespace KRWF.RimKata
                 ResolveWeaponBinding(pawn, state.secondaryWeaponCycle);
                 RimKataWeaponEffects.Sync(pawn, state);
                 RimKataSettings settings = RimKataTargetAccess.SettingsFor(pawn);
-                if (settings?.directionalFireEnabled == false
+                if (!RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.DirectionalFire)
                     && !RimKataPerspectiveShiftCompat.HasManualFireInput(pawn))
                     RimKataDirectionalFire.Clear(state);
                 if (settings?.smoothAimTransition == false)
@@ -6476,7 +6490,7 @@ namespace KRWF.RimKata
             }
 
             RimKataSettings settings = RimKataTargetAccess.SettingsFor(pawn);
-            if (settings?.directionalFireEnabled == false
+            if (!RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.DirectionalFire)
                 && !RimKataPerspectiveShiftCompat.HasManualFireInput(pawn))
                 RimKataDirectionalFire.Clear(state);
             if (settings?.smoothAimTransition == false)
@@ -6723,7 +6737,7 @@ namespace KRWF.RimKata
                 }
             }
             if ((ordinaryWeaponEnabled
-                    || (RimKataTargetAccess.SettingsFor(pawn)?.explosiveInterceptionEnabled != false
+                    || (RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.ExplosiveInterception)
                         && RimKataTargeting.IsProjectileVerb(verb)
                         && interceptionWork))
                 && verb != null
@@ -6919,7 +6933,7 @@ namespace KRWF.RimKata
             if (cycle.weapon == null
                 || (!ordinaryWeaponEnabled
                     && (!(RimKataTargeting.IsProjectileVerb(verb))
-                        || RimKataTargetAccess.SettingsFor(pawn)?.explosiveInterceptionEnabled == false
+                        || !RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.ExplosiveInterception)
                         || !HasActiveInterceptionWork(pawn, cycle)))
                 || verb == null
                 || !IsCycleVerbUsable(pawn, verb, closeCombatContext, ref availability))
@@ -8321,7 +8335,7 @@ namespace KRWF.RimKata
             return closeCombatContext
                 && slotVerb != null
                 && !slotVerb.IsMeleeAttack
-                && (RimKataTargetAccess.SettingsFor(pawn)?.closeFireEnabled == false
+                && (!RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.CloseFire)
                     || (pawn?.Drafted == true && pawn.drafter?.FireAtWill == false));
         }
 
@@ -8464,12 +8478,20 @@ namespace KRWF.RimKata
                 return false;
             }
             if (RimKataNativeAttack.IsOriginalCastBusy(cycle.boundVerb)) return true;
+            // An accepted RoE cast owns this weapon through its final native cooldown.
+            // Do not let a new RK cycle take it back when MovingFire changes mid-cast.
+            if (cycle.boundVerb?.EquipmentSource == cycle.weapon
+                && RimKataRulesOfEngagementMovingFire.PreservesNativeMovingFire(pawn, cycle.boundVerb))
+            {
+                return true;
+            }
 
             // Native warmup/cooldown keep the Verb idle while the stance still owns the weapon.
             if (pawn.stances?.curStance is Stance_Busy busy
                 && !(busy is Stance_RimKataAim)
                 && busy.verb?.EquipmentSource == cycle.weapon
                 && (RimKataWeaponExecutionRuntime.RequiresOriginalCast(busy.verb)
+                    || RimKataRulesOfEngagementMovingFire.PreservesNativeMovingFire(pawn, busy.verb)
                     || UsesVanillaAutomaticTarget(pawn, busy.focusTarg.Thing, state)))
             {
                 return true;
@@ -8498,7 +8520,7 @@ namespace KRWF.RimKata
                 return false;
             }
 
-            return RimKataTargetAccess.SettingsFor(pawn)?.movingFireEnabled == false
+            return !RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.MovingFire)
                 && RimKataPerspectiveShiftCompat.IsMovingNow(pawn);
         }
 

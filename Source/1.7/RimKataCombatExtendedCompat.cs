@@ -28,6 +28,9 @@ namespace KRWF.RimKata
             if (ammoCompType == null)
                 return;
 
+            RimKataCompatibilityCatalog.Expect("CE", ammoCompType, "Combat Extended",
+                "CEAmmo", "CEAssistedReload", "CELoadout", "CEReload", "CEGizmos", "CEFireModes",
+                "CEFiring", "CEMelee", "CERiposte", "CEProjectiles", "CEDirectionalFire", "CEGroundPose");
             RimKataCombatExtendedAmmo.Apply(harmony, ammoCompType);
             RimKataCombatExtendedAssistedReload.Apply(harmony, ammoCompType);
             RimKataCombatExtendedLoadout.Apply(harmony);
@@ -65,14 +68,18 @@ namespace KRWF.RimKata
             RimKataStartupPatches.Patch(harmony, pawnGizmos, postfix: Patch(nameof(PawnGizmosPostfix)));
             RimKataStartupPatches.Patch(harmony, title, postfix: Patch(nameof(AmmoTitlePostfix)));
             RimKataStartupPatches.Patch(harmony, groupsWith, postfix: Patch(nameof(ReloadGroupsPostfix)));
+            RimKataCompatibilityCatalog.Set("CE", "CEGizmos");
 
             fireModesType = RimKataActiveModTypes.Find("CombatExtended.CompFireModes");
             toggleFireMode = AccessTools.Method(fireModesType, "ToggleFireMode", Type.EmptyTypes);
             toggleAimMode = AccessTools.Method(fireModesType, "ToggleAimMode", Type.EmptyTypes);
             if (fireModesType != null && toggleFireMode?.ReturnType == typeof(void)
                 && toggleAimMode?.ReturnType == typeof(void))
+            {
                 RimKataStartupPatches.Patch(harmony, AccessTools.Method(typeof(Command), nameof(Command.GroupsWith)),
                     postfix: Patch(nameof(ModeGroupsPostfix)));
+                RimKataCompatibilityCatalog.Set("CE", "CEFireModes");
+            }
             else
                 fireModesType = null;
         }

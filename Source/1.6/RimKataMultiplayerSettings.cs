@@ -99,7 +99,8 @@ namespace KRWF.RimKata
             }
             if (type != typeof(RimKataTargetRule) && type != typeof(RimKataStrengthRule)
                 && type != typeof(RimKataGeneProbabilityRule) && type != typeof(RimKataSkillActivationRule)
-                && type != typeof(RimKataStatActivationRule) && type != typeof(RimKataTraitActivationRule))
+                && type != typeof(RimKataStatActivationRule) && type != typeof(RimKataTraitActivationRule)
+                && type != typeof(RimKataFeatureActivationRule))
                 throw new NotSupportedException("Unknown RimKata multiplayer setting: " + type.FullName);
             writer.Write(type.FullName);
             WriteFields(writer, value);

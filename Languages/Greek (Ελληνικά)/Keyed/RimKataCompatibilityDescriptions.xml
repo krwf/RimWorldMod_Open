@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <KRWF_RimKata_PatchContents>Λεπτομέρειες διορθώσεων</KRWF_RimKata_PatchContents>
+  <KRWF_RimKata_CompatibilityDescriptionIntro>Ειδικές διορθώσεις συμβατότητας εφαρμόζονται μόνο σε mods που συγκρούονται με το RimKata ή απαιτούν πρόσθετη διασύνδεση.</KRWF_RimKata_CompatibilityDescriptionIntro>
+  <KRWF_RimKata_CompatibilityPartial>Μερική εφαρμογή</KRWF_RimKata_CompatibilityPartial>
+  <KRWF_RimKata_CompatibilityNotApplied>Μη διαθέσιμο</KRWF_RimKata_CompatibilityNotApplied>
+  <KRWF_RimKata_CompatPSControl>Συνδέει τις εντολές, τα πυρά εν κινήσει, τα δύο όπλα και τις ειδικές στάσεις κατά τον άμεσο έλεγχο στο PS.</KRWF_RimKata_CompatPSControl>
+  <KRWF_RimKata_CompatIWRendering>Διατηρεί την απεικόνιση του κύριου όπλου του IW και συνδέει την απεικόνιση του δευτερεύοντος.</KRWF_RimKata_CompatIWRendering>
+  <KRWF_RimKata_CompatIWCombat>Συνδέει την αναμονή μάχης και τις επιθέσεις σώμα με σώμα του IW με τη μάχη του RimKata.</KRWF_RimKata_CompatIWCombat>
+  <KRWF_RimKata_CompatSidearmsUnarmed>Συνδέει την αποθήκευση και επαναφορά των δύο όπλων όταν επιβάλλεται άοπλη μάχη.</KRWF_RimKata_CompatSidearmsUnarmed>
+  <KRWF_RimKata_CompatSidearmsSecondary>Επιτρέπει τον εξοπλισμό δευτερεύοντος όπλου με το μεσαίο κουμπί του ποντικιού.</KRWF_RimKata_CompatSidearmsSecondary>
+  <KRWF_RimKata_CompatPocketSandExchange>Διατηρεί το δευτερεύον όπλο κατά την αλλαγή όπλων.</KRWF_RimKata_CompatPocketSandExchange>
+  <KRWF_RimKata_CompatMeleeAnimationRendering>Συνδέει την απεικόνιση κινήσεων του δευτερεύοντος όπλου.</KRWF_RimKata_CompatMeleeAnimationRendering>
+  <KRWF_RimKata_CompatMeleeAnimationReplay>Συνδέει την αναπαραγωγή κινήσεων επιθέσεων σώμα με σώμα με τις θέσεις όπλων.</KRWF_RimKata_CompatMeleeAnimationReplay>
+  <KRWF_RimKata_CompatDACDefense>Συνδέει αποφυγή, απόκρουση, ξώφαλτση ζημιά και επιλογή όπλου.</KRWF_RimKata_CompatDACDefense>
+  <KRWF_RimKata_CompatInkDefense>Συνδέει αποφυγή στη μάχη σώμα με σώμα, απόκρουση και αντιδράσεις σε πρόσθετη ζημιά.</KRWF_RimKata_CompatInkDefense>
+  <KRWF_RimKata_CompatMonolynStorage>Επιτρέπει τον εξοπλισμό όπλων από τον κώδικα ή το φανάρι ως δευτερεύοντα.</KRWF_RimKata_CompatMonolynStorage>
+  <KRWF_RimKata_CompatReboundSecondary>Συνδέει τους ελέγχους ανάκλασης και τη ζημιά του δευτερεύοντος όπλου.</KRWF_RimKata_CompatReboundSecondary>
+  <KRWF_RimKata_CompatRunAndGunOpening>Μεταβιβάζει τα πυρά εν κινήσει στην έναρξη μάχης του RimKata.</KRWF_RimKata_CompatRunAndGunOpening>
+  <KRWF_RimKata_CompatMuzzleFlashPose>Συνδέει τις θέσεις λάμψης κάννης για δευτερεύοντα όπλα και ειδικές στάσεις.</KRWF_RimKata_CompatMuzzleFlashPose>
+  <KRWF_RimKata_CompatRatkinRendering>Συνδέει το μέγεθος και την ανάκρουση των όπλων Ratkin με την απεικόνιση κάθε θέσης.</KRWF_RimKata_CompatRatkinRendering>
+  <KRWF_RimKata_CompatSYSRendering>Συνδέει την απεικόνιση θηκών SYS για το δευτερεύον όπλο.</KRWF_RimKata_CompatSYSRendering>
+  <KRWF_RimKata_CompatPocketSandSecondary>Επιτρέπει τον εξοπλισμό δευτερεύοντος όπλου με το μεσαίο κουμπί του ποντικιού.</KRWF_RimKata_CompatPocketSandSecondary>
+  <KRWF_RimKata_CompatCEAmmo>Συνδέει τους ελέγχους πυρομαχικών και την αυτόματη επαναγέμιση.</KRWF_RimKata_CompatCEAmmo>
+  <KRWF_RimKata_CompatCEAssistedReload>Συνδέει την υποβοηθούμενη επαναγέμιση του δευτερεύοντος όπλου.</KRWF_RimKata_CompatCEAssistedReload>
+  <KRWF_RimKata_CompatCELoadout>Συμπεριλαμβάνει το δευτερεύον όπλο στο βάρος, τον όγκο και τη δημιουργία εξοπλισμού.</KRWF_RimKata_CompatCELoadout>
+  <KRWF_RimKata_CompatCEReload>Επιτρέπει στις εργασίες επαναγέμισης να χρησιμοποιούν το δευτερεύον όπλο.</KRWF_RimKata_CompatCEReload>
+  <KRWF_RimKata_CompatCEGizmos>Εμφανίζει εντολές πυρομαχικών και επαναγέμισης για το δευτερεύον όπλο.</KRWF_RimKata_CompatCEGizmos>
+  <KRWF_RimKata_CompatCEFireModes>Συνδέει εντολές λειτουργιών βολής και σκόπευσης για το δευτερεύον όπλο.</KRWF_RimKata_CompatCEFireModes>
+  <KRWF_RimKata_CompatCEFiring>Συνδέει τον κύκλο βολής και τις προσαρμογές ακρίβειας του RimKata με τα πυρά CE.</KRWF_RimKata_CompatCEFiring>
+  <KRWF_RimKata_CompatCEMelee>Συνδέει τις άμυνες του RimKata με τις επιθέσεις σώμα με σώμα CE.</KRWF_RimKata_CompatCEMelee>
+  <KRWF_RimKata_CompatCERiposte>Συνδέει τις άμυνες του RimKata με τη ζημιά αντεπίθεσης CE.</KRWF_RimKata_CompatCERiposte>
+  <KRWF_RimKata_CompatCEProjectiles>Συνδέει την αποφυγή και αναχαίτιση του RimKata με τα βλήματα CE.</KRWF_RimKata_CompatCEProjectiles>
+  <KRWF_RimKata_CompatCEDirectionalFire>Συνδέει τα πυρά διασποράς του RimKata με τα πυρά CE.</KRWF_RimKata_CompatCEDirectionalFire>
+  <KRWF_RimKata_CompatCEGroundPose>Συνδέει τις ειδικές στάσεις του RimKata με τα πυρά CE.</KRWF_RimKata_CompatCEGroundPose>
+  <KRWF_RimKata_CompatMultiplayerRwmt>Συγχρονίζει εντολές RimKata, όπως εξοπλισμό δευτερεύοντος όπλου, εστιασμένες επιθέσεις, πυρά διασποράς και καθυπόταξη.</KRWF_RimKata_CompatMultiplayerRwmt>
+  <KRWF_RimKata_CompatMultiplayerColony>Εκτελεί τη μάχη RimKata στον οικοδεσπότη και στέλνει καταστάσεις όπλων, στάσεων και καθυπόταξης στους άλλους παίκτες.</KRWF_RimKata_CompatMultiplayerColony>
+  <KRWF_RimKata_CompatMultiplayerTogether>Διατηρεί την κατάσταση RimKata στη μεταφορά χαρακτήρων και εργασιών και συνδέει δικαιώματα εντολών και κατάσταση μάχης σε επισκέψεις και επιδρομές.</KRWF_RimKata_CompatMultiplayerTogether>
+  <KRWF_RimKata_CompatMultiplayerProfiles>Μεταφέρει τα προφίλ του οικοδεσπότη διατηρώντας χωριστά τα προσωπικά προφίλ.</KRWF_RimKata_CompatMultiplayerProfiles>
+  <KRWF_RimKata_CompatCESummary>Συνδέει πυρομαχικά, επαναγέμιση, λειτουργίες βολής, εντολές, βάρος και όγκο του δευτερεύοντος όπλου. Συνδέει αποφυγή, αναχαίτιση, πυρά διασποράς και ειδικές στάσεις του RimKata με τα πυρά, την άμυνα σώμα με σώμα και την επεξεργασία βλημάτων του CE.</KRWF_RimKata_CompatCESummary>
+</LanguageData>

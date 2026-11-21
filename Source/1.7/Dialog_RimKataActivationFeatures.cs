@@ -29,6 +29,9 @@ namespace KRWF.RimKata
         private bool enableRimKataG;
         private bool enableSerumDependency;
         private bool showDebugGizmo;
+        private readonly bool featureMode;
+        private readonly RimKataCombatFeature feature;
+        private readonly Action<RimKataFeatureActivationRule> saveFeature;
         private Vector2 scrollPosition;
         private readonly List<SkillRow> skillRows = new List<SkillRow>();
         private readonly Dictionary<string, RimKataSkillActivationRule> skillRules =
@@ -41,8 +44,33 @@ namespace KRWF.RimKata
             internal RimKataSkillActivationRule rule;
         }
 
-        private float ContentHeight => RestrictionButtonHeight + BottomButtonGap + RowHeight + 10f
-            + (LabelKeys.Length + skillRows.Count + 3) * RowHeight;
+        private string FeatureLabel => ("KRWF_RimKata_Feature" + feature).Translate();
+        private string FeatureExplanation => "KRWF_RimKata_AllRequirements".Translate();
+        private string TraitSelectionLabel => RimKataFeatureWindowUtility.CountLabel(
+            "KRWF_RimKata_TraitSelection".Translate(),
+            settings?.traitActivationRules?.Count(rule => rule?.friendly == true) ?? 0,
+            settings?.traitActivationRules?.Count(rule => rule?.hostile == true) ?? 0);
+        private string StatSelectionLabel => RimKataFeatureWindowUtility.CountLabel(
+            "KRWF_RimKata_StatSelection".Translate(),
+            settings?.statActivationRules?.Count(rule => rule?.enabled == true) ?? 0);
+
+        private float ExplanationHeight(float width) => Mathf.Max(Text.LineHeight * 2f,
+            Text.CalcHeight(FeatureExplanation, Mathf.Max(1f, width))) + BottomButtonGap;
+
+        private float FeatureTitleHeight(float width)
+        {
+            GameFont previous = Text.Font;
+            try
+            {
+                Text.Font = GameFont.Medium;
+                return Mathf.Max(36f, Text.CalcHeight(FeatureLabel, Mathf.Max(1f, width))) + BottomButtonGap;
+            }
+            finally { Text.Font = previous; }
+        }
+
+        private float ContentHeight(float width) => (featureMode ? FeatureTitleHeight(width) + ExplanationHeight(width)
+            : RestrictionButtonHeight + BottomButtonGap + RowHeight + 10f)
+            + (LabelKeys.Length + skillRows.Count + (featureMode ? 2 : 3)) * RowHeight;
 
         private static readonly string[] LabelKeys =
         {
@@ -90,6 +118,28 @@ namespace KRWF.RimKata
             draggable = true;
         }
 
+        internal Dialog_RimKataActivationFeatures(RimKataFeatureActivationRule rule,
+            Action<RimKataFeatureActivationRule> save)
+            : this(EditingSettings(rule), null)
+        {
+            featureMode = true;
+            feature = rule.feature;
+            saveFeature = save;
+        }
+
+        private static RimKataSettings EditingSettings(RimKataFeatureActivationRule rule)
+        {
+            var copy = rule.Copy();
+            return new RimKataSettings
+            {
+                enableRimKataA = copy.enableRimKataA, enableRimKataP = copy.enableRimKataP,
+                enableRimKataI = copy.enableRimKataI, enableRimKataG = copy.enableRimKataG,
+                enableSerumDependency = copy.enableSerumDependency,
+                skillActivationRules = copy.skillActivationRules, traitActivationRules = copy.traitActivationRules,
+                statActivationRules = copy.statActivationRules
+            };
+        }
+
         public override Vector2 InitialSize
         {
             get
@@ -115,33 +165,36 @@ namespace KRWF.RimKata
                 float buttonRowWidth = closeWidth
                     + BottomButtonGap
                     + confirmWidth;
-                float contentWidth = Mathf.Max(
-                    featureLabelWidth + CheckboxSize + CheckboxLabelGap,
-                    Mathf.Max(
-                        restrictionLabelWidth + ButtonHorizontalPadding,
-                        buttonRowWidth));
-                contentWidth = Mathf.Max(contentWidth, NonHumanEquipmentRowWidth());
+                float contentWidth = Mathf.Max(featureLabelWidth + CheckboxSize + CheckboxLabelGap, buttonRowWidth);
+                if (!featureMode)
+                    contentWidth = Mathf.Max(contentWidth, Mathf.Max(restrictionLabelWidth + ButtonHorizontalPadding,
+                        NonHumanEquipmentRowWidth()));
+                else
+                {
+                    GameFont previous = Text.Font;
+                    Text.Font = GameFont.Medium;
+                    contentWidth = Mathf.Max(contentWidth, Text.CalcSize(FeatureLabel).x);
+                    Text.Font = previous;
+                    foreach (string line in FeatureExplanation.Split('\n'))
+                        contentWidth = Mathf.Max(contentWidth, Text.CalcSize(line).x);
+                }
                 contentWidth = Mathf.Max(contentWidth,
-                    EquipmentButtonWidth("KRWF_RimKata_TraitSelection") + BottomButtonGap
-                    + EquipmentButtonWidth("KRWF_RimKata_StatSelection"));
+                    LabelButtonWidth(TraitSelectionLabel) + BottomButtonGap + LabelButtonWidth(StatSelectionLabel));
                 foreach (SkillRow row in skillRows)
                     contentWidth = Mathf.Max(contentWidth, LevelFieldWidth + BottomButtonGap
                         + Text.CalcSize(row.label).x + CheckboxSize + CheckboxLabelGap);
-                contentWidth = Mathf.Max(contentWidth,
-                    Text.CalcSize("KRWF_RimKata_ShowDebugGizmo".Translate()).x + CheckboxSize + CheckboxLabelGap);
+                if (!featureMode)
+                    contentWidth = Mathf.Max(contentWidth,
+                        Text.CalcSize("KRWF_RimKata_ShowDebugGizmo".Translate()).x + CheckboxSize + CheckboxLabelGap);
                 float maximumHeight = Mathf.Max(180f, UI.screenHeight - WindowScreenMargin);
-                float naturalHeight = ContentHeight + 10f + CloseButtonHeight + Margin * 2f;
-                float height = Mathf.Min(naturalHeight, maximumHeight);
-                float width = contentWidth + Margin * 2f + (height < naturalHeight ? 18f : 0f);
                 float maximumWindowWidth = Mathf.Max(
                     MinimumWindowWidth,
                     UI.screenWidth - WindowScreenMargin);
-                return new Vector2(
-                    Mathf.Clamp(
-                        width,
-                        MinimumWindowWidth,
-                        maximumWindowWidth),
-                    height);
+                float width = Mathf.Clamp(contentWidth + Margin * 2f, MinimumWindowWidth, maximumWindowWidth);
+                float naturalHeight = ContentHeight(width - Margin * 2f) + 10f + CloseButtonHeight + Margin * 2f;
+                if (naturalHeight > maximumHeight)
+                    width = Mathf.Min(width + 18f, maximumWindowWidth);
+                return new Vector2(width, Mathf.Min(naturalHeight, maximumHeight));
             }
         }
 
@@ -155,14 +208,34 @@ namespace KRWF.RimKata
 
             Rect outRect = new Rect(inRect.x, inRect.y, inRect.width,
                 Mathf.Max(1f, inRect.height - CloseButtonHeight - 10f));
-            bool scrolls = ContentHeight > outRect.height;
-            Rect viewRect = new Rect(0f, 0f, Mathf.Max(1f, outRect.width - (scrolls ? 18f : 0f)), ContentHeight);
+            bool scrolls = ContentHeight(outRect.width) > outRect.height;
+            float contentWidth = Mathf.Max(1f, outRect.width - (scrolls ? 18f : 0f));
+            Rect viewRect = new Rect(0f, 0f, contentWidth, ContentHeight(contentWidth));
             Widgets.BeginScrollView(outRect, ref scrollPosition, viewRect);
             float y = 0f;
-            DrawRestrictionButton(viewRect, ref y);
-            y += BottomButtonGap;
-            DrawNonHumanEquipmentButtons(viewRect, ref y);
-            y += 10f;
+            if (featureMode)
+            {
+                float titleHeight = FeatureTitleHeight(viewRect.width);
+                GameFont previousFont = Text.Font;
+                TextAnchor titleAnchor = Text.Anchor;
+                Text.Font = GameFont.Medium;
+                Text.Anchor = TextAnchor.MiddleCenter;
+                Widgets.Label(new Rect(viewRect.x, y, viewRect.width, titleHeight - BottomButtonGap), FeatureLabel);
+                Text.Font = previousFont;
+                Text.Anchor = titleAnchor;
+                y += titleHeight;
+                float explanationHeight = ExplanationHeight(viewRect.width);
+                RimKataFeatureWindowUtility.DrawCenteredExplanation(
+                    new Rect(viewRect.x, y, viewRect.width, explanationHeight), FeatureExplanation);
+                y += explanationHeight;
+            }
+            else
+            {
+                DrawRestrictionButton(viewRect, ref y);
+                y += BottomButtonGap;
+                DrawNonHumanEquipmentButtons(viewRect, ref y);
+                y += 10f;
+            }
             DrawCheckbox(viewRect, ref y, LabelKeys[0], ref enableRimKataA);
             DrawCheckbox(viewRect, ref y, LabelKeys[1], ref enableRimKataP);
             DrawCheckbox(viewRect, ref y, LabelKeys[2], ref enableRimKataI);
@@ -180,7 +253,7 @@ namespace KRWF.RimKata
                     DrawLevelRow(viewRect, y, row);
                 y += RowHeight;
             }
-            DrawCheckbox(viewRect, ref y, "KRWF_RimKata_ShowDebugGizmo", ref showDebugGizmo);
+            if (!featureMode) DrawCheckbox(viewRect, ref y, "KRWF_RimKata_ShowDebugGizmo", ref showDebugGizmo);
             Widgets.EndScrollView();
 
             y = inRect.yMax - CloseButtonHeight;
@@ -240,6 +313,21 @@ namespace KRWF.RimKata
             }
             commitChangesOnClose = false;
 
+            if (featureMode)
+            {
+                saveFeature?.Invoke(new RimKataFeatureActivationRule
+                {
+                    feature = feature, enableRimKataA = enableRimKataA, enableRimKataP = enableRimKataP,
+                    enableRimKataI = enableRimKataI, enableRimKataG = enableRimKataG,
+                    enableSerumDependency = enableSerumDependency,
+                    skillActivationRules = skillRules.Values.Select(rule => rule.Copy())
+                        .OrderBy(rule => rule.defName, StringComparer.Ordinal).ToList(),
+                    traitActivationRules = settings.traitActivationRules,
+                    statActivationRules = settings.statActivationRules
+                });
+                return;
+            }
+
             bool changed = settings.enableRimKataA != enableRimKataA
                 || settings.enableRimKataP != enableRimKataP
                 || settings.enableRimKataI != enableRimKataI
@@ -279,17 +367,19 @@ namespace KRWF.RimKata
 
         private void DrawSelectionButtons(Rect inRect, ref float y)
         {
-            float traitWidth = EquipmentButtonWidth("KRWF_RimKata_TraitSelection");
-            float statWidth = EquipmentButtonWidth("KRWF_RimKata_StatSelection");
+            string traitLabel = TraitSelectionLabel;
+            string statLabel = StatSelectionLabel;
+            float traitWidth = LabelButtonWidth(traitLabel);
+            float statWidth = LabelButtonWidth(statLabel);
             float scale = Mathf.Min(1f, Mathf.Max(0f, inRect.width - BottomButtonGap) / (traitWidth + statWidth));
             traitWidth *= scale;
             statWidth *= scale;
             float x = inRect.center.x - (traitWidth + BottomButtonGap + statWidth) * 0.5f;
-            if (Widgets.ButtonText(new Rect(x, y, traitWidth, RowHeight), "KRWF_RimKata_TraitSelection".Translate()))
-                Find.WindowStack.Add(new Dialog_RimKataTraitSelector(settings));
+            if (Widgets.ButtonText(new Rect(x, y, traitWidth, RowHeight), traitLabel))
+                Find.WindowStack.Add(new Dialog_RimKataTraitSelector(settings, featureMode));
             if (Widgets.ButtonText(new Rect(x + traitWidth + BottomButtonGap, y, statWidth, RowHeight),
-                "KRWF_RimKata_StatSelection".Translate()))
-                Find.WindowStack.Add(new Dialog_RimKataStatSelector(settings));
+                statLabel))
+                Find.WindowStack.Add(new Dialog_RimKataStatSelector(settings, featureMode));
             y += RowHeight;
         }
 
@@ -303,8 +393,11 @@ namespace KRWF.RimKata
 
         private static float EquipmentButtonWidth(string key)
         {
-            return Mathf.Max(MinimumButtonWidth, Text.CalcSize(key.Translate()).x + ButtonHorizontalPadding);
+            return LabelButtonWidth(key.Translate());
         }
+
+        private static float LabelButtonWidth(string label)
+            => Mathf.Max(MinimumButtonWidth, Text.CalcSize(label).x + ButtonHorizontalPadding);
 
         private static float NonHumanEquipmentRowWidth()
         {

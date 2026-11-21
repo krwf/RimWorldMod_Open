@@ -115,7 +115,7 @@ namespace KRWF.RimKata
             if (secondary == null || secondary.Destroyed
                 || secondary == pawn.equipment.Primary
                 || !pawn.equipment.AllEquipmentListForReading.Contains(secondary)
-                || !RimKataEligibility.HasRimKataAccess(pawn))
+                || !RimKataEligibility.HasAnyRimKataAccess(pawn))
                 return;
 
             Widgets.DrawHighlightIfMouseover(columnRect);

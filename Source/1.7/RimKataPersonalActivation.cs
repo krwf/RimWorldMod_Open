@@ -47,8 +47,8 @@ namespace KRWF.RimKata
         private static bool initialized;
         private static readonly Dictionary<SkillDef, int> skills = new Dictionary<SkillDef, int>();
         private static readonly List<RimKataSkillActivationRule> appliedSkillRules = new List<RimKataSkillActivationRule>();
-        internal static bool TraitsEnabled => traits.Count != 0;
-        internal static bool SkillsEnabled => skills.Count != 0;
+        internal static bool TraitsEnabled => traits.Count != 0 || RimKataFeatureAccess.TraitsEnabled;
+        internal static bool SkillsEnabled => skills.Count != 0 || RimKataFeatureAccess.SkillsEnabled;
 
         internal static bool Rebuild(RimKataSettings settings)
         {
@@ -99,15 +99,14 @@ namespace KRWF.RimKata
             return true;
         }
 
-        internal static bool EnabledFor(SkillDef skill) => skill != null && skills.ContainsKey(skill);
+        internal static bool EnabledFor(SkillDef skill) => skill != null
+            && (skills.ContainsKey(skill) || RimKataFeatureAccess.WatchesSkill(skill));
 
-        internal static bool ReadSkills(Pawn pawn)
-            => TryReadSkills(pawn, out bool qualified) && qualified;
 
         internal static bool TryReadSkills(Pawn pawn, out bool qualified)
         {
             qualified = false;
-            if (!SkillsEnabled) return true;
+            if (skills.Count == 0) return true;
             if (pawn?.skills == null) return pawn?.RaceProps?.Humanlike == false;
             try
             {
@@ -122,13 +121,11 @@ namespace KRWF.RimKata
             catch (Exception) { return false; }
         }
 
-        internal static Trait[] ReadTraits(Pawn pawn)
-            => TryReadTraits(pawn, out Trait[] matches) ? matches : Array.Empty<Trait>();
 
         internal static bool TryReadTraits(Pawn pawn, out Trait[] result)
         {
             result = Array.Empty<Trait>();
-            if (!TraitsEnabled) return true;
+            if (traits.Count == 0) return true;
             List<Trait> all = pawn?.story?.traits?.allTraits;
             if (all == null) return pawn?.RaceProps?.Humanlike == false;
             try
