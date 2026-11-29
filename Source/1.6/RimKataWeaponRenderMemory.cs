@@ -47,7 +47,7 @@ namespace KRWF.RimKata
                     if (postfix?.DeclaringType?.FullName != "KRWF.SYSYayoCompat.SysSheathRenderPatch"
                         || postfix.Name != "Postfix" || !seen.Add(postfix)) continue;
                     RimKataCompatibilityCatalog.Expect("SYS", postfix.DeclaringType,
-                        "SYS", "SYSRendering");
+                        "SYS Gun Spinning for Miho Ratkin", "SYSGunSpinningForMihoRatkinRendering");
                     ReadCandidate(postfix, null, true);
                     yield return null;
                 }
@@ -69,7 +69,7 @@ namespace KRWF.RimKata
                     }
                     if (candidate == null)
                     {
-                        if (sheath) RimKataCompatibilityCatalog.Set("SYS", "SYSRendering", false);
+                        if (sheath) RimKataCompatibilityCatalog.Set("SYS", "SYSGunSpinningForMihoRatkinRendering", false);
                         Forget(memory, method);
                         return;
                     }
@@ -98,7 +98,7 @@ namespace KRWF.RimKata
                 }
                 catch (Exception exception)
                 {
-                    if (sheath) RimKataCompatibilityCatalog.Set("SYS", "SYSRendering", false);
+                    if (sheath) RimKataCompatibilityCatalog.Set("SYS", "SYSGunSpinningForMihoRatkinRendering", false);
                     Forget(memory, method);
                     ReportUnsupported(method, exception);
                 }
@@ -129,14 +129,14 @@ namespace KRWF.RimKata
                             bool applied = true;
                             foreach (MethodInfo method in candidate.methodsToInstrument)
                                 if (unmatchedSheathMethods.Contains(method)) applied = false;
-                            RimKataCompatibilityCatalog.Set("SYS", "SYSRendering", applied);
+                            RimKataCompatibilityCatalog.Set("SYS", "SYSGunSpinningForMihoRatkinRendering", applied);
                         }
                     }
                     catch (Exception exception)
                     {
                         if (candidate.prefix.DeclaringType?.FullName == "KRWF.SYSYayoCompat.SysSheathRenderPatch"
                             && candidate.prefix.Name == "Postfix")
-                            RimKataCompatibilityCatalog.Set("SYS", "SYSRendering", false);
+                            RimKataCompatibilityCatalog.Set("SYS", "SYSGunSpinningForMihoRatkinRendering", false);
                         Forget(memory, candidate.prefix);
                         ReportUnsupported(candidate.prefix, exception);
                     }

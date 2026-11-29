@@ -80,7 +80,7 @@ namespace KRWF.RimKata
         {
             Type reactions = RimKataActiveModTypes.Find("NinjaCombat.DamageReactions");
             if (reactions == null) return;
-            RimKataCompatibilityCatalog.Expect("Ink", reactions, "Ink Combat", "InkDefense");
+            RimKataCompatibilityCatalog.Expect("Ink", reactions, "Ink Combat", "InkCombatDefense");
             var harmony = new Harmony("krwf.rimkata.ink-combat");
             try
             {
@@ -109,12 +109,12 @@ namespace KRWF.RimKata
                 RimKataStartupPatches.Patch(harmony, damagePrefix, prefix: Patch(nameof(ReuseDefense)),
                     postfix: Patch(nameof(ResolveAfterInk)));
                 ApplyCombatExtended(harmony);
-                RimKataCompatibilityCatalog.Set("Ink", "InkDefense");
+                RimKataCompatibilityCatalog.Set("Ink", "InkCombatDefense");
             }
             catch (Exception exception)
             {
                 harmony.UnpatchAll(harmony.Id);
-                RimKataCompatibilityCatalog.Set("Ink", "InkDefense", false);
+                RimKataCompatibilityCatalog.Set("Ink", "InkCombatDefense", false);
                 Log.Warning("[RimKata] Ink Combat melee defense integration was not applied. " + exception.Message);
             }
         }

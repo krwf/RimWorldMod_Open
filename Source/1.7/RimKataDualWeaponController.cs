@@ -3791,7 +3791,8 @@ namespace KRWF.RimKata
             CancelNativeForDraftChange(pawn, state.primaryWeaponCycle);
             CancelNativeForDraftChange(pawn, state.secondaryWeaponCycle);
             state.ClearDedicatedFollowupJobRequest();
-            RearmOpeningOwnerIfBothWaiting(state);
+            // A draft change starts a new opening even when candidates or cooldowns remain.
+            ResetOpeningOwner(state);
             RefreshDualEngagementState(pawn, state, synchronizeEffects: false);
             state.dualLastDrivenTick = -1;
             RimKataWeaponEffects.ReleasePawn(pawn);
@@ -3803,9 +3804,11 @@ namespace KRWF.RimKata
             if (cycle == null) return;
             cycle.focusedTarget = null;
             cycle.focusedTargetFromAttackGizmo = false;
+            RimKataNativeAttack.CancelOriginalCast(pawn, cycle);
             ApplyInterruptedBurstCooldown(pawn, cycle, cycle.boundVerb);
             cycle.nativeAttack?.Cancel();
             CancelUnfiredWarmupForDraftChange(cycle);
+            cycle.firedInCurrentOpening = false;
         }
 
         private static void CancelUnfiredWarmupForDraftChange(
@@ -7207,6 +7210,15 @@ namespace KRWF.RimKata
 
             if (cycle.HasPlan && cycle.warmupTicksRemaining < 0)
             {
+                // SS selects within this weapon's committed plan. A successful swap
+                // invalidates this binding; let the normal next pass bind the new item.
+                // No opposite-slot selection or shared attack Job is issued here.
+                if (!cycle.plannedInterception
+                    && (closeCombatContext && cycle.plannedTarget is Pawn meleeTarget
+                        ? RimKataSimpleSidearmsSelection.BeforeMelee(pawn, cycle.weapon, meleeTarget)
+                        : !RimKataWeaponExecutionRuntime.RequiresOriginalCast(verb)
+                            && RimKataSimpleSidearmsSelection.BeforeAim(pawn, cycle.weapon, verb, TargetInfo(cycle))))
+                    return;
                 if (ordinaryWeaponEnabled && !closeCombatContext
                     && (!newAutomaticRangedAttacksBlocked
                         || focusedTargetControlsCycle))
@@ -7497,8 +7509,12 @@ namespace KRWF.RimKata
             cycle.StampNativeActionTick();
             cycle.cooldownFromVanillaOpening = firedFromVanillaOpening;
 
-            cycle.firedInCurrentOpening = firedFromVanillaOpening;
-            RecordFirstFiredWeapon(state, cycle.weapon);
+            // A callback may cancel this request and start a new opening before returning.
+            if (!cancelled)
+            {
+                cycle.firedInCurrentOpening = firedFromVanillaOpening;
+                RecordFirstFiredWeapon(state, cycle.weapon);
+            }
             bool allowAutomaticContinuation = allowAutomaticRangedFire
                 || playerForced
                 || closeCombatContext
@@ -7849,6 +7865,11 @@ namespace KRWF.RimKata
                 return;
             }
 
+            ResetOpeningOwner(state);
+        }
+
+        private static void ResetOpeningOwner(RimKataPawnCombatState state)
+        {
             state.engagementOwnerWeapon = null;
             state.openingSupportOwnerWeapon = null;
             state.primaryWeaponCycle.openingWarmupBonusTicks = 0;

@@ -4,38 +4,51 @@
   <KRWF_RimKata_CompatibilityDescriptionIntro>Chỉ áp dụng bản vá tương thích riêng cho các mod xung đột với RimKata hoặc cần tích hợp thêm.</KRWF_RimKata_CompatibilityDescriptionIntro>
   <KRWF_RimKata_CompatibilityPartial>Đã áp dụng một phần</KRWF_RimKata_CompatibilityPartial>
   <KRWF_RimKata_CompatibilityNotApplied>Không khả dụng</KRWF_RimKata_CompatibilityNotApplied>
-  <KRWF_RimKata_CompatPSControl>Kết nối thao tác, bắn khi di chuyển, hai vũ khí và tư thế đặc biệt khi điều khiển trực tiếp bằng PS.</KRWF_RimKata_CompatPSControl>
-  <KRWF_RimKata_CompatIWRendering>Giữ cách hiển thị vũ khí chính của IW và kết nối hiển thị vũ khí phụ.</KRWF_RimKata_CompatIWRendering>
-  <KRWF_RimKata_CompatIWCombat>Kết nối trạng thái chờ chiến đấu và đòn cận chiến của IW với chiến đấu RimKata.</KRWF_RimKata_CompatIWCombat>
-  <KRWF_RimKata_CompatSidearmsUnarmed>Kết nối việc cất và trang bị lại cả hai vũ khí khi buộc đánh tay không.</KRWF_RimKata_CompatSidearmsUnarmed>
-  <KRWF_RimKata_CompatSidearmsSecondary>Cho phép trang bị vũ khí phụ bằng nút chuột giữa.</KRWF_RimKata_CompatSidearmsSecondary>
+  <KRWF_RimKata_CompatPerspectiveShiftControl>Áp dụng khi dùng Perspective Shift để trực tiếp điều khiển một nhân vật đủ điều kiện sử dụng RimKata. Các tính năng vẫn tuân theo thiết lập và điều kiện kích hoạt của RimKata.\n\nCả khi được huy động và khi không được huy động\n• Nhấp chuột phải vào kẻ địch để chỉ định tấn công tập trung cho một vũ khí tầm xa đang có thể nhận mục tiêu: ưu tiên ô chính, sau đó đến ô phụ. Nhấp lại vào cùng kẻ địch để chỉ định mục tiêu đó cho ô vũ khí tầm xa còn lại đang có thể nhận mục tiêu. Khi cả hai ô đã có mục tiêu, các mục tiêu mới sẽ lần lượt thay thế mục tiêu của từng ô.\n• Nhấp chuột phải vào đất trống để xóa mục tiêu tập trung và dừng tấn công tự động. Bắn tập trung vẫn tiếp tục khi di chuyển bằng WASD nếu Bắn khi di chuyển khả dụng.\n\nKhi được huy động\n• Giữ nút chuột trái để bắn thủ công; thả nút để dừng. Bắt đầu bắn thủ công sẽ xóa các mục tiêu tập trung.\n• Khi bật Bắn loạn xạ, các phát bắn vào đất sẽ bay tới tầm bắn tối đa trong lúc giữ nút. Thả nút sẽ dừng bắn.\n• Không chọn ngẫu nhiên nhân vật khác làm mục tiêu; Đánh chặn chất nổ vẫn khả dụng.\n\nKhi không được huy động\n• Phản công có thể bắt đầu chiến đấu bằng RimKata, trừ khi đã dừng tấn công tự động. Nếu không có mục tiêu tập trung, WASD sẽ ngắt chiến đấu tự động.\n• Cũng có thể nhấp chuột phải để chỉ định động vật đã được đánh dấu săn bắn làm mục tiêu.\n\nHành động đặc biệt\n• Khi được huy động, nhấp chuột phải vào nhân vật liền kề để mở menu Khống chế nếu khả dụng. Thao tác này được ưu tiên hơn chỉ định tấn công tập trung.\n• Dùng nút lệnh tấn công cận chiến lên cửa để thực hiện Phá cửa xông vào. WASD sẽ hủy hành động này.\n• Lệnh tấn công cận chiến vào một nhân vật có thể kích hoạt Đá bay khi có đường tiếp cận thẳng, thông thoáng dài hai ô. Ra lệnh từ khoảng cách hai ô sẽ dùng chuỗi động tác bật nhảy tại chỗ.\n• Bắn khi nằm sấp vẫn tuân theo điều kiện tầm bắn và kích hoạt thông thường. Di chuột lên nút lệnh vũ khí để xem đường viền đen biểu thị phạm vi tìm kiếm tự động.</KRWF_RimKata_CompatPerspectiveShiftControl>
+  <!-- Immersive Warfare -->
+  <KRWF_RimKata_CompatImmersiveWarfareRendering>Giữ cách hiển thị vũ khí chính của Immersive Warfare và kết nối hiển thị vũ khí phụ.</KRWF_RimKata_CompatImmersiveWarfareRendering>
+  <KRWF_RimKata_CompatImmersiveWarfareCombat>Kết nối trạng thái chờ chiến đấu và đòn cận chiến của Immersive Warfare với chiến đấu RimKata.</KRWF_RimKata_CompatImmersiveWarfareCombat>
+  <!-- Simple sidearms -->
+  <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Kết nối việc cất và trang bị lại cả hai vũ khí khi buộc đánh tay không.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Thêm bảng vũ khí dự phòng riêng cho ô phụ và menu trang bị có nhãn [RimKata]. Việc chọn vũ khí, tự động đổi vũ khí và giới hạn số lượng vũ khí được áp dụng riêng cho từng ô. Khi tắt tính năng vũ khí phụ, các vũ khí dự phòng của ô phụ cũng được thả xuống đất.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Giữ vũ khí phụ khi đổi vũ khí.</KRWF_RimKata_CompatPocketSandExchange>
+  <!-- Melee Animation -->
   <KRWF_RimKata_CompatMeleeAnimationRendering>Kết nối hiển thị hoạt ảnh của vũ khí phụ.</KRWF_RimKata_CompatMeleeAnimationRendering>
   <KRWF_RimKata_CompatMeleeAnimationReplay>Kết nối phát hoạt ảnh tấn công cận chiến với các ô vũ khí.</KRWF_RimKata_CompatMeleeAnimationReplay>
-  <KRWF_RimKata_CompatDACDefense>Kết nối né tránh, đỡ đòn, sát thương sượt và chọn vũ khí.</KRWF_RimKata_CompatDACDefense>
-  <KRWF_RimKata_CompatInkDefense>Kết nối né cận chiến, đỡ đòn và phản ứng với sát thương bổ sung.</KRWF_RimKata_CompatInkDefense>
+  <!-- SQUISHY Melee -->
+  <KRWF_RimKata_CompatSquishyMeleePlayback>Gắn hoạt ảnh tấn công cận chiến với vũ khí thực sự tấn công. Lịch sử tấn công và thời điểm phát hoạt ảnh được tách riêng cho từng ô để hai vũ khí có hoạt ảnh độc lập.</KRWF_RimKata_CompatSquishyMeleePlayback>
+  <!-- Dynamic Anime Combat -->
+  <KRWF_RimKata_CompatDynamicAnimeCombatDefense>Kết nối né tránh, đỡ đòn, sát thương sượt và chọn vũ khí.</KRWF_RimKata_CompatDynamicAnimeCombatDefense>
+  <!-- Ink Combat -->
+  <KRWF_RimKata_CompatInkCombatDefense>Kết nối né cận chiến, đỡ đòn và phản ứng với sát thương bổ sung.</KRWF_RimKata_CompatInkCombatDefense>
+  <!-- Monolyn -->
   <KRWF_RimKata_CompatMonolynStorage>Cho phép trang bị vũ khí lưu trong sách hoặc đèn lồng vào ô phụ.</KRWF_RimKata_CompatMonolynStorage>
+  <!-- Rebound / Rebound (Continued) -->
   <KRWF_RimKata_CompatReboundSecondary>Kết nối kiểm tra phản xạ và sát thương của vũ khí phụ.</KRWF_RimKata_CompatReboundSecondary>
+  <!-- RunAndGun / RunAndGun - Continued -->
   <KRWF_RimKata_CompatRunAndGunOpening>Chuyển bắn khi di chuyển sang bước bắt đầu chiến đấu RimKata.</KRWF_RimKata_CompatRunAndGunOpening>
+  <!-- Muzzle Flash -->
   <KRWF_RimKata_CompatMuzzleFlashPose>Kết nối vị trí lửa đầu nòng cho vũ khí phụ và tư thế đặc biệt.</KRWF_RimKata_CompatMuzzleFlashPose>
-  <KRWF_RimKata_CompatRatkinRendering>Kết nối kích thước và độ giật của vũ khí Ratkin với hiển thị từng ô.</KRWF_RimKata_CompatRatkinRendering>
-  <KRWF_RimKata_CompatSYSRendering>Kết nối hiển thị bao vũ khí SYS với vũ khí phụ.</KRWF_RimKata_CompatSYSRendering>
+  <!-- NewRatkinPlus -->
+  <KRWF_RimKata_CompatNewRatkinPlusRendering>Kết nối kích thước và độ giật của vũ khí NewRatkinPlus với hiển thị từng ô.</KRWF_RimKata_CompatNewRatkinPlusRendering>
+  <!-- SYS Gun Spinning for Miho Ratkin -->
+  <KRWF_RimKata_CompatSYSGunSpinningForMihoRatkinRendering>Kết nối hiển thị bao vũ khí SYS Gun Spinning for Miho Ratkin với vũ khí phụ.</KRWF_RimKata_CompatSYSGunSpinningForMihoRatkinRendering>
+  <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandSecondary>Cho phép trang bị vũ khí phụ bằng nút chuột giữa.</KRWF_RimKata_CompatPocketSandSecondary>
-  <KRWF_RimKata_CompatCEAmmo>Kết nối kiểm tra đạn và nạp đạn tự động.</KRWF_RimKata_CompatCEAmmo>
-  <KRWF_RimKata_CompatCEAssistedReload>Kết nối hỗ trợ nạp đạn cho vũ khí phụ.</KRWF_RimKata_CompatCEAssistedReload>
-  <KRWF_RimKata_CompatCELoadout>Tính vũ khí phụ vào trọng lượng, thể tích và tạo trang bị.</KRWF_RimKata_CompatCELoadout>
-  <KRWF_RimKata_CompatCEReload>Cho phép công việc nạp đạn dùng vũ khí phụ.</KRWF_RimKata_CompatCEReload>
-  <KRWF_RimKata_CompatCEGizmos>Hiển thị nút lệnh đạn và nạp đạn của vũ khí phụ.</KRWF_RimKata_CompatCEGizmos>
-  <KRWF_RimKata_CompatCEFireModes>Kết nối nút lệnh chế độ bắn và ngắm của vũ khí phụ.</KRWF_RimKata_CompatCEFireModes>
-  <KRWF_RimKata_CompatCEFiring>Kết nối chu kỳ bắn và điều chỉnh độ chính xác RimKata với bắn CE.</KRWF_RimKata_CompatCEFiring>
-  <KRWF_RimKata_CompatCEMelee>Kết nối phòng thủ RimKata với đòn cận chiến CE.</KRWF_RimKata_CompatCEMelee>
-  <KRWF_RimKata_CompatCERiposte>Kết nối phòng thủ RimKata với sát thương phản công CE.</KRWF_RimKata_CompatCERiposte>
-  <KRWF_RimKata_CompatCEProjectiles>Kết nối né tránh và đánh chặn RimKata với đạn CE.</KRWF_RimKata_CompatCEProjectiles>
-  <KRWF_RimKata_CompatCEDirectionalFire>Kết nối bắn loạn RimKata với bắn CE.</KRWF_RimKata_CompatCEDirectionalFire>
-  <KRWF_RimKata_CompatCEGroundPose>Kết nối tư thế đặc biệt RimKata với bắn CE.</KRWF_RimKata_CompatCEGroundPose>
-  <KRWF_RimKata_CompatMultiplayerRwmt>Đồng bộ lệnh RimKata, gồm trang bị vũ khí phụ, tập trung tấn công, bắn loạn và khống chế.</KRWF_RimKata_CompatMultiplayerRwmt>
-  <KRWF_RimKata_CompatMultiplayerColony>Xử lý chiến đấu RimKata trên máy chủ và gửi trạng thái vũ khí, tư thế và khống chế cho người chơi khác.</KRWF_RimKata_CompatMultiplayerColony>
-  <KRWF_RimKata_CompatMultiplayerTogether>Giữ trạng thái RimKata khi chuyển nhân vật và công việc; kết nối quyền ra lệnh và trạng thái chiến đấu trong chuyến thăm và đột kích.</KRWF_RimKata_CompatMultiplayerTogether>
+  <!-- Multiplayer / (1.7)Multiplayer-temp -->
+  <KRWF_RimKata_CompatMultiplayerCommands>Đồng bộ lệnh RimKata, gồm trang bị vũ khí phụ, tập trung tấn công, bắn loạn và khống chế.</KRWF_RimKata_CompatMultiplayerCommands>
+  <!-- RimWorld Multiplayer -->
+  <KRWF_RimKata_CompatRimWorldMultiplayerCommands>Xử lý chiến đấu RimKata trên máy chủ và gửi trạng thái vũ khí, tư thế và khống chế cho người chơi khác.</KRWF_RimKata_CompatRimWorldMultiplayerCommands>
+  <!-- RimWorld Together -->
+  <KRWF_RimKata_CompatRimWorldTogetherTransfers>Giữ trạng thái RimKata khi chuyển nhân vật và công việc; kết nối quyền ra lệnh và trạng thái chiến đấu trong chuyến thăm và đột kích.</KRWF_RimKata_CompatRimWorldTogetherTransfers>
+  <!-- Multiplayer / RimWorld Multiplayer / RimWorld Together -->
   <KRWF_RimKata_CompatMultiplayerProfiles>Chuyển hồ sơ máy chủ trong khi giữ riêng hồ sơ cá nhân.</KRWF_RimKata_CompatMultiplayerProfiles>
-  <KRWF_RimKata_CompatCESummary>Tích hợp đạn, nạp đạn, chế độ bắn, nút lệnh, trọng lượng và thể tích của vũ khí phụ. Kết nối né tránh, đánh chặn, bắn loạn và tư thế đặc biệt RimKata với bắn, phòng thủ cận chiến và xử lý đạn của CE.</KRWF_RimKata_CompatCESummary>
+  <!-- Combat Extended -->
+  <KRWF_RimKata_CompatCombatExtended>Tích hợp đạn, nạp đạn, chế độ bắn, nút lệnh, trọng lượng và thể tích của vũ khí phụ. Kết nối né tránh, đánh chặn, bắn loạn và tư thế đặc biệt RimKata với bắn, phòng thủ cận chiến và xử lý đạn của Combat Extended.</KRWF_RimKata_CompatCombatExtended>
+  <!-- Rules of Engagement -->
+  <KRWF_RimKata_CompatRulesOfEngagementDualWield>Khi bật, liên kết các vũ khí phụ phù hợp của RimKata với hệ thống tay phụ và bộ trang bị của Rules of Engagement, đồng thời gộp các tùy chọn trang bị thành một menu [RK &amp; RoE]. Việc chọn và cất giữ vũ khí vẫn được kết nối với Rules of Engagement, còn RimKata đảm nhiệm chiến đấu và hiển thị vũ khí phụ.</KRWF_RimKata_CompatRulesOfEngagementDualWield>
+  <KRWF_RimKata_CompatRulesOfEngagementMovingFire>Khi bật và nhân vật đáp ứng điều kiện Bắn khi di chuyển của RimKata, RimKata sẽ đảm nhiệm bắn khi di chuyển thay cho Rules of Engagement. Các nhân vật khác vẫn giữ hành vi của Rules of Engagement, và trạng thái bật/tắt đã lưu riêng cho từng nhân vật vẫn được giữ nguyên.</KRWF_RimKata_CompatRulesOfEngagementMovingFire>
+  <!-- Dual Wield -->
+  <KRWF_RimKata_CompatDualWieldControl>Khi bật, RimKata kiểm soát chiến đấu và hiển thị vũ khí của các nhân vật đủ điều kiện, đồng thời chuyển vũ khí tay phụ tương thích vào ô phụ của mình. Tắt tùy chọn này hoặc mất tư cách sử dụng RimKata sẽ trả các vũ khí được hỗ trợ về Dual Wield; các giới hạn trang bị thông thường vẫn áp dụng.</KRWF_RimKata_CompatDualWieldControl>
 </LanguageData>

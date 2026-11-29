@@ -293,7 +293,7 @@ namespace KRWF.RimKata
                 else
                 {
                     unmatchedSheathMethods.Add(__originalMethod);
-                    RimKataCompatibilityCatalog.Set("SYS", "SYSRendering", false);
+                    RimKataCompatibilityCatalog.Set("SYS", "SYSGunSpinningForMihoRatkinRendering", false);
                 }
             }
         }

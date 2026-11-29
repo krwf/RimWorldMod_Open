@@ -62,6 +62,7 @@ namespace KRWF.RimKata
         {
             // Preserve the owner's handoff before ordinary invalid-secondary cleanup.
             RimKataRulesOfEngagementEquipment.RefreshPawn(pawn);
+            RimKataDualWieldCompat.RefreshPawn(pawn);
             RimKataWeaponSlotUtility.NotifyTargetProfileChanged(pawn);
             if (!Enabled(pawn, RimKataCombatFeature.Breach)) RimKataBreachUtility.NotifyEligibilityLost(pawn);
             if (!Enabled(pawn, RimKataCombatFeature.FlyingKick)) RimKataFlyingKick.QualificationLost(pawn);

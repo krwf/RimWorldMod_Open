@@ -4,38 +4,51 @@
   <KRWF_RimKata_CompatibilityDescriptionIntro>Dedykowane poprawki zgodności dotyczą tylko modów kolidujących z RimKata lub wymagających dodatkowej integracji.</KRWF_RimKata_CompatibilityDescriptionIntro>
   <KRWF_RimKata_CompatibilityPartial>Częściowo zastosowano</KRWF_RimKata_CompatibilityPartial>
   <KRWF_RimKata_CompatibilityNotApplied>Niedostępne</KRWF_RimKata_CompatibilityNotApplied>
-  <KRWF_RimKata_CompatPSControl>Łączy sterowanie, strzelanie w ruchu, dwie bronie i specjalne postawy podczas bezpośredniego sterowania w PS.</KRWF_RimKata_CompatPSControl>
-  <KRWF_RimKata_CompatIWRendering>Zachowuje wyświetlanie głównej broni IW i integruje wyświetlanie broni dodatkowej.</KRWF_RimKata_CompatIWRendering>
-  <KRWF_RimKata_CompatIWCombat>Łączy oczekiwanie w walce i ataki wręcz IW z walką RimKata.</KRWF_RimKata_CompatIWCombat>
-  <KRWF_RimKata_CompatSidearmsUnarmed>Łączy chowanie i ponowne wyposażanie obu broni przy wymuszonej walce bez broni.</KRWF_RimKata_CompatSidearmsUnarmed>
-  <KRWF_RimKata_CompatSidearmsSecondary>Umożliwia wyposażenie broni dodatkowej środkowym przyciskiem myszy.</KRWF_RimKata_CompatSidearmsSecondary>
+  <KRWF_RimKata_CompatPerspectiveShiftControl>Dotyczy bezpośredniego sterowania w Perspective Shift postacią uprawnioną do korzystania z RimKata. Funkcje nadal podlegają ustawieniom RimKata i swoim warunkom aktywacji.\n\nPo mobilizacji i bez mobilizacji\n• Kliknij wroga prawym przyciskiem myszy, aby przypisać skupiony atak dostępnej broni dystansowej: najpierw w slocie głównym, potem w dodatkowym. Ponowne kliknięcie tego samego wroga przypisze go jako cel drugiemu dostępnemu slotowi z bronią dystansową. Gdy oba sloty mają cele, nowe cele zastępują je na przemian.\n• Kliknij puste podłoże prawym przyciskiem myszy, aby usunąć cele skupionego ataku i zatrzymać ataki automatyczne. Skupiony ostrzał trwa podczas ruchu za pomocą WASD, jeśli dostępne jest Strzelanie w ruchu.\n\nPo mobilizacji\n• Przytrzymaj lewy przycisk myszy, aby strzelać ręcznie; puść go, aby przestać. Rozpoczęcie ręcznego ostrzału usuwa cele skupionego ataku.\n• Gdy włączony jest Ostrzał na oślep, strzały kierowane w podłoże lecą na maksymalny zasięg, dopóki przycisk jest przytrzymywany. Puszczenie przycisku zatrzymuje ostrzał.\n• Inne postacie nie są wybierane losowo; Przechwytywanie pocisków wybuchowych pozostaje dostępne.\n\nBez mobilizacji\n• Kontrataki mogą rozpocząć walkę RimKata, o ile ataki automatyczne nie zostały zatrzymane. Bez celu skupionego ataku ruch za pomocą WASD przerywa automatyczną walkę.\n• Zwierzęta oznaczone do polowania również można wskazać jako cel prawym przyciskiem myszy.\n\nDziałania specjalne\n• Po mobilizacji kliknij sąsiednią postać prawym przyciskiem myszy, aby otworzyć menu Obezwładnij, gdy jest dostępne. Ma ono pierwszeństwo przed skupionym atakiem.\n• Użyj przycisku ataku wręcz na drzwiach, aby wykonać Wyważenie drzwi. Ruch za pomocą WASD je anuluje.\n• Rozkaz ataku wręcz na postać może uruchomić Kopnięcie z wyskoku przy wolnym, prostym podejściu długości dwóch pól. Rozkaz wydany z odległości dwóch pól używa sekwencji skoku z miejsca.\n• Strzelanie w pozycji leżącej podlega zwykłym warunkom zasięgu i aktywacji. Najedź kursorem na przycisk broni, aby zobaczyć czarny obrys zasięgu automatycznego wyszukiwania.</KRWF_RimKata_CompatPerspectiveShiftControl>
+  <!-- Immersive Warfare -->
+  <KRWF_RimKata_CompatImmersiveWarfareRendering>Zachowuje wyświetlanie głównej broni Immersive Warfare i integruje wyświetlanie broni dodatkowej.</KRWF_RimKata_CompatImmersiveWarfareRendering>
+  <KRWF_RimKata_CompatImmersiveWarfareCombat>Łączy oczekiwanie w walce i ataki wręcz Immersive Warfare z walką RimKata.</KRWF_RimKata_CompatImmersiveWarfareCombat>
+  <!-- Simple sidearms -->
+  <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Łączy chowanie i ponowne wyposażanie obu broni przy wymuszonej walce bez broni.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Dodaje osobny panel broni zapasowej dla drugiej ręki oraz menu wyposażania oznaczone [RimKata]. Wybór broni, automatyczna zmiana i limity liczby broni działają niezależnie dla każdego miejsca na broń. Wyłączenie funkcji broni dodatkowej powoduje również odłożenie jej zapasowych broni na ziemię.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Zachowuje broń dodatkową podczas zmiany broni.</KRWF_RimKata_CompatPocketSandExchange>
+  <!-- Melee Animation -->
   <KRWF_RimKata_CompatMeleeAnimationRendering>Integruje wyświetlanie animacji broni dodatkowej.</KRWF_RimKata_CompatMeleeAnimationRendering>
   <KRWF_RimKata_CompatMeleeAnimationReplay>Łączy odtwarzanie animowanych ataków wręcz z miejscami na broń.</KRWF_RimKata_CompatMeleeAnimationReplay>
-  <KRWF_RimKata_CompatDACDefense>Łączy uniki, parowanie, draśnięcia i wybór broni.</KRWF_RimKata_CompatDACDefense>
-  <KRWF_RimKata_CompatInkDefense>Łączy uniki wręcz, parowanie i reakcje na dodatkowe obrażenia.</KRWF_RimKata_CompatInkDefense>
+  <!-- SQUISHY Melee -->
+  <KRWF_RimKata_CompatSquishyMeleePlayback>Łączy animacje ataków wręcz z bronią, która faktycznie atakuje. Historia ataków i czas odtwarzania są rozdzielone dla każdego miejsca na broń, dzięki czemu obie bronie poruszają się niezależnie.</KRWF_RimKata_CompatSquishyMeleePlayback>
+  <!-- Dynamic Anime Combat -->
+  <KRWF_RimKata_CompatDynamicAnimeCombatDefense>Łączy uniki, parowanie, draśnięcia i wybór broni.</KRWF_RimKata_CompatDynamicAnimeCombatDefense>
+  <!-- Ink Combat -->
+  <KRWF_RimKata_CompatInkCombatDefense>Łączy uniki wręcz, parowanie i reakcje na dodatkowe obrażenia.</KRWF_RimKata_CompatInkCombatDefense>
+  <!-- Monolyn -->
   <KRWF_RimKata_CompatMonolynStorage>Umożliwia wyposażenie broni z kodeksu lub latarni jako broni dodatkowej.</KRWF_RimKata_CompatMonolynStorage>
+  <!-- Rebound / Rebound (Continued) -->
   <KRWF_RimKata_CompatReboundSecondary>Łączy sprawdzanie odbicia i obrażenia broni dodatkowej.</KRWF_RimKata_CompatReboundSecondary>
+  <!-- RunAndGun / RunAndGun - Continued -->
   <KRWF_RimKata_CompatRunAndGunOpening>Przekazuje strzelanie w ruchu do rozpoczęcia walki RimKata.</KRWF_RimKata_CompatRunAndGunOpening>
+  <!-- Muzzle Flash -->
   <KRWF_RimKata_CompatMuzzleFlashPose>Łączy pozycje błysku wylotowego dla broni dodatkowej i specjalnych postaw.</KRWF_RimKata_CompatMuzzleFlashPose>
-  <KRWF_RimKata_CompatRatkinRendering>Łączy rozmiar i odrzut broni Ratkin z wyświetlaniem każdego miejsca na broń.</KRWF_RimKata_CompatRatkinRendering>
-  <KRWF_RimKata_CompatSYSRendering>Integruje wyświetlanie pochew SYS dla broni dodatkowej.</KRWF_RimKata_CompatSYSRendering>
+  <!-- NewRatkinPlus -->
+  <KRWF_RimKata_CompatNewRatkinPlusRendering>Łączy rozmiar i odrzut broni NewRatkinPlus z wyświetlaniem każdego miejsca na broń.</KRWF_RimKata_CompatNewRatkinPlusRendering>
+  <!-- SYS Gun Spinning for Miho Ratkin -->
+  <KRWF_RimKata_CompatSYSGunSpinningForMihoRatkinRendering>Integruje wyświetlanie pochew SYS Gun Spinning for Miho Ratkin dla broni dodatkowej.</KRWF_RimKata_CompatSYSGunSpinningForMihoRatkinRendering>
+  <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandSecondary>Umożliwia wyposażenie broni dodatkowej środkowym przyciskiem myszy.</KRWF_RimKata_CompatPocketSandSecondary>
-  <KRWF_RimKata_CompatCEAmmo>Łączy sprawdzanie amunicji i automatyczne przeładowanie.</KRWF_RimKata_CompatCEAmmo>
-  <KRWF_RimKata_CompatCEAssistedReload>Łączy wspomagane przeładowanie broni dodatkowej.</KRWF_RimKata_CompatCEAssistedReload>
-  <KRWF_RimKata_CompatCELoadout>Uwzględnia broń dodatkową w wadze, objętości i generowaniu wyposażenia.</KRWF_RimKata_CompatCELoadout>
-  <KRWF_RimKata_CompatCEReload>Pozwala zadaniom przeładowania korzystać z broni dodatkowej.</KRWF_RimKata_CompatCEReload>
-  <KRWF_RimKata_CompatCEGizmos>Wyświetla polecenia amunicji i przeładowania broni dodatkowej.</KRWF_RimKata_CompatCEGizmos>
-  <KRWF_RimKata_CompatCEFireModes>Łączy polecenia trybów ognia i celowania broni dodatkowej.</KRWF_RimKata_CompatCEFireModes>
-  <KRWF_RimKata_CompatCEFiring>Łączy cykl strzału i korekty celności RimKata ze strzelaniem CE.</KRWF_RimKata_CompatCEFiring>
-  <KRWF_RimKata_CompatCEMelee>Łączy obronę RimKata z atakami wręcz CE.</KRWF_RimKata_CompatCEMelee>
-  <KRWF_RimKata_CompatCERiposte>Łączy obronę RimKata z obrażeniami ripost CE.</KRWF_RimKata_CompatCERiposte>
-  <KRWF_RimKata_CompatCEProjectiles>Łączy uniki i przechwytywanie RimKata z pociskami CE.</KRWF_RimKata_CompatCEProjectiles>
-  <KRWF_RimKata_CompatCEDirectionalFire>Łączy ogień rozproszony RimKata ze strzelaniem CE.</KRWF_RimKata_CompatCEDirectionalFire>
-  <KRWF_RimKata_CompatCEGroundPose>Łączy specjalne postawy RimKata ze strzelaniem CE.</KRWF_RimKata_CompatCEGroundPose>
-  <KRWF_RimKata_CompatMultiplayerRwmt>Synchronizuje polecenia RimKata, w tym broń dodatkową, skupione ataki, ogień rozproszony i obezwładnianie.</KRWF_RimKata_CompatMultiplayerRwmt>
-  <KRWF_RimKata_CompatMultiplayerColony>Przetwarza walkę RimKata na hoście i przekazuje innym graczom stany broni, postaw i obezwładniania.</KRWF_RimKata_CompatMultiplayerColony>
-  <KRWF_RimKata_CompatMultiplayerTogether>Zachowuje stan RimKata przy przesyłaniu postaci i zadań oraz łączy uprawnienia do poleceń i stan walki podczas wizyt i najazdów.</KRWF_RimKata_CompatMultiplayerTogether>
+  <!-- Multiplayer / (1.7)Multiplayer-temp -->
+  <KRWF_RimKata_CompatMultiplayerCommands>Synchronizuje polecenia RimKata, w tym broń dodatkową, skupione ataki, ogień rozproszony i obezwładnianie.</KRWF_RimKata_CompatMultiplayerCommands>
+  <!-- RimWorld Multiplayer -->
+  <KRWF_RimKata_CompatRimWorldMultiplayerCommands>Przetwarza walkę RimKata na hoście i przekazuje innym graczom stany broni, postaw i obezwładniania.</KRWF_RimKata_CompatRimWorldMultiplayerCommands>
+  <!-- RimWorld Together -->
+  <KRWF_RimKata_CompatRimWorldTogetherTransfers>Zachowuje stan RimKata przy przesyłaniu postaci i zadań oraz łączy uprawnienia do poleceń i stan walki podczas wizyt i najazdów.</KRWF_RimKata_CompatRimWorldTogetherTransfers>
+  <!-- Multiplayer / RimWorld Multiplayer / RimWorld Together -->
   <KRWF_RimKata_CompatMultiplayerProfiles>Przesyła profile hosta, zachowując osobne profile prywatne.</KRWF_RimKata_CompatMultiplayerProfiles>
-  <KRWF_RimKata_CompatCESummary>Integruje amunicję, przeładowanie, tryby ognia, polecenia, wagę i objętość broni dodatkowej. Łączy uniki, przechwytywanie, ogień rozproszony i specjalne postawy RimKata ze strzelaniem, obroną wręcz i obsługą pocisków CE.</KRWF_RimKata_CompatCESummary>
+  <!-- Combat Extended -->
+  <KRWF_RimKata_CompatCombatExtended>Integruje amunicję, przeładowanie, tryby ognia, polecenia, wagę i objętość broni dodatkowej. Łączy uniki, przechwytywanie, ogień rozproszony i specjalne postawy RimKata ze strzelaniem, obroną wręcz i obsługą pocisków Combat Extended.</KRWF_RimKata_CompatCombatExtended>
+  <!-- Rules of Engagement -->
+  <KRWF_RimKata_CompatRulesOfEngagementDualWield>Po włączeniu łączy dodatkową broń dozwoloną przez RimKata z systemem broni w drugiej ręce i zestawów wyposażenia Rules of Engagement, scalając opcje wyposażania w jedno menu [RK &amp; RoE]. Wybór i przechowywanie broni pozostają powiązane z Rules of Engagement, a RimKata obsługuje walkę i wyświetlanie dodatkowej broni.</KRWF_RimKata_CompatRulesOfEngagementDualWield>
+  <KRWF_RimKata_CompatRulesOfEngagementMovingFire>Po włączeniu, jeśli postać spełnia warunki strzelania w ruchu RimKata, RimKata obsługuje je zamiast Rules of Engagement. Pozostałe postacie zachowują działanie Rules of Engagement, a zapisany przełącznik dla każdej postaci pozostaje bez zmian.</KRWF_RimKata_CompatRulesOfEngagementMovingFire>
+  <!-- Dual Wield -->
+  <KRWF_RimKata_CompatDualWieldControl>Po włączeniu RimKata steruje walką i wyświetlaniem broni uprawnionych postaci oraz przenosi zgodną broń z drugiej ręki do swojego dodatkowego slotu. Wyłączenie opcji lub utrata uprawnień przekazuje obsługiwane bronie z powrotem do Dual Wield; zwykłe ograniczenia wyposażenia nadal obowiązują.</KRWF_RimKata_CompatDualWieldControl>
 </LanguageData>

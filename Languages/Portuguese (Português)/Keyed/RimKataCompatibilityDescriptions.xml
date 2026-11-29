@@ -4,38 +4,51 @@
   <KRWF_RimKata_CompatibilityDescriptionIntro>Só são aplicados patches de compatibilidade dedicados a mods que entrem em conflito com RimKata ou precisem de integração adicional.</KRWF_RimKata_CompatibilityDescriptionIntro>
   <KRWF_RimKata_CompatibilityPartial>Aplicado parcialmente</KRWF_RimKata_CompatibilityPartial>
   <KRWF_RimKata_CompatibilityNotApplied>Indisponível</KRWF_RimKata_CompatibilityNotApplied>
-  <KRWF_RimKata_CompatPSControl>Integra comandos, disparo em movimento, duas armas e posturas especiais durante o controlo direto com PS.</KRWF_RimKata_CompatPSControl>
-  <KRWF_RimKata_CompatIWRendering>Mantém a representação da arma principal de IW e integra a da arma secundária.</KRWF_RimKata_CompatIWRendering>
-  <KRWF_RimKata_CompatIWCombat>Liga a espera em combate e os ataques corpo a corpo de IW ao combate de RimKata.</KRWF_RimKata_CompatIWCombat>
-  <KRWF_RimKata_CompatSidearmsUnarmed>Integra guardar e reequipar ambas as armas ao forçar o combate desarmado.</KRWF_RimKata_CompatSidearmsUnarmed>
-  <KRWF_RimKata_CompatSidearmsSecondary>Permite equipar uma arma secundária com o botão central do rato.</KRWF_RimKata_CompatSidearmsSecondary>
+  <KRWF_RimKata_CompatPerspectiveShiftControl>Aplica-se ao controlar diretamente com Perspective Shift uma personagem qualificada para RimKata. As funções continuam a respeitar as definições e as condições de ativação do RimKata.\n\nRecrutada e não recrutada\n• Clique com o botão direito num inimigo para o atribuir como alvo de ataque concentrado a uma arma de longo alcance disponível: primeiro à ranhura principal, depois à secundária. Clique novamente no mesmo inimigo para o atribuir à outra ranhura disponível de arma de longo alcance. Quando as duas ranhuras têm alvos, os novos alvos substituem os anteriores alternadamente.\n• Clique com o botão direito no chão vazio para limpar os alvos de ataque concentrado e parar os ataques automáticos. Se o disparo em movimento estiver disponível, o ataque concentrado continua durante o movimento com WASD.\n\nRecrutada\n• Mantenha o botão esquerdo do rato premido para disparar manualmente; solte-o para parar. Iniciar o disparo manual limpa os alvos de ataque concentrado.\n• Com «Disparo indiscriminado» ativo, os disparos dirigidos ao chão atingem o alcance máximo enquanto o botão estiver premido. Ao soltá-lo, os disparos param.\n• As outras personagens não são escolhidas aleatoriamente como alvos; a interceção de explosivos continua disponível.\n\nNão recrutada\n• Os contra-ataques podem iniciar o combate RimKata se os ataques automáticos não tiverem sido parados. Sem um alvo de ataque concentrado, WASD interrompe o combate automático.\n• Os animais designados para caça também podem ser atribuídos como alvo com um clique direito.\n\nAções especiais\n• Com a personagem recrutada, clique com o botão direito numa personagem adjacente para abrir o menu «Subjugar», quando disponível. Este menu tem prioridade sobre o ataque concentrado.\n• Use o comando de ataque corpo a corpo numa porta para executar «Arrombamento». WASD cancela a ação.\n• Uma ordem de ataque corpo a corpo contra uma personagem pode ativar «Pontapé voador» se as duas últimas células de aproximação estiverem em linha reta e desimpedidas. Dar a ordem a duas células de distância utiliza a sequência de salto no mesmo lugar.\n• «Tiro deitado» segue as condições habituais de alcance e ativação. Passe o cursor sobre um comando de arma para ver o contorno preto do alcance de pesquisa automática.</KRWF_RimKata_CompatPerspectiveShiftControl>
+  <!-- Immersive Warfare -->
+  <KRWF_RimKata_CompatImmersiveWarfareRendering>Mantém a representação da arma principal de Immersive Warfare e integra a da arma secundária.</KRWF_RimKata_CompatImmersiveWarfareRendering>
+  <KRWF_RimKata_CompatImmersiveWarfareCombat>Liga a espera em combate e os ataques corpo a corpo de Immersive Warfare ao combate de RimKata.</KRWF_RimKata_CompatImmersiveWarfareCombat>
+  <!-- Simple sidearms -->
+  <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Integra guardar e reequipar ambas as armas ao forçar o combate desarmado.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Adiciona um painel separado de armas de reserva para o espaço secundário e um menu de equipamento [RimKata]. A seleção de armas, a troca automática e os limites do número de armas são geridos separadamente para cada espaço. Ao desativar a função de arma secundária, as respetivas armas de reserva também são largadas no chão.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Preserva a arma secundária ao trocar de arma.</KRWF_RimKata_CompatPocketSandExchange>
+  <!-- Melee Animation -->
   <KRWF_RimKata_CompatMeleeAnimationRendering>Integra a representação animada da arma secundária.</KRWF_RimKata_CompatMeleeAnimationRendering>
   <KRWF_RimKata_CompatMeleeAnimationReplay>Liga a reprodução dos ataques animados corpo a corpo aos espaços de armas.</KRWF_RimKata_CompatMeleeAnimationReplay>
-  <KRWF_RimKata_CompatDACDefense>Integra esquivas, defesas, danos de raspão e seleção de armas.</KRWF_RimKata_CompatDACDefense>
-  <KRWF_RimKata_CompatInkDefense>Integra esquivas corpo a corpo, defesas e reações a danos adicionais.</KRWF_RimKata_CompatInkDefense>
+  <!-- SQUISHY Melee -->
+  <KRWF_RimKata_CompatSquishyMeleePlayback>Liga as animações de ataques corpo a corpo à arma que realmente ataca, mantendo separados o histórico de ataques e os tempos de reprodução de cada espaço, para que as duas armas se animem de forma independente.</KRWF_RimKata_CompatSquishyMeleePlayback>
+  <!-- Dynamic Anime Combat -->
+  <KRWF_RimKata_CompatDynamicAnimeCombatDefense>Integra esquivas, defesas, danos de raspão e seleção de armas.</KRWF_RimKata_CompatDynamicAnimeCombatDefense>
+  <!-- Ink Combat -->
+  <KRWF_RimKata_CompatInkCombatDefense>Integra esquivas corpo a corpo, defesas e reações a danos adicionais.</KRWF_RimKata_CompatInkCombatDefense>
+  <!-- Monolyn -->
   <KRWF_RimKata_CompatMonolynStorage>Permite equipar como secundárias as armas guardadas no códice ou na lanterna.</KRWF_RimKata_CompatMonolynStorage>
+  <!-- Rebound / Rebound (Continued) -->
   <KRWF_RimKata_CompatReboundSecondary>Integra as verificações de reflexão e os danos da arma secundária.</KRWF_RimKata_CompatReboundSecondary>
+  <!-- RunAndGun / RunAndGun - Continued -->
   <KRWF_RimKata_CompatRunAndGunOpening>Transfere o disparo em movimento para o início do combate de RimKata.</KRWF_RimKata_CompatRunAndGunOpening>
+  <!-- Muzzle Flash -->
   <KRWF_RimKata_CompatMuzzleFlashPose>Integra as posições do clarão de disparo para armas secundárias e posturas especiais.</KRWF_RimKata_CompatMuzzleFlashPose>
-  <KRWF_RimKata_CompatRatkinRendering>Liga o tamanho e o recuo das armas Ratkin à representação de cada espaço.</KRWF_RimKata_CompatRatkinRendering>
-  <KRWF_RimKata_CompatSYSRendering>Integra a representação das bainhas SYS para a arma secundária.</KRWF_RimKata_CompatSYSRendering>
+  <!-- NewRatkinPlus -->
+  <KRWF_RimKata_CompatNewRatkinPlusRendering>Liga o tamanho e o recuo das armas NewRatkinPlus à representação de cada espaço.</KRWF_RimKata_CompatNewRatkinPlusRendering>
+  <!-- SYS Gun Spinning for Miho Ratkin -->
+  <KRWF_RimKata_CompatSYSGunSpinningForMihoRatkinRendering>Integra a representação das bainhas SYS Gun Spinning for Miho Ratkin para a arma secundária.</KRWF_RimKata_CompatSYSGunSpinningForMihoRatkinRendering>
+  <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandSecondary>Permite equipar uma arma secundária com o botão central do rato.</KRWF_RimKata_CompatPocketSandSecondary>
-  <KRWF_RimKata_CompatCEAmmo>Liga as verificações de munição e a recarga automática.</KRWF_RimKata_CompatCEAmmo>
-  <KRWF_RimKata_CompatCEAssistedReload>Liga a recarga assistida da arma secundária.</KRWF_RimKata_CompatCEAssistedReload>
-  <KRWF_RimKata_CompatCELoadout>Inclui a arma secundária no peso, volume e geração de equipamento.</KRWF_RimKata_CompatCELoadout>
-  <KRWF_RimKata_CompatCEReload>Permite que as tarefas de recarga usem a arma secundária.</KRWF_RimKata_CompatCEReload>
-  <KRWF_RimKata_CompatCEGizmos>Mostra os comandos de munição e recarga da arma secundária.</KRWF_RimKata_CompatCEGizmos>
-  <KRWF_RimKata_CompatCEFireModes>Liga os comandos dos modos de disparo e mira da arma secundária.</KRWF_RimKata_CompatCEFireModes>
-  <KRWF_RimKata_CompatCEFiring>Liga o ciclo de disparo e os ajustes de precisão de RimKata aos disparos de CE.</KRWF_RimKata_CompatCEFiring>
-  <KRWF_RimKata_CompatCEMelee>Liga as defesas de RimKata aos ataques corpo a corpo de CE.</KRWF_RimKata_CompatCEMelee>
-  <KRWF_RimKata_CompatCERiposte>Liga as defesas de RimKata ao dano de contra-ataque de CE.</KRWF_RimKata_CompatCERiposte>
-  <KRWF_RimKata_CompatCEProjectiles>Liga as esquivas e interceções de RimKata aos projéteis de CE.</KRWF_RimKata_CompatCEProjectiles>
-  <KRWF_RimKata_CompatCEDirectionalFire>Liga o fogo disperso de RimKata aos disparos de CE.</KRWF_RimKata_CompatCEDirectionalFire>
-  <KRWF_RimKata_CompatCEGroundPose>Liga as posturas especiais de RimKata aos disparos de CE.</KRWF_RimKata_CompatCEGroundPose>
-  <KRWF_RimKata_CompatMultiplayerRwmt>Sincroniza comandos de RimKata, incluindo armas secundárias, ataques concentrados, fogo disperso e subjugação.</KRWF_RimKata_CompatMultiplayerRwmt>
-  <KRWF_RimKata_CompatMultiplayerColony>Processa o combate RimKata no anfitrião e envia estados de armas, posturas e subjugação aos outros jogadores.</KRWF_RimKata_CompatMultiplayerColony>
-  <KRWF_RimKata_CompatMultiplayerTogether>Preserva o estado RimKata nas transferências de personagens e tarefas e liga a autoridade dos comandos e o estado de combate durante visitas e ataques.</KRWF_RimKata_CompatMultiplayerTogether>
+  <!-- Multiplayer / (1.7)Multiplayer-temp -->
+  <KRWF_RimKata_CompatMultiplayerCommands>Sincroniza comandos de RimKata, incluindo armas secundárias, ataques concentrados, fogo disperso e subjugação.</KRWF_RimKata_CompatMultiplayerCommands>
+  <!-- RimWorld Multiplayer -->
+  <KRWF_RimKata_CompatRimWorldMultiplayerCommands>Processa o combate RimKata no anfitrião e envia estados de armas, posturas e subjugação aos outros jogadores.</KRWF_RimKata_CompatRimWorldMultiplayerCommands>
+  <!-- RimWorld Together -->
+  <KRWF_RimKata_CompatRimWorldTogetherTransfers>Preserva o estado RimKata nas transferências de personagens e tarefas e liga a autoridade dos comandos e o estado de combate durante visitas e ataques.</KRWF_RimKata_CompatRimWorldTogetherTransfers>
+  <!-- Multiplayer / RimWorld Multiplayer / RimWorld Together -->
   <KRWF_RimKata_CompatMultiplayerProfiles>Transfere os perfis do anfitrião mantendo os perfis pessoais separados.</KRWF_RimKata_CompatMultiplayerProfiles>
-  <KRWF_RimKata_CompatCESummary>Integra munição, recarga, modos de disparo, comandos, peso e volume da arma secundária. Liga esquivas, interceções, fogo disperso e posturas especiais de RimKata aos disparos, defesa corpo a corpo e projéteis de CE.</KRWF_RimKata_CompatCESummary>
+  <!-- Combat Extended -->
+  <KRWF_RimKata_CompatCombatExtended>Integra munição, recarga, modos de disparo, comandos, peso e volume da arma secundária. Liga esquivas, interceções, fogo disperso e posturas especiais de RimKata aos disparos, defesa corpo a corpo e projéteis de Combat Extended.</KRWF_RimKata_CompatCombatExtended>
+  <!-- Rules of Engagement -->
+  <KRWF_RimKata_CompatRulesOfEngagementDualWield>Quando ativada, liga as armas secundárias elegíveis do RimKata ao sistema de mão secundária e equipamento do Rules of Engagement e reúne as opções de equipamento num único menu [RK &amp; RoE]. A seleção e o armazenamento de armas continuam ligados ao Rules of Engagement, enquanto o RimKata gere o combate e a representação da arma secundária.</KRWF_RimKata_CompatRulesOfEngagementDualWield>
+  <KRWF_RimKata_CompatRulesOfEngagementMovingFire>Quando esta opção está ativada e uma personagem cumpre as condições de tiro em movimento do RimKata, o RimKata gere essa função em vez do Rules of Engagement. As outras personagens mantêm o comportamento do Rules of Engagement, e a definição individual guardada por esse mod para cada personagem é preservada.</KRWF_RimKata_CompatRulesOfEngagementMovingFire>
+  <!-- Dual Wield -->
+  <KRWF_RimKata_CompatDualWieldControl>Quando ativada, o RimKata controla o combate e a representação das armas das personagens qualificadas e transfere as armas compatíveis da mão secundária para a sua posição secundária. Desativar esta opção ou perder a qualificação devolve ao Dual Wield o controlo das armas suportadas; as restrições habituais de equipamento continuam a aplicar-se.</KRWF_RimKata_CompatDualWieldControl>
 </LanguageData>

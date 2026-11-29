@@ -4,38 +4,51 @@
   <KRWF_RimKata_CompatibilityDescriptionIntro>Spetsiaalseid ühilduvuspaiku rakendatakse ainult modidele, mis on RimKataga vastuolus või vajavad täiendavat ühendamist.</KRWF_RimKata_CompatibilityDescriptionIntro>
   <KRWF_RimKata_CompatibilityPartial>Osaliselt rakendatud</KRWF_RimKata_CompatibilityPartial>
   <KRWF_RimKata_CompatibilityNotApplied>Pole saadaval</KRWF_RimKata_CompatibilityNotApplied>
-  <KRWF_RimKata_CompatPSControl>Ühendab PS-i otsese juhtimise sisendi, liikumisel tulistamise, kaks relva ja eriasendid.</KRWF_RimKata_CompatPSControl>
-  <KRWF_RimKata_CompatIWRendering>Säilitab IW põhirelva kuvamise ja ühendab teise relva kuvamise.</KRWF_RimKata_CompatIWRendering>
-  <KRWF_RimKata_CompatIWCombat>Ühendab IW võitluses ootamise ja lähirünnakud RimKata võitlusega.</KRWF_RimKata_CompatIWCombat>
-  <KRWF_RimKata_CompatSidearmsUnarmed>Ühendab mõlema relva hoiulepaneku ja taastamise sunnitud relvastamata võitluse korral.</KRWF_RimKata_CompatSidearmsUnarmed>
-  <KRWF_RimKata_CompatSidearmsSecondary>Võimaldab varustada teise relva hiire keskmise nupuga.</KRWF_RimKata_CompatSidearmsSecondary>
+  <KRWF_RimKata_CompatPerspectiveShiftControl>Kehtib, kui juhid Perspective Shift-iga otse RimKata nõuetele vastavat tegelast. Funktsioonid järgivad endiselt oma RimKata seadeid ja aktiveerimistingimusi.\n\nLahingurežiimis ja väljaspool lahingurežiimi\n• Paremklõpsa vaenlasel, et määrata keskendatud rünnak vabale kaugrelvale: kõigepealt põhirelva pesale, seejärel lisarelva pesale. Sama vaenlase uuesti klõpsamine määrab ta teise vaba kaugrelvaga pesa sihtmärgiks. Kui mõlemal pesal on sihtmärk, asendavad uued sihtmärgid neid vaheldumisi.\n• Paremklõpsa tühjal maapinnal, et eemaldada keskendatud sihtmärgid ja peatada automaatsed rünnakud. Keskendatud tuli jätkub WASD-ga liikudes, kui Liikumiselt tulistamine on saadaval.\n\nLahingurežiimis\n• Käsitsi tulistamiseks hoia hiire vasakut nuppu all; lõpetamiseks vabasta see. Käsitsi tulistamise alustamine eemaldab keskendatud sihtmärgid.\n• Kui Hajutatud tuli on sisse lülitatud, lendavad maapinnale suunatud lasud maksimaalse laskekauguseni seni, kuni nuppu all hoitakse. Nupu vabastamine lõpetab tulistamise.\n• Teisi tegelasi ei valita juhuslikult sihtmärgiks; Lõhkekehade tõrjumine jääb saadavale.\n\nVäljaspool lahingurežiimi\n• Vasturünnakud võivad käivitada RimKata lahingu, kui automaatseid rünnakuid pole peatatud. Ilma keskendatud sihtmärgita katkestab WASD automaatse lahingu.\n• Ka jahiks märgitud loomi saab paremklõpsuga sihtmärgiks määrata.\n\nEritegevused\n• Lahingurežiimis paremklõpsa kõrvalasuval tegelasel, et avada menüü Alista, kui see on saadaval. See on keskendatud rünnakust tähtsam.\n• Läbimurde sooritamiseks kasuta uksel lähirünnaku käsunuppu. WASD tühistab selle.\n• Tegelasele antud lähirünnakukäsk võib käivitada Hüppelöögi mööda takistusteta sirget kahe ruudu pikkust lähenemisteed. Kahe ruudu kauguselt antud käsk kasutab paigalt hüppamise järjestust.\n• Lamades tulistamine järgib tavapäraseid laskekauguse ja aktiveerimise tingimusi. Vii hiirekursor relva käsunupule, et näha automaatse otsinguala musta piirjoont.</KRWF_RimKata_CompatPerspectiveShiftControl>
+  <!-- Immersive Warfare -->
+  <KRWF_RimKata_CompatImmersiveWarfareRendering>Säilitab Immersive Warfare põhirelva kuvamise ja ühendab teise relva kuvamise.</KRWF_RimKata_CompatImmersiveWarfareRendering>
+  <KRWF_RimKata_CompatImmersiveWarfareCombat>Ühendab Immersive Warfare võitluses ootamise ja lähirünnakud RimKata võitlusega.</KRWF_RimKata_CompatImmersiveWarfareCombat>
+  <!-- Simple sidearms -->
+  <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Ühendab mõlema relva hoiulepaneku ja taastamise sunnitud relvastamata võitluse korral.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Lisab teise käe varurelvade jaoks eraldi paneeli ja märgisega [RimKata] varustamismenüü. Igal relvapesal on eraldi relvavalik, automaatne relvavahetus ja relvade arvu piirangud. Teisese relva funktsiooni väljalülitamisel pannakse ka selle varurelvad maha.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Säilitab teise relva relvade vahetamisel.</KRWF_RimKata_CompatPocketSandExchange>
+  <!-- Melee Animation -->
   <KRWF_RimKata_CompatMeleeAnimationRendering>Ühendab teise relva animatsioonide kuvamise.</KRWF_RimKata_CompatMeleeAnimationRendering>
   <KRWF_RimKata_CompatMeleeAnimationReplay>Ühendab animeeritud lähirünnakute esitamise relvapesadega.</KRWF_RimKata_CompatMeleeAnimationReplay>
-  <KRWF_RimKata_CompatDACDefense>Ühendab põiklemise, pareerimise, riivava kahju ja relvavaliku.</KRWF_RimKata_CompatDACDefense>
-  <KRWF_RimKata_CompatInkDefense>Ühendab lähivõitluses põiklemise, pareerimise ja lisakahjule reageerimise.</KRWF_RimKata_CompatInkDefense>
+  <!-- SQUISHY Melee -->
+  <KRWF_RimKata_CompatSquishyMeleePlayback>Seob lähirünnaku animatsioonid tegelikult ründava relvaga ning hoiab iga relvapesa rünnakuajaloo ja esituse ajastuse eraldi, et kaks relva animeeruksid teineteisest sõltumatult.</KRWF_RimKata_CompatSquishyMeleePlayback>
+  <!-- Dynamic Anime Combat -->
+  <KRWF_RimKata_CompatDynamicAnimeCombatDefense>Ühendab põiklemise, pareerimise, riivava kahju ja relvavaliku.</KRWF_RimKata_CompatDynamicAnimeCombatDefense>
+  <!-- Ink Combat -->
+  <KRWF_RimKata_CompatInkCombatDefense>Ühendab lähivõitluses põiklemise, pareerimise ja lisakahjule reageerimise.</KRWF_RimKata_CompatInkCombatDefense>
+  <!-- Monolyn -->
   <KRWF_RimKata_CompatMonolynStorage>Võimaldab varustada koodeksisse või laternasse salvestatud relvi teise relvana.</KRWF_RimKata_CompatMonolynStorage>
+  <!-- Rebound / Rebound (Continued) -->
   <KRWF_RimKata_CompatReboundSecondary>Ühendab teise relva peegelduskontrollid ja kahju.</KRWF_RimKata_CompatReboundSecondary>
+  <!-- RunAndGun / RunAndGun - Continued -->
   <KRWF_RimKata_CompatRunAndGunOpening>Annab liikumisel tulistamise üle RimKata võitluse alustamisele.</KRWF_RimKata_CompatRunAndGunOpening>
+  <!-- Muzzle Flash -->
   <KRWF_RimKata_CompatMuzzleFlashPose>Ühendab teise relva ja eriasendite suudmeleegi asukohad.</KRWF_RimKata_CompatMuzzleFlashPose>
-  <KRWF_RimKata_CompatRatkinRendering>Ühendab Ratkini relvade suuruse ja tagasilöögi iga relvapesa kuvamisega.</KRWF_RimKata_CompatRatkinRendering>
-  <KRWF_RimKata_CompatSYSRendering>Ühendab SYS-i tupede kuvamise teise relvaga.</KRWF_RimKata_CompatSYSRendering>
+  <!-- NewRatkinPlus -->
+  <KRWF_RimKata_CompatNewRatkinPlusRendering>Ühendab NewRatkinPlusi relvade suuruse ja tagasilöögi iga relvapesa kuvamisega.</KRWF_RimKata_CompatNewRatkinPlusRendering>
+  <!-- SYS Gun Spinning for Miho Ratkin -->
+  <KRWF_RimKata_CompatSYSGunSpinningForMihoRatkinRendering>Ühendab SYS Gun Spinning for Miho Ratkin-i tupede kuvamise teise relvaga.</KRWF_RimKata_CompatSYSGunSpinningForMihoRatkinRendering>
+  <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandSecondary>Võimaldab varustada teise relva hiire keskmise nupuga.</KRWF_RimKata_CompatPocketSandSecondary>
-  <KRWF_RimKata_CompatCEAmmo>Ühendab laskemoona kontrolli ja automaatse laadimise.</KRWF_RimKata_CompatCEAmmo>
-  <KRWF_RimKata_CompatCEAssistedReload>Ühendab teise relva abistatud laadimise.</KRWF_RimKata_CompatCEAssistedReload>
-  <KRWF_RimKata_CompatCELoadout>Arvestab teist relva kaalu, mahu ja varustuse loomisel.</KRWF_RimKata_CompatCELoadout>
-  <KRWF_RimKata_CompatCEReload>Võimaldab laadimisülesannetel kasutada teist relva.</KRWF_RimKata_CompatCEReload>
-  <KRWF_RimKata_CompatCEGizmos>Kuvab teise relva laskemoona- ja laadimiskäsud.</KRWF_RimKata_CompatCEGizmos>
-  <KRWF_RimKata_CompatCEFireModes>Ühendab teise relva tule- ja sihtimisrežiimide käsud.</KRWF_RimKata_CompatCEFireModes>
-  <KRWF_RimKata_CompatCEFiring>Ühendab RimKata lasutsükli ja täpsusparandused CE tulistamisega.</KRWF_RimKata_CompatCEFiring>
-  <KRWF_RimKata_CompatCEMelee>Ühendab RimKata kaitse CE lähirünnakutega.</KRWF_RimKata_CompatCEMelee>
-  <KRWF_RimKata_CompatCERiposte>Ühendab RimKata kaitse CE vasturünnaku kahjuga.</KRWF_RimKata_CompatCERiposte>
-  <KRWF_RimKata_CompatCEProjectiles>Ühendab RimKata põiklemise ja tõrjumise CE mürskudega.</KRWF_RimKata_CompatCEProjectiles>
-  <KRWF_RimKata_CompatCEDirectionalFire>Ühendab RimKata hajutule CE tulistamisega.</KRWF_RimKata_CompatCEDirectionalFire>
-  <KRWF_RimKata_CompatCEGroundPose>Ühendab RimKata eriasendid CE tulistamisega.</KRWF_RimKata_CompatCEGroundPose>
-  <KRWF_RimKata_CompatMultiplayerRwmt>Sünkroonib RimKata käsud, sealhulgas teise relva varustamise, koondrünnakud, hajutule ja alistamise.</KRWF_RimKata_CompatMultiplayerRwmt>
-  <KRWF_RimKata_CompatMultiplayerColony>Töötleb RimKata võitlust hostis ning saadab relva-, asendi- ja alistamisolekud teistele mängijatele.</KRWF_RimKata_CompatMultiplayerColony>
-  <KRWF_RimKata_CompatMultiplayerTogether>Säilitab RimKata oleku tegelaste ja ülesannete ülekandel ning ühendab käsuõigused ja võitlusoleku külastuste ja rünnakute ajal.</KRWF_RimKata_CompatMultiplayerTogether>
+  <!-- Multiplayer / (1.7)Multiplayer-temp -->
+  <KRWF_RimKata_CompatMultiplayerCommands>Sünkroonib RimKata käsud, sealhulgas teise relva varustamise, koondrünnakud, hajutule ja alistamise.</KRWF_RimKata_CompatMultiplayerCommands>
+  <!-- RimWorld Multiplayer -->
+  <KRWF_RimKata_CompatRimWorldMultiplayerCommands>Töötleb RimKata võitlust hostis ning saadab relva-, asendi- ja alistamisolekud teistele mängijatele.</KRWF_RimKata_CompatRimWorldMultiplayerCommands>
+  <!-- RimWorld Together -->
+  <KRWF_RimKata_CompatRimWorldTogetherTransfers>Säilitab RimKata oleku tegelaste ja ülesannete ülekandel ning ühendab käsuõigused ja võitlusoleku külastuste ja rünnakute ajal.</KRWF_RimKata_CompatRimWorldTogetherTransfers>
+  <!-- Multiplayer / RimWorld Multiplayer / RimWorld Together -->
   <KRWF_RimKata_CompatMultiplayerProfiles>Edastab hosti profiilid, hoides isiklikud profiilid eraldi.</KRWF_RimKata_CompatMultiplayerProfiles>
-  <KRWF_RimKata_CompatCESummary>Ühendab teise relva laskemoona, laadimise, tulerežiimid, käsud, kaalu ja mahu. Seob RimKata põiklemise, tõrjumise, hajutule ja eriasendid CE tulistamise, lähikaitse ja mürskude töötlemisega.</KRWF_RimKata_CompatCESummary>
+  <!-- Combat Extended -->
+  <KRWF_RimKata_CompatCombatExtended>Ühendab teise relva laskemoona, laadimise, tulerežiimid, käsud, kaalu ja mahu. Seob RimKata põiklemise, tõrjumise, hajutule ja eriasendid Combat Extended tulistamise, lähikaitse ja mürskude töötlemisega.</KRWF_RimKata_CompatCombatExtended>
+  <!-- Rules of Engagement -->
+  <KRWF_RimKata_CompatRulesOfEngagementDualWield>Kui see on lubatud, ühendatakse sobivad RimKata lisarelvad Rules of Engagementi teise käe ja varustuse süsteemiga ning varustamisvalikud koondatakse ühte menüüsse [RK &amp; RoE]. Relvade valik ja hoiustamine jäävad seotuks Rules of Engagementiga, samal ajal kui RimKata haldab lisarelva lahingut ja kuvamist.</KRWF_RimKata_CompatRulesOfEngagementDualWield>
+  <KRWF_RimKata_CompatRulesOfEngagementMovingFire>Kui see on lubatud ja tegelane vastab RimKata funktsiooni Liikumiselt tulistamine tingimustele, haldab liikumiselt tulistamist Rules of Engagementi asemel RimKata. Teised tegelased säilitavad Rules of Engagementi käitumise ning selle salvestatud tegelasepõhine sisse/välja-seade jääb alles.</KRWF_RimKata_CompatRulesOfEngagementMovingFire>
+  <!-- Dual Wield -->
+  <KRWF_RimKata_CompatDualWieldControl>Kui see on lubatud, juhib RimKata nõuetele vastavate tegelaste lahingut ja relvade kuvamist ning viib ühilduvad teise käe relvad oma lisarelva pesasse. Selle valiku väljalülitamine või nõuetele vastavuse kaotamine tagastab toetatud relvad Dual Wieldile. Tavalised varustuspiirangud kehtivad endiselt.</KRWF_RimKata_CompatDualWieldControl>
 </LanguageData>

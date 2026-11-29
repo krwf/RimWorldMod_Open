@@ -1337,6 +1337,7 @@ namespace KRWF.RimKata
                 RimKataDualWeaponController.InvalidateWeaponBindings(pawn);
                 return;
             }
+            RimKataSimpleSidearmsSecondary.ReleaseIfDisabled(pawn, secondary);
             RimKataSecondaryWeaponRegistry registry =
                 RimKataSecondaryWeaponRegistry.CurrentRegistry;
             if (registry?.GetRegistered(pawn) == secondary)
@@ -1401,6 +1402,7 @@ namespace KRWF.RimKata
             if (RimKataEligibilityCache.IsCachedQualifiedPawn(pawn))
                 RimKataEquippedWeaponPlans.Sync(pawn);
             RimKataDualWeaponController.NotifyLoadoutChanged(pawn, state);
+            RimKataSimpleSidearmsSecondary.SyncEquipment(pawn);
         }
 
         public static void NormalizeAllSpawnedLoadouts()
@@ -1447,6 +1449,7 @@ namespace KRWF.RimKata
                 ThingWithComps secondary = RimKataSecondaryWeaponRegistry.CurrentRegistry
                     ?.GetRegistered(pawn);
                 ValidateRegisteredSecondary(pawn, secondary);
+                if (secondary == null) RimKataSimpleSidearmsSecondary.ReleaseIfDisabled(pawn, null);
             }
             RimKataColonistBarWeaponCache.Refresh(pawn);
             RimKataResponseVisualParticipantCache.RefreshEquipment(pawn);
@@ -3024,9 +3027,18 @@ namespace KRWF.RimKata
                 return !TryInsertPrimaryBeforeSecondary(__instance, ___pawn, newEq, secondary);
             }
 
-            MovePromotedSecondaryOut(__instance, ___pawn, secondary,
-                !RimKataEquipmentUtility.IsWeaponEnabled(newEq.def)
-                    || RimKataGripUtility.GripTypeFor(___pawn, newEq.def) == RimKataGripType.TwoHand);
+            if (RimKataSimpleSidearmsSwitch.TryStoreSecondary(___pawn, newEq, secondary, out bool stored))
+            {
+                if (!stored)
+                {
+                    RestoreUnheldIncoming(___pawn, newEq);
+                    return false;
+                }
+            }
+            else
+                MovePromotedSecondaryOut(__instance, ___pawn, secondary,
+                    !RimKataEquipmentUtility.IsWeaponEnabled(newEq.def)
+                        || RimKataGripUtility.GripTypeFor(___pawn, newEq.def) == RimKataGripType.TwoHand);
             if (registry?.GetRegistered(___pawn) == secondary)
             {
                 registry.Clear(___pawn, secondary, false);
@@ -3122,7 +3134,9 @@ namespace KRWF.RimKata
                 {
                     RimKataSecondaryWeaponRegistry.CurrentRegistry?.Set(pawn, secondary, false);
                 }
-                else if (!tracker.TryDropEquipment(secondary, out _, pawn.Position, !validWeapons))
+                else if (!(RimKataSimpleSidearmsSwitch.TryStoreSecondary(pawn, incoming, secondary, out bool stored)
+                    ? stored : RimKataPocketSandCompat.TryStoreSecondary(pawn, incoming, secondary)
+                        || tracker.TryDropEquipment(secondary, out _, pawn.Position, !validWeapons)))
                 {
                     owner.Remove(incoming);
                     RestoreUnheldIncoming(pawn, incoming);

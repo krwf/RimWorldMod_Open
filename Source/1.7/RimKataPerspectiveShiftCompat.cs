@@ -50,7 +50,7 @@ namespace KRWF.RimKata
             if (Enabled) return;
             Type avatar = RimKataActiveModTypes.Find("PerspectiveShift.Avatar");
             if (avatar == null) return;
-            RimKataCompatibilityCatalog.Expect("PS", avatar, "Perspective Shift", "PSControl");
+            RimKataCompatibilityCatalog.Expect("PS", avatar, "Perspective Shift", "PerspectiveShiftControl");
             Assembly assembly = avatar.Assembly;
             Type state = assembly.GetType("PerspectiveShift.State", true);
             var harmony = new Harmony(HarmonyId);
@@ -116,12 +116,12 @@ namespace KRWF.RimKata
                 ApplyMotion(harmony, assembly);
                 Enabled = true;
                 AvatarChanged();
-                RimKataCompatibilityCatalog.Set("PS", "PSControl");
+                RimKataCompatibilityCatalog.Set("PS", "PerspectiveShiftControl");
             }
             catch (Exception exception)
             {
                 Enabled = false;
-                RimKataCompatibilityCatalog.Set("PS", "PSControl", false);
+                RimKataCompatibilityCatalog.Set("PS", "PerspectiveShiftControl", false);
                 harmony.UnpatchAll(HarmonyId);
                 // Reinstall only the PS bindings removed by this adapter; never touch another owner's patches.
                 foreach (var binding in replaced)

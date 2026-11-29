@@ -4,38 +4,51 @@
   <KRWF_RimKata_CompatibilityDescriptionIntro>Dedicated compatibility patches are applied only to mods that conflict with RimKata or require additional integration.</KRWF_RimKata_CompatibilityDescriptionIntro>
   <KRWF_RimKata_CompatibilityPartial>Partially applied</KRWF_RimKata_CompatibilityPartial>
   <KRWF_RimKata_CompatibilityNotApplied>Unavailable</KRWF_RimKata_CompatibilityNotApplied>
-  <KRWF_RimKata_CompatPSControl>Integrates input, moving fire, dual wielding and special poses while directly controlling a pawn in PS.</KRWF_RimKata_CompatPSControl>
-  <KRWF_RimKata_CompatIWRendering>Preserves IW's primary weapon rendering and integrates secondary weapon rendering.</KRWF_RimKata_CompatIWRendering>
-  <KRWF_RimKata_CompatIWCombat>Integrates IW's combat waiting and melee attacks with RimKata combat.</KRWF_RimKata_CompatIWCombat>
-  <KRWF_RimKata_CompatSidearmsUnarmed>Integrates stowing and restoring both weapons when unarmed combat is forced.</KRWF_RimKata_CompatSidearmsUnarmed>
-  <KRWF_RimKata_CompatSidearmsSecondary>Allows equipping a secondary weapon with a middle click.</KRWF_RimKata_CompatSidearmsSecondary>
+  <KRWF_RimKata_CompatPerspectiveShiftControl>Perspective Shift: Applies while directly controlling a RimKata-qualified pawn. Features still follow their RimKata settings and activation conditions.\n\nDrafted and undrafted\n• Right-click an enemy to assign focused attack to an available ranged weapon: main slot first, then secondary. Click the same enemy again to assign it to the other available ranged slot. Once both slots have targets, new targets replace them alternately.\n• Right-click empty ground to clear focus and stop automatic attacks. Focused fire continues during WASD movement when moving fire is available.\n\nDrafted\n• Hold the left mouse button to fire manually; release to stop. Starting manual fire clears focused targets.\n• With Spray fire enabled, ground shots travel to maximum range while the button is held. Releasing it stops firing.\n• Other pawns are not selected randomly; explosive interception remains available.\n\nUndrafted\n• Counterattacks can start RimKata combat unless automatic attacks have been stopped. Without a focused target, WASD interrupts automatic combat.\n• Animals marked for hunting can also be assigned by right-clicking.\n\nSpecial actions\n• While drafted, right-click an adjacent pawn to open the Subdue menu when available. This takes priority over focused attack.\n• Use the melee attack gizmo on a door to perform Breach. WASD cancels it.\n• A melee attack order on a pawn can trigger Flying kick along a clear, straight two-cell approach. Ordering it from two cells away uses the standing jump sequence.\n• Prone fire follows its usual range and activation conditions. Hover over a weapon gizmo to see the black automatic search range outline.</KRWF_RimKata_CompatPerspectiveShiftControl>
+  <!-- Immersive Warfare -->
+  <KRWF_RimKata_CompatImmersiveWarfareRendering>Preserves Immersive Warfare's primary weapon rendering and integrates secondary weapon rendering.</KRWF_RimKata_CompatImmersiveWarfareRendering>
+  <KRWF_RimKata_CompatImmersiveWarfareCombat>Integrates Immersive Warfare's combat waiting and melee attacks with RimKata combat.</KRWF_RimKata_CompatImmersiveWarfareCombat>
+  <!-- Simple sidearms -->
+  <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Integrates stowing and restoring both weapons when unarmed combat is forced.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Adds a separate secondary-slot reserve weapon panel and [RimKata] equip menu, with independent weapon selection, automatic switching and weapon-count limits for each slot. Disabling the secondary weapon feature also drops its reserve weapons.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Preserves the secondary weapon when swapping weapons.</KRWF_RimKata_CompatPocketSandExchange>
+  <!-- Melee Animation -->
   <KRWF_RimKata_CompatMeleeAnimationRendering>Integrates animation rendering for the secondary weapon.</KRWF_RimKata_CompatMeleeAnimationRendering>
   <KRWF_RimKata_CompatMeleeAnimationReplay>Connects melee animation attack playback with weapon slots.</KRWF_RimKata_CompatMeleeAnimationReplay>
-  <KRWF_RimKata_CompatDACDefense>Integrates dodging, parrying, grazes and weapon selection.</KRWF_RimKata_CompatDACDefense>
-  <KRWF_RimKata_CompatInkDefense>Integrates melee dodging, parrying and reactions to additional damage.</KRWF_RimKata_CompatInkDefense>
+  <!-- SQUISHY Melee -->
+  <KRWF_RimKata_CompatSquishyMeleePlayback>Connects melee attack animations to the weapon that actually attacks, keeping each slot's attack history and playback timing separate so the two weapons animate independently.</KRWF_RimKata_CompatSquishyMeleePlayback>
+  <!-- Dynamic Anime Combat -->
+  <KRWF_RimKata_CompatDynamicAnimeCombatDefense>Integrates dodging, parrying, grazes and weapon selection.</KRWF_RimKata_CompatDynamicAnimeCombatDefense>
+  <!-- Ink Combat -->
+  <KRWF_RimKata_CompatInkCombatDefense>Integrates melee dodging, parrying and reactions to additional damage.</KRWF_RimKata_CompatInkCombatDefense>
+  <!-- Monolyn -->
   <KRWF_RimKata_CompatMonolynStorage>Allows equipping weapons stored in the codex or lantern as secondary weapons.</KRWF_RimKata_CompatMonolynStorage>
+  <!-- Rebound / Rebound (Continued) -->
   <KRWF_RimKata_CompatReboundSecondary>Integrates reflection checks and damage for the secondary weapon.</KRWF_RimKata_CompatReboundSecondary>
+  <!-- RunAndGun / RunAndGun - Continued -->
   <KRWF_RimKata_CompatRunAndGunOpening>Hands moving fire over to the start of RimKata combat.</KRWF_RimKata_CompatRunAndGunOpening>
+  <!-- Muzzle Flash -->
   <KRWF_RimKata_CompatMuzzleFlashPose>Integrates muzzle flash positions for secondary weapons and special poses.</KRWF_RimKata_CompatMuzzleFlashPose>
-  <KRWF_RimKata_CompatRatkinRendering>Connects Ratkin weapon size and recoil to rendering for each slot.</KRWF_RimKata_CompatRatkinRendering>
-  <KRWF_RimKata_CompatSYSRendering>Integrates SYS sheath rendering for the secondary weapon.</KRWF_RimKata_CompatSYSRendering>
+  <!-- NewRatkinPlus -->
+  <KRWF_RimKata_CompatNewRatkinPlusRendering>Connects NewRatkinPlus weapon size and recoil to rendering for each slot.</KRWF_RimKata_CompatNewRatkinPlusRendering>
+  <!-- SYS Gun Spinning for Miho Ratkin -->
+  <KRWF_RimKata_CompatSYSGunSpinningForMihoRatkinRendering>Integrates SYS Gun Spinning for Miho Ratkin sheath rendering for the secondary weapon.</KRWF_RimKata_CompatSYSGunSpinningForMihoRatkinRendering>
+  <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandSecondary>Allows equipping a secondary weapon with a middle click.</KRWF_RimKata_CompatPocketSandSecondary>
-  <KRWF_RimKata_CompatCEAmmo>Connects ammo checks and automatic reloading.</KRWF_RimKata_CompatCEAmmo>
-  <KRWF_RimKata_CompatCEAssistedReload>Connects assisted reloading for the secondary weapon.</KRWF_RimKata_CompatCEAssistedReload>
-  <KRWF_RimKata_CompatCELoadout>Includes the secondary weapon in weight, bulk and equipment generation.</KRWF_RimKata_CompatCELoadout>
-  <KRWF_RimKata_CompatCEReload>Allows reload jobs to use the secondary weapon.</KRWF_RimKata_CompatCEReload>
-  <KRWF_RimKata_CompatCEGizmos>Displays ammo and reload gizmos for the secondary weapon.</KRWF_RimKata_CompatCEGizmos>
-  <KRWF_RimKata_CompatCEFireModes>Connects fire-mode and aiming-mode gizmos for the secondary weapon.</KRWF_RimKata_CompatCEFireModes>
-  <KRWF_RimKata_CompatCEFiring>Connects RimKata's firing cycle and accuracy adjustments to CE shooting.</KRWF_RimKata_CompatCEFiring>
-  <KRWF_RimKata_CompatCEMelee>Connects RimKata's defenses to CE melee attacks.</KRWF_RimKata_CompatCEMelee>
-  <KRWF_RimKata_CompatCERiposte>Connects RimKata's defenses to CE riposte damage.</KRWF_RimKata_CompatCERiposte>
-  <KRWF_RimKata_CompatCEProjectiles>Connects RimKata's dodging and interception to CE projectiles.</KRWF_RimKata_CompatCEProjectiles>
-  <KRWF_RimKata_CompatCEDirectionalFire>Connects RimKata's spray fire to CE shooting.</KRWF_RimKata_CompatCEDirectionalFire>
-  <KRWF_RimKata_CompatCEGroundPose>Connects RimKata's special stances to CE shooting.</KRWF_RimKata_CompatCEGroundPose>
-  <KRWF_RimKata_CompatMultiplayerRwmt>Synchronizes RimKata commands, including secondary weapon equipment, focused attacks, spray fire and subduing.</KRWF_RimKata_CompatMultiplayerRwmt>
-  <KRWF_RimKata_CompatMultiplayerColony>Runs RimKata combat on the host and sends weapon, stance and subdue states to other players.</KRWF_RimKata_CompatMultiplayerColony>
-  <KRWF_RimKata_CompatMultiplayerTogether>Preserves RimKata state in pawn and job transfers and connects command authority and combat state during visits and raids.</KRWF_RimKata_CompatMultiplayerTogether>
+  <!-- Multiplayer / (1.7)Multiplayer-temp -->
+  <KRWF_RimKata_CompatMultiplayerCommands>Synchronizes RimKata commands, including secondary weapon equipment, focused attacks, spray fire and subduing.</KRWF_RimKata_CompatMultiplayerCommands>
+  <!-- RimWorld Multiplayer -->
+  <KRWF_RimKata_CompatRimWorldMultiplayerCommands>Runs RimKata combat on the host and sends weapon, stance and subdue states to other players.</KRWF_RimKata_CompatRimWorldMultiplayerCommands>
+  <!-- RimWorld Together -->
+  <KRWF_RimKata_CompatRimWorldTogetherTransfers>Preserves RimKata state in pawn and job transfers and connects command authority and combat state during visits and raids.</KRWF_RimKata_CompatRimWorldTogetherTransfers>
+  <!-- Multiplayer / RimWorld Multiplayer / RimWorld Together -->
   <KRWF_RimKata_CompatMultiplayerProfiles>Transfers host profiles while keeping personal profiles separate.</KRWF_RimKata_CompatMultiplayerProfiles>
-  <KRWF_RimKata_CompatCESummary>Integrates secondary-weapon ammunition, reloading, fire modes, gizmos, weight and bulk. Connects RimKata's dodging, interception, spray fire and special stances to CE's firing, melee defense and projectile handling.</KRWF_RimKata_CompatCESummary>
+  <!-- Combat Extended -->
+  <KRWF_RimKata_CompatCombatExtended>Integrates secondary-weapon ammunition, reloading, fire modes, gizmos, weight and bulk. Connects RimKata's dodging, interception, spray fire and special stances to Combat Extended's firing, melee defense and projectile handling.</KRWF_RimKata_CompatCombatExtended>
+  <!-- Rules of Engagement -->
+  <KRWF_RimKata_CompatRulesOfEngagementDualWield>When enabled, links eligible RimKata secondary weapons with Rules of Engagement's off-hand and loadout system and combines the equip options into one [RK &amp; RoE] menu. Weapon selection and storage remain connected to Rules of Engagement, while RimKata handles secondary-weapon combat and rendering.</KRWF_RimKata_CompatRulesOfEngagementDualWield>
+  <KRWF_RimKata_CompatRulesOfEngagementMovingFire>When enabled and a pawn meets RimKata's moving-fire conditions, RimKata handles moving fire instead of Rules of Engagement. Other pawns retain Rules of Engagement's behavior, and its saved per-pawn toggle is preserved.</KRWF_RimKata_CompatRulesOfEngagementMovingFire>
+  <!-- Dual Wield -->
+  <KRWF_RimKata_CompatDualWieldControl>When enabled, RimKata controls combat and weapon rendering for qualified pawns and transfers compatible off-hand weapons into its secondary slot. Disabling this option or losing qualification returns supported weapons to Dual Wield; normal equipment restrictions still apply.</KRWF_RimKata_CompatDualWieldControl>
 </LanguageData>

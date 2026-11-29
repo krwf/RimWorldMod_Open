@@ -4,38 +4,51 @@
   <KRWF_RimKata_CompatibilityDescriptionIntro>Erillisiä yhteensopivuuskorjauksia käytetään vain modeihin, jotka ovat ristiriidassa RimKatan kanssa tai vaativat lisäintegraation.</KRWF_RimKata_CompatibilityDescriptionIntro>
   <KRWF_RimKata_CompatibilityPartial>Osittain käytössä</KRWF_RimKata_CompatibilityPartial>
   <KRWF_RimKata_CompatibilityNotApplied>Ei käytettävissä</KRWF_RimKata_CompatibilityNotApplied>
-  <KRWF_RimKata_CompatPSControl>Yhdistää syötteet, liikkeestä ampumisen, kaksi asetta ja erikoisasennot PS:n suorassa ohjauksessa.</KRWF_RimKata_CompatPSControl>
-  <KRWF_RimKata_CompatIWRendering>Säilyttää IW:n pääaseen piirron ja yhdistää toissijaisen aseen piirron.</KRWF_RimKata_CompatIWRendering>
-  <KRWF_RimKata_CompatIWCombat>Yhdistää IW:n taistelussa odottamisen ja lähihyökkäykset RimKatan taisteluun.</KRWF_RimKata_CompatIWCombat>
-  <KRWF_RimKata_CompatSidearmsUnarmed>Yhdistää molempien aseiden säilyttämisen ja palauttamisen, kun aseeton taistelu pakotetaan.</KRWF_RimKata_CompatSidearmsUnarmed>
-  <KRWF_RimKata_CompatSidearmsSecondary>Mahdollistaa toissijaisen aseen varustamisen hiiren keskipainikkeella.</KRWF_RimKata_CompatSidearmsSecondary>
+  <KRWF_RimKata_CompatPerspectiveShiftControl>Koskee tilanteita, joissa ohjaat Perspective Shift:llä suoraan RimKataan kelpuutettua hahmoa. Toiminnot noudattavat edelleen RimKatan asetuksia ja aktivoitumisehtoja.\n\nTaisteluun komennettuna ja ilman taistelukomentoa\n• Napsauta vihollista hiiren oikealla painikkeella määrittääksesi kohdistetun hyökkäyksen käytettävissä olevalle etäaseelle: ensin ensisijaiseen asepaikkaan, sitten toissijaiseen. Napsauta samaa vihollista uudelleen määrittääksesi sen toisen käytettävissä olevan etäasepaikan kohteeksi. Kun molemmilla asepaikoilla on kohteet, uudet kohteet korvaavat ne vuorotellen.\n• Napsauta tyhjää maata hiiren oikealla painikkeella poistaaksesi kohdistetut kohteet ja pysäyttääksesi automaattiset hyökkäykset. Kohdistettu tuli jatkuu WASD-liikkumisen aikana, kun Ampuminen liikkeessä on käytettävissä.\n\nTaisteluun komennettuna\n• Ammu käsin pitämällä hiiren vasenta painiketta pohjassa; lopeta vapauttamalla se. Käsin ampumisen aloittaminen poistaa kohdistetut kohteet.\n• Kun Hajatuli on käytössä, maahan suunnatut laukaukset lentävät enimmäiskantamalle painikkeen ollessa pohjassa. Painikkeen vapauttaminen lopettaa ampumisen.\n• Muita hahmoja ei valita kohteiksi satunnaisesti; Räjähteiden torjunta on edelleen käytettävissä.\n\nIlman taistelukomentoa\n• Vastahyökkäykset voivat käynnistää RimKata-taistelun, ellei automaattisia hyökkäyksiä ole pysäytetty. Ilman kohdistettua kohdetta WASD keskeyttää automaattisen taistelun.\n• Myös metsästettäväksi merkityn eläimen voi valita kohteeksi hiiren oikealla painikkeella.\n\nErikoistoiminnot\n• Kun hahmo on komennettu taisteluun, napsauta viereistä hahmoa hiiren oikealla painikkeella avataksesi Taltuta-valikon, jos se on käytettävissä. Tämä menee kohdistetun hyökkäyksen edelle.\n• Suorita Läpimurto valitsemalla ovi lähitaistelun komentopainikkeella. WASD peruuttaa sen.\n• Hahmoon kohdistuva lähitaistelukäsky voi käynnistää Hyppypotkun esteettömän, suoran kahden ruudun lähestymisen kautta. Kahden ruudun päästä annettu käsky käyttää paikaltaan alkavaa hyppysarjaa.\n• Ampuminen makuulta noudattaa tavallisia kantama- ja aktivoitumisehtoja. Vie osoitin aseen komentopainikkeen päälle nähdäksesi automaattisen etsintäalueen mustan ääriviivan.</KRWF_RimKata_CompatPerspectiveShiftControl>
+  <!-- Immersive Warfare -->
+  <KRWF_RimKata_CompatImmersiveWarfareRendering>Säilyttää Immersive Warfare:n pääaseen piirron ja yhdistää toissijaisen aseen piirron.</KRWF_RimKata_CompatImmersiveWarfareRendering>
+  <KRWF_RimKata_CompatImmersiveWarfareCombat>Yhdistää Immersive Warfare:n taistelussa odottamisen ja lähihyökkäykset RimKatan taisteluun.</KRWF_RimKata_CompatImmersiveWarfareCombat>
+  <!-- Simple sidearms -->
+  <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Yhdistää molempien aseiden säilyttämisen ja palauttamisen, kun aseeton taistelu pakotetaan.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Lisää erillisen paneelin toisen käden vara-aseille ja [RimKata]-varustamisvalikon. Kummallakin asepaikalla on itsenäinen aseen valinta, automaattinen aseenvaihto ja aseiden lukumäärärajoitus. Kun toissijaisen aseen toiminto poistetaan käytöstä, myös sen vara-aseet pudotetaan maahan.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Säilyttää toissijaisen aseen aseita vaihdettaessa.</KRWF_RimKata_CompatPocketSandExchange>
+  <!-- Melee Animation -->
   <KRWF_RimKata_CompatMeleeAnimationRendering>Yhdistää toissijaisen aseen animaatiopiirron.</KRWF_RimKata_CompatMeleeAnimationRendering>
   <KRWF_RimKata_CompatMeleeAnimationReplay>Yhdistää animoitujen lähihyökkäysten toiston asepaikkoihin.</KRWF_RimKata_CompatMeleeAnimationReplay>
-  <KRWF_RimKata_CompatDACDefense>Yhdistää väistöt, torjunnat, hipaisuvahingot ja asevalinnan.</KRWF_RimKata_CompatDACDefense>
-  <KRWF_RimKata_CompatInkDefense>Yhdistää lähiväistöt, torjunnat ja lisävahinkoon reagoinnin.</KRWF_RimKata_CompatInkDefense>
+  <!-- SQUISHY Melee -->
+  <KRWF_RimKata_CompatSquishyMeleePlayback>Yhdistää lähihyökkäysten animaatiot siihen aseeseen, joka todella hyökkää, ja pitää kunkin asepaikan hyökkäyshistorian ja toiston ajoituksen erillään, jotta molemmat aseet animoituvat itsenäisesti.</KRWF_RimKata_CompatSquishyMeleePlayback>
+  <!-- Dynamic Anime Combat -->
+  <KRWF_RimKata_CompatDynamicAnimeCombatDefense>Yhdistää väistöt, torjunnat, hipaisuvahingot ja asevalinnan.</KRWF_RimKata_CompatDynamicAnimeCombatDefense>
+  <!-- Ink Combat -->
+  <KRWF_RimKata_CompatInkCombatDefense>Yhdistää lähiväistöt, torjunnat ja lisävahinkoon reagoinnin.</KRWF_RimKata_CompatInkCombatDefense>
+  <!-- Monolyn -->
   <KRWF_RimKata_CompatMonolynStorage>Mahdollistaa koodeksiin tai lyhtyyn tallennettujen aseiden varustamisen toissijaisiksi.</KRWF_RimKata_CompatMonolynStorage>
+  <!-- Rebound / Rebound (Continued) -->
   <KRWF_RimKata_CompatReboundSecondary>Yhdistää toissijaisen aseen heijastustarkistukset ja vahingon.</KRWF_RimKata_CompatReboundSecondary>
+  <!-- RunAndGun / RunAndGun - Continued -->
   <KRWF_RimKata_CompatRunAndGunOpening>Siirtää liikkeestä ampumisen RimKata-taistelun aloitukseen.</KRWF_RimKata_CompatRunAndGunOpening>
+  <!-- Muzzle Flash -->
   <KRWF_RimKata_CompatMuzzleFlashPose>Yhdistää toissijaisen aseen ja erikoisasentojen suuliekin sijainnit.</KRWF_RimKata_CompatMuzzleFlashPose>
-  <KRWF_RimKata_CompatRatkinRendering>Yhdistää Ratkin-aseiden koon ja rekyylin kunkin asepaikan piirtoon.</KRWF_RimKata_CompatRatkinRendering>
-  <KRWF_RimKata_CompatSYSRendering>Yhdistää SYS:n huotrien piirron toissijaiseen aseeseen.</KRWF_RimKata_CompatSYSRendering>
+  <!-- NewRatkinPlus -->
+  <KRWF_RimKata_CompatNewRatkinPlusRendering>Yhdistää NewRatkinPlus-aseiden koon ja rekyylin kunkin asepaikan piirtoon.</KRWF_RimKata_CompatNewRatkinPlusRendering>
+  <!-- SYS Gun Spinning for Miho Ratkin -->
+  <KRWF_RimKata_CompatSYSGunSpinningForMihoRatkinRendering>Yhdistää SYS Gun Spinning for Miho Ratkin:n huotrien piirron toissijaiseen aseeseen.</KRWF_RimKata_CompatSYSGunSpinningForMihoRatkinRendering>
+  <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandSecondary>Mahdollistaa toissijaisen aseen varustamisen hiiren keskipainikkeella.</KRWF_RimKata_CompatPocketSandSecondary>
-  <KRWF_RimKata_CompatCEAmmo>Yhdistää ammustarkistukset ja automaattisen lataamisen.</KRWF_RimKata_CompatCEAmmo>
-  <KRWF_RimKata_CompatCEAssistedReload>Yhdistää toissijaisen aseen avustetun lataamisen.</KRWF_RimKata_CompatCEAssistedReload>
-  <KRWF_RimKata_CompatCELoadout>Huomioi toissijaisen aseen painossa, tilavuudessa ja varusteiden luonnissa.</KRWF_RimKata_CompatCELoadout>
-  <KRWF_RimKata_CompatCEReload>Sallii lataustehtävien käyttää toissijaista asetta.</KRWF_RimKata_CompatCEReload>
-  <KRWF_RimKata_CompatCEGizmos>Näyttää toissijaisen aseen ammus- ja latauskomennot.</KRWF_RimKata_CompatCEGizmos>
-  <KRWF_RimKata_CompatCEFireModes>Yhdistää toissijaisen aseen tuli- ja tähtäystilojen komennot.</KRWF_RimKata_CompatCEFireModes>
-  <KRWF_RimKata_CompatCEFiring>Yhdistää RimKatan tulisyklin ja tarkkuuskorjaukset CE:n ammuntaan.</KRWF_RimKata_CompatCEFiring>
-  <KRWF_RimKata_CompatCEMelee>Yhdistää RimKatan puolustuksen CE:n lähihyökkäyksiin.</KRWF_RimKata_CompatCEMelee>
-  <KRWF_RimKata_CompatCERiposte>Yhdistää RimKatan puolustuksen CE:n vastaiskuvahinkoon.</KRWF_RimKata_CompatCERiposte>
-  <KRWF_RimKata_CompatCEProjectiles>Yhdistää RimKatan väistön ja torjunnan CE:n ammuksiin.</KRWF_RimKata_CompatCEProjectiles>
-  <KRWF_RimKata_CompatCEDirectionalFire>Yhdistää RimKatan hajautetun tulen CE:n ammuntaan.</KRWF_RimKata_CompatCEDirectionalFire>
-  <KRWF_RimKata_CompatCEGroundPose>Yhdistää RimKatan erikoisasennot CE:n ammuntaan.</KRWF_RimKata_CompatCEGroundPose>
-  <KRWF_RimKata_CompatMultiplayerRwmt>Synkronoi RimKata-komennot, kuten toissijaisen aseen, keskitetyt hyökkäykset, hajautetun tulen ja taltuttamisen.</KRWF_RimKata_CompatMultiplayerRwmt>
-  <KRWF_RimKata_CompatMultiplayerColony>Suorittaa RimKata-taistelun isännällä ja lähettää ase-, asento- ja taltutustilat muille pelaajille.</KRWF_RimKata_CompatMultiplayerColony>
-  <KRWF_RimKata_CompatMultiplayerTogether>Säilyttää RimKata-tilan hahmojen ja tehtävien siirrossa ja yhdistää komentovallan sekä taistelutilan vierailuilla ja hyökkäyksissä.</KRWF_RimKata_CompatMultiplayerTogether>
+  <!-- Multiplayer / (1.7)Multiplayer-temp -->
+  <KRWF_RimKata_CompatMultiplayerCommands>Synkronoi RimKata-komennot, kuten toissijaisen aseen, keskitetyt hyökkäykset, hajautetun tulen ja taltuttamisen.</KRWF_RimKata_CompatMultiplayerCommands>
+  <!-- RimWorld Multiplayer -->
+  <KRWF_RimKata_CompatRimWorldMultiplayerCommands>Suorittaa RimKata-taistelun isännällä ja lähettää ase-, asento- ja taltutustilat muille pelaajille.</KRWF_RimKata_CompatRimWorldMultiplayerCommands>
+  <!-- RimWorld Together -->
+  <KRWF_RimKata_CompatRimWorldTogetherTransfers>Säilyttää RimKata-tilan hahmojen ja tehtävien siirrossa ja yhdistää komentovallan sekä taistelutilan vierailuilla ja hyökkäyksissä.</KRWF_RimKata_CompatRimWorldTogetherTransfers>
+  <!-- Multiplayer / RimWorld Multiplayer / RimWorld Together -->
   <KRWF_RimKata_CompatMultiplayerProfiles>Siirtää isännän profiilit pitäen henkilökohtaiset profiilit erillään.</KRWF_RimKata_CompatMultiplayerProfiles>
-  <KRWF_RimKata_CompatCESummary>Yhdistää toissijaisen aseen ammukset, lataamisen, tulitilat, komennot, painon ja tilavuuden. Liittää RimKatan väistöt, torjunnan, hajautetun tulen ja erikoisasennot CE:n ammuntaan, lähipuolustukseen ja ammusten käsittelyyn.</KRWF_RimKata_CompatCESummary>
+  <!-- Combat Extended -->
+  <KRWF_RimKata_CompatCombatExtended>Yhdistää toissijaisen aseen ammukset, lataamisen, tulitilat, komennot, painon ja tilavuuden. Liittää RimKatan väistöt, torjunnan, hajautetun tulen ja erikoisasennot Combat Extended:n ammuntaan, lähipuolustukseen ja ammusten käsittelyyn.</KRWF_RimKata_CompatCombatExtended>
+  <!-- Rules of Engagement -->
+  <KRWF_RimKata_CompatRulesOfEngagementDualWield>Kun asetus on käytössä, soveltuvat RimKatan toissijaiset aseet yhdistetään Rules of Engagementin toisen käden ja varustuksen järjestelmään, ja varustamisvaihtoehdot yhdistetään yhdeksi [RK &amp; RoE] -valikoksi. Aseiden valinta ja säilytys pysyvät yhteydessä Rules of Engagementiin, kun taas RimKata huolehtii toissijaisen aseen taistelusta ja piirtämisestä.</KRWF_RimKata_CompatRulesOfEngagementDualWield>
+  <KRWF_RimKata_CompatRulesOfEngagementMovingFire>Kun asetus on käytössä ja hahmo täyttää RimKatan Ampuminen liikkeessä -toiminnon ehdot, RimKata huolehtii liikkeessä ampumisesta Rules of Engagementin sijaan. Muut hahmot noudattavat edelleen Rules of Engagementin toimintaa, ja sen tallennettu hahmokohtainen päälle/pois-asetus säilytetään.</KRWF_RimKata_CompatRulesOfEngagementMovingFire>
+  <!-- Dual Wield -->
+  <KRWF_RimKata_CompatDualWieldControl>Kun asetus on käytössä, RimKata hallitsee kelpuutettujen hahmojen taistelua ja aseiden piirtämistä sekä siirtää yhteensopivat toisen käden aseet omaan toissijaiseen asepaikkaansa. Asetuksen poistaminen käytöstä tai kelpoisuuden menettäminen palauttaa tuetut aseet Dual Wieldille. Tavalliset varustusrajoitukset ovat edelleen voimassa.</KRWF_RimKata_CompatDualWieldControl>
 </LanguageData>

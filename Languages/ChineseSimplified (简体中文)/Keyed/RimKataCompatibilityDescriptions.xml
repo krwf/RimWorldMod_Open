@@ -4,38 +4,51 @@
   <KRWF_RimKata_CompatibilityDescriptionIntro>仅为与 RimKata 冲突或需要额外功能联动的模组应用专用兼容补丁。</KRWF_RimKata_CompatibilityDescriptionIntro>
   <KRWF_RimKata_CompatibilityPartial>部分已应用</KRWF_RimKata_CompatibilityPartial>
   <KRWF_RimKata_CompatibilityNotApplied>不可用</KRWF_RimKata_CompatibilityNotApplied>
-  <KRWF_RimKata_CompatPSControl>衔接 PS 直接操控角色时的输入、移动射击、双持和特殊姿势。</KRWF_RimKata_CompatPSControl>
-  <KRWF_RimKata_CompatIWRendering>保留 IW 的主武器绘制，并衔接副武器绘制。</KRWF_RimKata_CompatIWRendering>
-  <KRWF_RimKata_CompatIWCombat>将 IW 的战斗等待和近战攻击衔接到 RimKata 战斗。</KRWF_RimKata_CompatIWCombat>
-  <KRWF_RimKata_CompatSidearmsUnarmed>衔接强制徒手战斗时两把武器的收纳和恢复。</KRWF_RimKata_CompatSidearmsUnarmed>
-  <KRWF_RimKata_CompatSidearmsSecondary>允许使用鼠标中键装备副武器。</KRWF_RimKata_CompatSidearmsSecondary>
+  <KRWF_RimKata_CompatPerspectiveShiftControl>通过 Perspective Shift 直接操控具备 RimKata 资格的角色时适用。各项功能仍遵循 RimKata 的设置和触发条件。\n\n已征召与未征召时均适用\n• 右键点击敌人，将其设为可用远程武器的集中攻击目标：先分配给主槽，再分配给副槽。再次点击同一敌人，可将其分配给另一个可用的远程武器槽位。两个槽位均有目标后，新目标会交替替换各槽位的目标。\n• 右键点击空地可清除集中攻击目标并停止自动攻击。允许移动射击时，使用 WASD 移动仍会继续集中攻击。\n\n已征召时\n• 按住鼠标左键进行手动射击，松开即停止。开始手动射击会清除集中攻击目标。\n• 启用“扫射”时，按住左键向地面射击，弹道会延伸至最大射程；松开后停止射击。\n• 不会随机选择其他角色作为目标；爆炸物拦截仍可使用。\n\n未征召时\n• 若未停止自动攻击，反击可以启动 RimKata 战斗。没有集中攻击目标时，WASD 会中断自动战斗。\n• 右键点击标记为狩猎目标的动物，也可将其设为集中攻击目标。\n\n特殊动作\n• 已征召时，右键点击相邻角色可在条件允许时打开“压制”菜单。此操作优先于集中攻击。\n• 使用近战攻击按钮指定门，可执行“破门突入”。WASD 会取消该动作。\n• 对角色下达近战攻击命令时，若最后两格的接近路线笔直且无阻挡，可以触发“飞踢”。从两格外直接下令时，会使用原地起跳流程。\n• “卧姿射击”遵循原有的距离与触发条件。将鼠标移到武器按钮上，可查看黑色自动搜索范围轮廓。</KRWF_RimKata_CompatPerspectiveShiftControl>
+  <!-- Immersive Warfare -->
+  <KRWF_RimKata_CompatImmersiveWarfareRendering>保留 Immersive Warfare 的主武器绘制，并衔接副武器绘制。</KRWF_RimKata_CompatImmersiveWarfareRendering>
+  <KRWF_RimKata_CompatImmersiveWarfareCombat>将 Immersive Warfare 的战斗等待和近战攻击衔接到 RimKata 战斗。</KRWF_RimKata_CompatImmersiveWarfareCombat>
+  <!-- Simple sidearms -->
+  <KRWF_RimKata_CompatSimpleSidearmsUnarmed>衔接强制徒手战斗时两把武器的收纳和恢复。</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>添加独立的副手备用武器面板和带有 [RimKata] 标记的装备菜单，分别为主、副手提供武器选择、自动切换和武器数量限制。关闭副武器功能时，也会丢下副手的备用武器。</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>切换武器时保留副武器。</KRWF_RimKata_CompatPocketSandExchange>
+  <!-- Melee Animation -->
   <KRWF_RimKata_CompatMeleeAnimationRendering>衔接副武器的动画绘制。</KRWF_RimKata_CompatMeleeAnimationRendering>
   <KRWF_RimKata_CompatMeleeAnimationReplay>将近战动画的攻击播放与武器槽位衔接。</KRWF_RimKata_CompatMeleeAnimationReplay>
-  <KRWF_RimKata_CompatDACDefense>衔接闪避、招架、擦伤和武器选择。</KRWF_RimKata_CompatDACDefense>
-  <KRWF_RimKata_CompatInkDefense>衔接近战闪避、招架及额外伤害反应。</KRWF_RimKata_CompatInkDefense>
+  <!-- SQUISHY Melee -->
+  <KRWF_RimKata_CompatSquishyMeleePlayback>将近战攻击动画关联到实际发起攻击的武器，分别记录各槽位的攻击历史和动画播放时机，使两把武器独立播放动画。</KRWF_RimKata_CompatSquishyMeleePlayback>
+  <!-- Dynamic Anime Combat -->
+  <KRWF_RimKata_CompatDynamicAnimeCombatDefense>衔接闪避、招架、擦伤和武器选择。</KRWF_RimKata_CompatDynamicAnimeCombatDefense>
+  <!-- Ink Combat -->
+  <KRWF_RimKata_CompatInkCombatDefense>衔接近战闪避、招架及额外伤害反应。</KRWF_RimKata_CompatInkCombatDefense>
+  <!-- Monolyn -->
   <KRWF_RimKata_CompatMonolynStorage>允许将法典或灯笼中存放的武器装备至副槽位。</KRWF_RimKata_CompatMonolynStorage>
+  <!-- Rebound / Rebound (Continued) -->
   <KRWF_RimKata_CompatReboundSecondary>衔接副武器的反射判定和伤害。</KRWF_RimKata_CompatReboundSecondary>
+  <!-- RunAndGun / RunAndGun - Continued -->
   <KRWF_RimKata_CompatRunAndGunOpening>将移动射击移交给 RimKata 战斗的启动流程。</KRWF_RimKata_CompatRunAndGunOpening>
+  <!-- Muzzle Flash -->
   <KRWF_RimKata_CompatMuzzleFlashPose>衔接副武器及特殊姿势下的枪口火焰位置。</KRWF_RimKata_CompatMuzzleFlashPose>
-  <KRWF_RimKata_CompatRatkinRendering>将 Ratkin 武器的尺寸和后坐力衔接到各槽位的绘制。</KRWF_RimKata_CompatRatkinRendering>
-  <KRWF_RimKata_CompatSYSRendering>将 SYS 的武器鞘绘制衔接至副槽位。</KRWF_RimKata_CompatSYSRendering>
+  <!-- NewRatkinPlus -->
+  <KRWF_RimKata_CompatNewRatkinPlusRendering>将 NewRatkinPlus 武器的尺寸和后坐力衔接到各槽位的绘制。</KRWF_RimKata_CompatNewRatkinPlusRendering>
+  <!-- SYS Gun Spinning for Miho Ratkin -->
+  <KRWF_RimKata_CompatSYSGunSpinningForMihoRatkinRendering>将 SYS Gun Spinning for Miho Ratkin 的武器鞘绘制衔接至副槽位。</KRWF_RimKata_CompatSYSGunSpinningForMihoRatkinRendering>
+  <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandSecondary>允许使用鼠标中键装备副武器。</KRWF_RimKata_CompatPocketSandSecondary>
-  <KRWF_RimKata_CompatCEAmmo>衔接弹药检查和自动装填。</KRWF_RimKata_CompatCEAmmo>
-  <KRWF_RimKata_CompatCEAssistedReload>衔接副武器的辅助装填。</KRWF_RimKata_CompatCEAssistedReload>
-  <KRWF_RimKata_CompatCELoadout>将副武器纳入重量、体积和装备生成处理。</KRWF_RimKata_CompatCELoadout>
-  <KRWF_RimKata_CompatCEReload>允许装填任务使用副武器。</KRWF_RimKata_CompatCEReload>
-  <KRWF_RimKata_CompatCEGizmos>显示副武器的弹药和装填指令按钮。</KRWF_RimKata_CompatCEGizmos>
-  <KRWF_RimKata_CompatCEFireModes>衔接副武器的射击模式和瞄准模式指令按钮。</KRWF_RimKata_CompatCEFireModes>
-  <KRWF_RimKata_CompatCEFiring>将 RimKata 的发射周期和命中修正衔接到 CE 射击。</KRWF_RimKata_CompatCEFiring>
-  <KRWF_RimKata_CompatCEMelee>将 RimKata 的防御处理衔接到 CE 近战攻击。</KRWF_RimKata_CompatCEMelee>
-  <KRWF_RimKata_CompatCERiposte>将 RimKata 的防御处理衔接到 CE 反击伤害。</KRWF_RimKata_CompatCERiposte>
-  <KRWF_RimKata_CompatCEProjectiles>将 RimKata 的闪避和拦截衔接到 CE 投射物。</KRWF_RimKata_CompatCEProjectiles>
-  <KRWF_RimKata_CompatCEDirectionalFire>将 RimKata 的扫射处理衔接到 CE 射击。</KRWF_RimKata_CompatCEDirectionalFire>
-  <KRWF_RimKata_CompatCEGroundPose>将 RimKata 的特殊姿势衔接到 CE 射击。</KRWF_RimKata_CompatCEGroundPose>
-  <KRWF_RimKata_CompatMultiplayerRwmt>同步 RimKata 的副武器装备、集中攻击、扫射、制伏等指令。</KRWF_RimKata_CompatMultiplayerRwmt>
-  <KRWF_RimKata_CompatMultiplayerColony>由主机处理 RimKata 战斗，并向其他玩家传送武器、姿势和制伏状态。</KRWF_RimKata_CompatMultiplayerColony>
-  <KRWF_RimKata_CompatMultiplayerTogether>在传送角色和任务时保留 RimKata 状态，并衔接访问及袭击期间的指令权限和战斗状态。</KRWF_RimKata_CompatMultiplayerTogether>
+  <!-- Multiplayer / (1.7)Multiplayer-temp -->
+  <KRWF_RimKata_CompatMultiplayerCommands>同步 RimKata 的副武器装备、集中攻击、扫射、制伏等指令。</KRWF_RimKata_CompatMultiplayerCommands>
+  <!-- RimWorld Multiplayer -->
+  <KRWF_RimKata_CompatRimWorldMultiplayerCommands>由主机处理 RimKata 战斗，并向其他玩家传送武器、姿势和制伏状态。</KRWF_RimKata_CompatRimWorldMultiplayerCommands>
+  <!-- RimWorld Together -->
+  <KRWF_RimKata_CompatRimWorldTogetherTransfers>在传送角色和任务时保留 RimKata 状态，并衔接访问及袭击期间的指令权限和战斗状态。</KRWF_RimKata_CompatRimWorldTogetherTransfers>
+  <!-- Multiplayer / RimWorld Multiplayer / RimWorld Together -->
   <KRWF_RimKata_CompatMultiplayerProfiles>传送主机配置，同时将个人配置单独保留。</KRWF_RimKata_CompatMultiplayerProfiles>
-  <KRWF_RimKata_CompatCESummary>衔接副武器的弹药、装填、射击模式、指令按钮及重量和体积计算。将 RimKata 的闪避、拦截、扫射和特殊姿势接入 CE 的射击、近战防御和投射物处理。</KRWF_RimKata_CompatCESummary>
+  <!-- Combat Extended -->
+  <KRWF_RimKata_CompatCombatExtended>衔接副武器的弹药、装填、射击模式、指令按钮及重量和体积计算。将 RimKata 的闪避、拦截、扫射和特殊姿势接入 Combat Extended 的射击、近战防御和投射物处理。</KRWF_RimKata_CompatCombatExtended>
+  <!-- Rules of Engagement -->
+  <KRWF_RimKata_CompatRulesOfEngagementDualWield>启用后，将符合装备条件的 RimKata 副武器与 Rules of Engagement 的副手武器及配装系统衔接，并将装备选项合并为一个 [RK &amp; RoE] 菜单。武器选择与存放仍与 Rules of Engagement 相连，由 RimKata 负责副武器的战斗与渲染。</KRWF_RimKata_CompatRulesOfEngagementDualWield>
+  <KRWF_RimKata_CompatRulesOfEngagementMovingFire>启用后，若角色满足 RimKata 的移动射击条件，将由 RimKata 接管移动射击，而不使用 Rules of Engagement 的方式。其他角色仍遵循 Rules of Engagement 的行为，其为每个角色保存的开关设置也会保留。</KRWF_RimKata_CompatRulesOfEngagementMovingFire>
+  <!-- Dual Wield -->
+  <KRWF_RimKata_CompatDualWieldControl>启用后，RimKata 将负责具备资格角色的战斗与武器渲染，并将兼容的副手武器转入其副槽。关闭此选项或失去资格时，受支持的武器将交回 Dual Wield 管理，通常的装备限制仍然适用。</KRWF_RimKata_CompatDualWieldControl>
 </LanguageData>

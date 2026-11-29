@@ -4,38 +4,51 @@
   <KRWF_RimKata_CompatibilityDescriptionIntro>Särskilda kompatibilitetspatchar används bara för moddar som krockar med RimKata eller kräver ytterligare integration.</KRWF_RimKata_CompatibilityDescriptionIntro>
   <KRWF_RimKata_CompatibilityPartial>Delvis tillämpad</KRWF_RimKata_CompatibilityPartial>
   <KRWF_RimKata_CompatibilityNotApplied>Inte tillgänglig</KRWF_RimKata_CompatibilityNotApplied>
-  <KRWF_RimKata_CompatPSControl>Kopplar inmatning, skjutning i rörelse, två vapen och särskilda ställningar vid direkt styrning i PS.</KRWF_RimKata_CompatPSControl>
-  <KRWF_RimKata_CompatIWRendering>Behåller IW:s visning av huvudvapnet och kopplar visningen av sekundärvapnet.</KRWF_RimKata_CompatIWRendering>
-  <KRWF_RimKata_CompatIWCombat>Kopplar IW:s väntan i strid och närstridsattacker till RimKata-strid.</KRWF_RimKata_CompatIWCombat>
-  <KRWF_RimKata_CompatSidearmsUnarmed>Kopplar undanläggning och återutrustning av båda vapnen när obeväpnad strid tvingas.</KRWF_RimKata_CompatSidearmsUnarmed>
-  <KRWF_RimKata_CompatSidearmsSecondary>Gör det möjligt att utrusta ett sekundärvapen med mittenklick.</KRWF_RimKata_CompatSidearmsSecondary>
+  <KRWF_RimKata_CompatPerspectiveShiftControl>Gäller när du med Perspective Shift direkt styr en figur som är kvalificerad för RimKata. Funktionerna följer fortfarande sina RimKata-inställningar och aktiveringsvillkor.\n\nInkallad och inte inkallad\n• Högerklicka på en fiende för att tilldela en fokuserad attack till ett tillgängligt avståndsvapen: först den primära vapenplatsen, sedan den sekundära. Klicka på samma fiende igen för att tilldela den till den andra tillgängliga platsen med ett avståndsvapen. När båda platserna har mål ersätter nya mål dem växelvis.\n• Högerklicka på tom mark för att rensa de fokuserade målen och stoppa automatiska attacker. Fokuserad eld fortsätter under WASD-rörelse när Skjutning under rörelse är tillgänglig.\n\nInkallad\n• Håll vänster musknapp nedtryckt för att skjuta manuellt; släpp för att sluta. När manuell skjutning börjar rensas de fokuserade målen.\n• När Spridningseld är aktiverat når skott mot marken maximal räckvidd medan knappen hålls nedtryckt. Skjutningen upphör när du släpper.\n• Andra figurer väljs inte slumpmässigt som mål; Avvärjning av sprängämnen är fortfarande tillgängligt.\n\nInte inkallad\n• Motattacker kan starta RimKata-strid om automatiska attacker inte har stoppats. Utan ett fokuserat mål avbryter WASD den automatiska striden.\n• Djur markerade för jakt kan också väljas som mål med högerklick.\n\nSärskilda handlingar\n• Högerklicka på en intilliggande figur medan du är inkallad för att öppna menyn Övermanna, om den är tillgänglig. Detta går före fokuserad attack.\n• Använd närstridsknappen på en dörr för att utföra Genombrott. WASD avbryter det.\n• En närstridsorder mot en figur kan utlösa Flygspark längs en fri, rak ansats på två rutor. En order från två rutors avstånd använder hoppet från stillastående.\n• Skjut liggande följer sina vanliga villkor för räckvidd och aktivering. Håll muspekaren över en vapenknapp för att se den svarta konturen för den automatiska sökräckvidden.</KRWF_RimKata_CompatPerspectiveShiftControl>
+  <!-- Immersive Warfare -->
+  <KRWF_RimKata_CompatImmersiveWarfareRendering>Behåller Immersive Warfare:s visning av huvudvapnet och kopplar visningen av sekundärvapnet.</KRWF_RimKata_CompatImmersiveWarfareRendering>
+  <KRWF_RimKata_CompatImmersiveWarfareCombat>Kopplar Immersive Warfare:s väntan i strid och närstridsattacker till RimKata-strid.</KRWF_RimKata_CompatImmersiveWarfareCombat>
+  <!-- Simple sidearms -->
+  <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Kopplar undanläggning och återutrustning av båda vapnen när obeväpnad strid tvingas.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Lägger till en separat panel för reservvapen i den andra handen och en utrustningsmeny märkt [RimKata], med oberoende vapenval, automatiskt vapenbyte och gränser för antalet vapen på varje vapenplats. När funktionen för sekundärvapen stängs av läggs även dess reservvapen på marken.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Behåller sekundärvapnet vid vapenbyte.</KRWF_RimKata_CompatPocketSandExchange>
+  <!-- Melee Animation -->
   <KRWF_RimKata_CompatMeleeAnimationRendering>Kopplar animeringen av sekundärvapnet.</KRWF_RimKata_CompatMeleeAnimationRendering>
   <KRWF_RimKata_CompatMeleeAnimationReplay>Kopplar uppspelning av animerade närstridsattacker till vapenplatserna.</KRWF_RimKata_CompatMeleeAnimationReplay>
-  <KRWF_RimKata_CompatDACDefense>Kopplar undanmanövrer, parering, skråmskador och vapenval.</KRWF_RimKata_CompatDACDefense>
-  <KRWF_RimKata_CompatInkDefense>Kopplar undanmanövrer i närstrid, parering och reaktioner på extra skada.</KRWF_RimKata_CompatInkDefense>
+  <!-- SQUISHY Melee -->
+  <KRWF_RimKata_CompatSquishyMeleePlayback>Kopplar närstridsanimationer till vapnet som faktiskt attackerar och håller attackhistorik och uppspelningstidpunkter åtskilda för varje vapenplats, så att de två vapnen animeras oberoende av varandra.</KRWF_RimKata_CompatSquishyMeleePlayback>
+  <!-- Dynamic Anime Combat -->
+  <KRWF_RimKata_CompatDynamicAnimeCombatDefense>Kopplar undanmanövrer, parering, skråmskador och vapenval.</KRWF_RimKata_CompatDynamicAnimeCombatDefense>
+  <!-- Ink Combat -->
+  <KRWF_RimKata_CompatInkCombatDefense>Kopplar undanmanövrer i närstrid, parering och reaktioner på extra skada.</KRWF_RimKata_CompatInkCombatDefense>
+  <!-- Monolyn -->
   <KRWF_RimKata_CompatMonolynStorage>Gör det möjligt att utrusta vapen från kodexen eller lyktan som sekundärvapen.</KRWF_RimKata_CompatMonolynStorage>
+  <!-- Rebound / Rebound (Continued) -->
   <KRWF_RimKata_CompatReboundSecondary>Kopplar reflektionskontroller och skada för sekundärvapnet.</KRWF_RimKata_CompatReboundSecondary>
+  <!-- RunAndGun / RunAndGun - Continued -->
   <KRWF_RimKata_CompatRunAndGunOpening>Överlämnar skjutning i rörelse till starten av RimKata-strid.</KRWF_RimKata_CompatRunAndGunOpening>
+  <!-- Muzzle Flash -->
   <KRWF_RimKata_CompatMuzzleFlashPose>Kopplar mynningsflammans positioner för sekundärvapen och särskilda ställningar.</KRWF_RimKata_CompatMuzzleFlashPose>
-  <KRWF_RimKata_CompatRatkinRendering>Kopplar Ratkin-vapnens storlek och rekyl till visningen för varje plats.</KRWF_RimKata_CompatRatkinRendering>
-  <KRWF_RimKata_CompatSYSRendering>Kopplar SYS-skidornas visning till sekundärvapnet.</KRWF_RimKata_CompatSYSRendering>
+  <!-- NewRatkinPlus -->
+  <KRWF_RimKata_CompatNewRatkinPlusRendering>Kopplar NewRatkinPlus-vapnens storlek och rekyl till visningen för varje plats.</KRWF_RimKata_CompatNewRatkinPlusRendering>
+  <!-- SYS Gun Spinning for Miho Ratkin -->
+  <KRWF_RimKata_CompatSYSGunSpinningForMihoRatkinRendering>Kopplar SYS Gun Spinning for Miho Ratkin-skidornas visning till sekundärvapnet.</KRWF_RimKata_CompatSYSGunSpinningForMihoRatkinRendering>
+  <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandSecondary>Gör det möjligt att utrusta ett sekundärvapen med mittenklick.</KRWF_RimKata_CompatPocketSandSecondary>
-  <KRWF_RimKata_CompatCEAmmo>Kopplar ammunitionskontroller och automatisk omladdning.</KRWF_RimKata_CompatCEAmmo>
-  <KRWF_RimKata_CompatCEAssistedReload>Kopplar assisterad omladdning för sekundärvapnet.</KRWF_RimKata_CompatCEAssistedReload>
-  <KRWF_RimKata_CompatCELoadout>Räknar in sekundärvapnet i vikt, volym och utrustningsgenerering.</KRWF_RimKata_CompatCELoadout>
-  <KRWF_RimKata_CompatCEReload>Låter omladdningsuppgifter använda sekundärvapnet.</KRWF_RimKata_CompatCEReload>
-  <KRWF_RimKata_CompatCEGizmos>Visar ammunitions- och omladdningskommandon för sekundärvapnet.</KRWF_RimKata_CompatCEGizmos>
-  <KRWF_RimKata_CompatCEFireModes>Kopplar kommandon för eld- och siktlägen för sekundärvapnet.</KRWF_RimKata_CompatCEFireModes>
-  <KRWF_RimKata_CompatCEFiring>Kopplar RimKatas eldcykel och precisionsjusteringar till CE-skytte.</KRWF_RimKata_CompatCEFiring>
-  <KRWF_RimKata_CompatCEMelee>Kopplar RimKatas försvar till CE-närstridsattacker.</KRWF_RimKata_CompatCEMelee>
-  <KRWF_RimKata_CompatCERiposte>Kopplar RimKatas försvar till CE-motattackskador.</KRWF_RimKata_CompatCERiposte>
-  <KRWF_RimKata_CompatCEProjectiles>Kopplar RimKatas undanmanövrer och avvärjning till CE-projektiler.</KRWF_RimKata_CompatCEProjectiles>
-  <KRWF_RimKata_CompatCEDirectionalFire>Kopplar RimKatas spridningseld till CE-skytte.</KRWF_RimKata_CompatCEDirectionalFire>
-  <KRWF_RimKata_CompatCEGroundPose>Kopplar RimKatas särskilda ställningar till CE-skytte.</KRWF_RimKata_CompatCEGroundPose>
-  <KRWF_RimKata_CompatMultiplayerRwmt>Synkroniserar RimKata-kommandon som sekundärvapen, fokuserade attacker, spridningseld och övermannande.</KRWF_RimKata_CompatMultiplayerRwmt>
-  <KRWF_RimKata_CompatMultiplayerColony>Kör RimKata-strid på värden och skickar vapen-, ställnings- och övermannandetillstånd till andra spelare.</KRWF_RimKata_CompatMultiplayerColony>
-  <KRWF_RimKata_CompatMultiplayerTogether>Bevarar RimKata-tillstånd vid överföring av figurer och uppgifter och kopplar kommandobehörighet och stridstillstånd under besök och räder.</KRWF_RimKata_CompatMultiplayerTogether>
+  <!-- Multiplayer / (1.7)Multiplayer-temp -->
+  <KRWF_RimKata_CompatMultiplayerCommands>Synkroniserar RimKata-kommandon som sekundärvapen, fokuserade attacker, spridningseld och övermannande.</KRWF_RimKata_CompatMultiplayerCommands>
+  <!-- RimWorld Multiplayer -->
+  <KRWF_RimKata_CompatRimWorldMultiplayerCommands>Kör RimKata-strid på värden och skickar vapen-, ställnings- och övermannandetillstånd till andra spelare.</KRWF_RimKata_CompatRimWorldMultiplayerCommands>
+  <!-- RimWorld Together -->
+  <KRWF_RimKata_CompatRimWorldTogetherTransfers>Bevarar RimKata-tillstånd vid överföring av figurer och uppgifter och kopplar kommandobehörighet och stridstillstånd under besök och räder.</KRWF_RimKata_CompatRimWorldTogetherTransfers>
+  <!-- Multiplayer / RimWorld Multiplayer / RimWorld Together -->
   <KRWF_RimKata_CompatMultiplayerProfiles>Överför värdens profiler och håller personliga profiler åtskilda.</KRWF_RimKata_CompatMultiplayerProfiles>
-  <KRWF_RimKata_CompatCESummary>Kopplar sekundärvapnets ammunition, omladdning, eldlägen, kommandon, vikt och volym. Kopplar RimKatas undanmanövrer, avvärjning, spridningseld och särskilda ställningar till CE:s skytte, närstridsförsvar och projektilhantering.</KRWF_RimKata_CompatCESummary>
+  <!-- Combat Extended -->
+  <KRWF_RimKata_CompatCombatExtended>Kopplar sekundärvapnets ammunition, omladdning, eldlägen, kommandon, vikt och volym. Kopplar RimKatas undanmanövrer, avvärjning, spridningseld och särskilda ställningar till Combat Extended:s skytte, närstridsförsvar och projektilhantering.</KRWF_RimKata_CompatCombatExtended>
+  <!-- Rules of Engagement -->
+  <KRWF_RimKata_CompatRulesOfEngagementDualWield>När detta är aktiverat kopplas lämpliga sekundärvapen i RimKata till Rules of Engagements system för andra handen och utrustning, och utrustningsalternativen kombineras till en meny [RK &amp; RoE]. Vapenval och förvaring förblir kopplade till Rules of Engagement, medan RimKata hanterar strid och rendering för sekundärvapnet.</KRWF_RimKata_CompatRulesOfEngagementDualWield>
+  <KRWF_RimKata_CompatRulesOfEngagementMovingFire>När detta är aktiverat och en figur uppfyller RimKatas villkor för Skjutning under rörelse hanterar RimKata skjutningen under rörelse i stället för Rules of Engagement. Andra figurer behåller Rules of Engagements beteende, och den sparade på/av-inställningen för varje figur bevaras.</KRWF_RimKata_CompatRulesOfEngagementMovingFire>
+  <!-- Dual Wield -->
+  <KRWF_RimKata_CompatDualWieldControl>När detta är aktiverat styr RimKata strid och vapenrendering för kvalificerade figurer och överför kompatibla vapen från andra handen till sin sekundära vapenplats. Om alternativet stängs av eller figuren inte längre är kvalificerad återlämnas vapen som stöds till Dual Wield. Vanliga utrustningsbegränsningar gäller fortfarande.</KRWF_RimKata_CompatDualWieldControl>
 </LanguageData>

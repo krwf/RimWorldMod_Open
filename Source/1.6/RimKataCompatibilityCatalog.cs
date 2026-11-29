@@ -29,7 +29,7 @@ namespace KRWF.RimKata
         internal static int Count { get { lock (Gate) return Installations.Count; } }
         internal static bool HasRoE => RimKataRulesOfEngagementEquipment.Detected
             || RimKataRulesOfEngagementMovingFire.Detected;
-        internal static bool HasAny => HasRoE || Count != 0;
+        internal static bool HasAny => HasRoE || RimKataDualWieldCompat.Detected || Count != 0;
 
         internal static void Expect(string id, Type ownerType, string fallbackName, params string[] parts)
         {

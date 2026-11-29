@@ -56,7 +56,11 @@ namespace KRWF.RimKata
             foreach (ModContentPack mod in LoadedModManager.RunningModsListForReading)
                 if (string.Equals(mod.ModMetaData?.PackageIdNonUnique ?? mod.PackageIdPlayerFacing,
                     "asunib.RulesOfEngagement", StringComparison.OrdinalIgnoreCase))
-                { Detected = true; break; }
+                {
+                    Detected = true;
+                    RimKataCompatibilityCatalog.Expect("RulesOfEngagement", mod, "RulesOfEngagementMovingFire");
+                    break;
+                }
             if (!Detected) return;
             Harmony adapter = new Harmony(harmony.Id + ".roeMovingFire");
             try
@@ -160,10 +164,12 @@ namespace KRWF.RimKata
                     AccessTools.DeclaredMethod(typeof(VerbProperties), "AdjustedAccuracy"),
                     transpiler: Patch(nameof(RefreshWrapper)));
                 Available = true;
+                RimKataCompatibilityCatalog.Set("RulesOfEngagement", "RulesOfEngagementMovingFire", Available);
             }
             catch (Exception exception)
             {
                 Available = false;
+                RimKataCompatibilityCatalog.Set("RulesOfEngagement", "RulesOfEngagementMovingFire", Available);
                 try { adapter.UnpatchAll(adapter.Id); }
                 catch (Exception cleanup)
                 {

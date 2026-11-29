@@ -25,7 +25,8 @@ namespace KRWF.RimKata
                 nameof(OrderWeapon), nameof(OrderSquadGround), nameof(SwapWeapons),
                 nameof(SetSubdueAttack), nameof(SetSubdueAttackAllowed), nameof(ReleaseSubdued),
                 nameof(ThrowSubdued), nameof(StopSubdueExternalAttack), nameof(SetCrawlFireAllowed),
-                nameof(EquipInventorySecondary), nameof(EquipStoredSecondary)
+                nameof(EquipInventorySecondary), nameof(EquipStoredSecondary),
+                nameof(SidearmsSecondaryInteraction), nameof(OrderSidearmsSecondaryPickup)
             };
             Array.Sort(names, StringComparer.Ordinal);
             var result = new MethodInfo[names.Length];
@@ -124,6 +125,27 @@ namespace KRWF.RimKata
         {
             return pawn?.Spawned == true && pawn.health != null && !pawn.Dead && !pawn.Downed
                 && IsPlayerOrderPawn(pawn) && RimKataEligibilityCache.IsCachedQualifiedPawn(pawn);
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void SidearmsSecondaryInteraction(Pawn pawn, int interaction, int weaponIndex,
+            string weaponId, string typeName, string stuffName, bool duplicate, int button)
+        {
+            if (RimKataMultiplayerCompat.CanExecuteCommands && CanOrder(pawn))
+            {
+                ThingDef type = typeName == null ? null : DefDatabase<ThingDef>.GetNamedSilentFail(typeName);
+                ThingDef stuff = stuffName == null ? null : DefDatabase<ThingDef>.GetNamedSilentFail(stuffName);
+                if ((typeName != null && type == null) || (stuffName != null && stuff == null)) return;
+                RimKataSimpleSidearmsUI.ExecuteInteraction(pawn, interaction, weaponIndex,
+                    weaponId, type, stuff, duplicate, button);
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void OrderSidearmsSecondaryPickup(Pawn pawn, Thing weapon)
+        {
+            if (RimKataMultiplayerCompat.CanExecuteCommands && CanOrder(pawn))
+                RimKataSimpleSidearmsPickup.ExecutePickup(pawn, weapon as ThingWithComps);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]

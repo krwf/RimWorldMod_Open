@@ -170,6 +170,7 @@ namespace KRWF.RimKata
                 RimKataFeatureAccess.NotifyChanged(pawn);
             }
             RimKataRulesOfEngagementEquipment.RefreshPawn(pawn);
+            RimKataDualWieldCompat.RefreshPawn(pawn);
             if (wasQualified && IsCachedQualifiedPawn(pawn))
                 RimKataDormantHostileMovementRegistry.NotifyAccessChanged(pawn, true);
         }

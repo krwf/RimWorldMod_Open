@@ -35,6 +35,9 @@ namespace KRWF.RimKata
         private static int singleEquipInteraction, singleNoInteraction;
         private static int multiEquipInteraction, multiNoInteraction;
 
+        [ThreadStatic] private static Pawn_EquipmentTracker exchangeTracker;
+        [ThreadStatic] private static ThingWithComps exchangeIncoming, exchangeSecondary;
+
         internal static void Apply()
         {
             Type driver = RimKataActiveModTypes.Find("PocketSand.JobDriver_Equip");
@@ -206,7 +209,8 @@ namespace KRWF.RimKata
         {
             MethodInfo primary = AccessTools.Method(typeof(RimKataPocketSandCompat), nameof(PrimaryAfterStoring));
             MethodInfo room = AccessTools.Method(typeof(RimKataPocketSandCompat), nameof(MakeRoomForReplacement));
-            int primaryCalls = 0, roomCalls = 0;
+            MethodInfo add = AccessTools.Method(typeof(RimKataPocketSandCompat), nameof(AddReplacement));
+            int primaryCalls = 0, roomCalls = 0, addCalls = 0;
             foreach (CodeInstruction instruction in instructions)
             {
                 if (instruction.Calls(PrimaryGetter))
@@ -225,10 +229,48 @@ namespace KRWF.RimKata
                     instruction.operand = room;
                     roomCalls++;
                 }
+                else if (instruction.Calls(AddEquipment))
+                {
+                    instruction.opcode = OpCodes.Call;
+                    instruction.operand = add;
+                    addCalls++;
+                }
                 yield return instruction;
             }
-            if (primaryCalls != 1 || roomCalls != 1)
+            if (primaryCalls != 1 || roomCalls != 1 || addCalls != 1)
                 throw new InvalidOperationException("PocketSand equipment exchange calls changed.");
+        }
+
+        private static void AddReplacement(Pawn_EquipmentTracker tracker, ThingWithComps incoming)
+        {
+            Pawn_EquipmentTracker previousTracker = exchangeTracker;
+            ThingWithComps previousIncoming = exchangeIncoming, previousSecondary = exchangeSecondary;
+            bool replacing = CanCompleteReplacement(tracker, incoming);
+            exchangeTracker = replacing ? tracker : null;
+            exchangeIncoming = replacing ? incoming : null;
+            exchangeSecondary = replacing ? tracker.Primary : null;
+            try
+            {
+                // Keep the original AddEquipment call and its external hooks. Only
+                // this exchange's displaced offhand inherits PocketSand's storage policy.
+                tracker.AddEquipment(incoming);
+            }
+            finally
+            {
+                exchangeTracker = previousTracker;
+                exchangeIncoming = previousIncoming;
+                exchangeSecondary = previousSecondary;
+            }
+        }
+
+        internal static bool TryStoreSecondary(Pawn pawn, ThingWithComps incoming, ThingWithComps secondary)
+        {
+            if (exchangeTracker == null || exchangeTracker != pawn?.equipment
+                || exchangeIncoming != incoming || exchangeSecondary != secondary
+                || secondary?.holdingOwner != exchangeTracker.GetDirectlyHeldThings()) return false;
+            // A rejected transfer falls through to the existing drop, just as
+            // PocketSand does when it cannot store the old primary.
+            return pawn.inventory?.innerContainer.TryAddOrTransfer(secondary, true) == true;
         }
 
         private static ThingWithComps PrimaryAfterStoring(Pawn_EquipmentTracker tracker, JobDriver driver)

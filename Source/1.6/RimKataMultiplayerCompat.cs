@@ -82,8 +82,8 @@ namespace KRWF.RimKata
                 }
             }
             if (!Active) return;
-            string part = provider == Provider.Rwmt ? "MultiplayerRwmt"
-                : provider == Provider.Colony ? "MultiplayerColony" : "MultiplayerTogether";
+            string part = provider == Provider.Rwmt ? "MultiplayerCommands"
+                : provider == Provider.Colony ? "RimWorldMultiplayerCommands" : "RimWorldTogetherTransfers";
             RimKataCompatibilityCatalog.Expect("Multiplayer", activeMod, part);
             try
             {

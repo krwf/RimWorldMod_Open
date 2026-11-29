@@ -4,38 +4,51 @@
   <KRWF_RimKata_CompatibilityDescriptionIntro>RimKata와 충돌이 발생하거나 별도의 기능 연동이 필요한 모드에만 전용 패치를 적용합니다.</KRWF_RimKata_CompatibilityDescriptionIntro>
   <KRWF_RimKata_CompatibilityPartial>일부 적용</KRWF_RimKata_CompatibilityPartial>
   <KRWF_RimKata_CompatibilityNotApplied>적용 불가</KRWF_RimKata_CompatibilityNotApplied>
-  <KRWF_RimKata_CompatPSControl>PS 직접 조작 중 입력·이동 사격·쌍수·특수 자세를 연결합니다.</KRWF_RimKata_CompatPSControl>
-  <KRWF_RimKata_CompatIWRendering>IW의 주 무기 표현을 유지하며 부 무기 렌더를 연결합니다.</KRWF_RimKata_CompatIWRendering>
-  <KRWF_RimKata_CompatIWCombat>IW의 전투 대기·근접 공격을 림카타 전투와 연결합니다.</KRWF_RimKata_CompatIWCombat>
-  <KRWF_RimKata_CompatSidearmsUnarmed>강제 맨손 전환 시 두 무기의 수납·복귀를 연결합니다.</KRWF_RimKata_CompatSidearmsUnarmed>
-  <KRWF_RimKata_CompatSidearmsSecondary>휠 클릭으로 부 슬롯에 장착할 수 있게 합니다.</KRWF_RimKata_CompatSidearmsSecondary>
+  <KRWF_RimKata_CompatPerspectiveShiftControl>Perspective Shift로 림카타 자격자를 직접 조작할 때 적용됩니다. 각 기능은 림카타 설정과 발동 조건을 따릅니다.\n\n소집·비소집 공통\n• 적을 우클릭하면 사용 가능한 원거리 무기에 집중 공격을 지정합니다. 주 슬롯, 부 슬롯 순서이며 같은 적을 다시 클릭하면 다른 사용 가능한 원거리 슬롯에도 같은 적을 지정합니다. 두 슬롯 모두 목표가 있으면 새 목표를 번갈아 배정합니다.\n• 빈 땅을 우클릭하면 집중 공격을 해제하고 자동 공격을 중지합니다. 집중 공격은 WASD 이동 중에도 유지되며, 실제 사격은 이동 사격 허용 조건을 따릅니다.\n\n소집 중\n• 좌클릭을 누르는 동안 수동 사격하고 놓으면 멈춥니다. 수동 사격을 시작하면 기존 집중 공격은 해제됩니다.\n• 난사가 활성화되어 있으면 땅을 향한 수동 사격이 최대 사거리까지 날아갑니다. 버튼을 놓으면 발사를 멈춥니다.\n• 다른 폰을 무작위로 선택해 공격하지 않으며, 폭발체 요격은 유지됩니다.\n\n비소집 중\n• 자동 공격을 중지하지 않은 상태에서는 반격 시 림카타 전투에 진입할 수 있습니다. 집중 공격 대상이 없을 때 WASD를 누르면 자동 전투를 끊습니다.\n• 사냥 표식이 있는 동물도 우클릭으로 집중 공격할 수 있습니다.\n\n특수 동작\n• 소집 중 인접한 폰을 우클릭하면 가능한 경우 제압 메뉴가 열립니다. 이 메뉴가 집중 공격보다 우선합니다.\n• 근접 공격 기즈모로 문을 지정하면 돌파를 사용합니다. WASD를 누르면 취소합니다.\n• 폰에게 근접 공격을 명령하면 막히지 않은 2칸 직선 진입 경로에서 날아 차기를 사용할 수 있습니다. 이미 2칸 거리라면 제자리 도약 시퀀스를 사용합니다.\n• 엎드려 쏴는 기존 거리·발동 조건을 따릅니다. 무기 기즈모에 마우스를 올리면 검은색 자동 탐색 범위 테두리가 표시됩니다.</KRWF_RimKata_CompatPerspectiveShiftControl>
+  <!-- Immersive Warfare -->
+  <KRWF_RimKata_CompatImmersiveWarfareRendering>Immersive Warfare의 주 무기 표현을 유지하며 부 무기 렌더를 연결합니다.</KRWF_RimKata_CompatImmersiveWarfareRendering>
+  <KRWF_RimKata_CompatImmersiveWarfareCombat>Immersive Warfare의 전투 대기·근접 공격을 림카타 전투와 연결합니다.</KRWF_RimKata_CompatImmersiveWarfareCombat>
+  <!-- Simple sidearms -->
+  <KRWF_RimKata_CompatSimpleSidearmsUnarmed>강제 맨손 전환 시 두 무기의 수납·복귀를 연결합니다.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>부 슬롯 전용 예비 무기 창과 [RimKata] 장착 메뉴를 추가하고, 주·부 슬롯의 무기 선택·자동 교체·보유 개수 제한을 각각 연결합니다. 보조 무기 기능을 끄면 부 슬롯용 예비 무기도 함께 내려놓습니다.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>무기 교환 시 부 슬롯을 보존합니다.</KRWF_RimKata_CompatPocketSandExchange>
+  <!-- Melee Animation -->
   <KRWF_RimKata_CompatMeleeAnimationRendering>부 무기의 애니메이션 렌더를 연결합니다.</KRWF_RimKata_CompatMeleeAnimationRendering>
   <KRWF_RimKata_CompatMeleeAnimationReplay>근접 애니메이션의 공격 재생과 무기 슬롯을 연결합니다.</KRWF_RimKata_CompatMeleeAnimationReplay>
-  <KRWF_RimKata_CompatDACDefense>회피·쳐내기·스친 피해와 무기 선택을 연결합니다.</KRWF_RimKata_CompatDACDefense>
-  <KRWF_RimKata_CompatInkDefense>근접 회피·쳐내기와 추가 피해 반응을 연결합니다.</KRWF_RimKata_CompatInkDefense>
+  <!-- SQUISHY Melee -->
+  <KRWF_RimKata_CompatSquishyMeleePlayback>근접 공격 애니메이션을 실제 공격한 무기에 연결하고, 주·부 슬롯의 공격 이력과 재생 시점을 분리하여 각 무기가 독립적으로 움직이도록 합니다.</KRWF_RimKata_CompatSquishyMeleePlayback>
+  <!-- Dynamic Anime Combat -->
+  <KRWF_RimKata_CompatDynamicAnimeCombatDefense>회피·쳐내기·스친 피해와 무기 선택을 연결합니다.</KRWF_RimKata_CompatDynamicAnimeCombatDefense>
+  <!-- Ink Combat -->
+  <KRWF_RimKata_CompatInkCombatDefense>근접 회피·쳐내기와 추가 피해 반응을 연결합니다.</KRWF_RimKata_CompatInkCombatDefense>
+  <!-- Monolyn -->
   <KRWF_RimKata_CompatMonolynStorage>코덱스·등불에 저장된 무기를 부 슬롯에 장착할 수 있게 합니다.</KRWF_RimKata_CompatMonolynStorage>
+  <!-- Rebound / Rebound (Continued) -->
   <KRWF_RimKata_CompatReboundSecondary>부 무기의 반사 판정·피해를 연결합니다.</KRWF_RimKata_CompatReboundSecondary>
+  <!-- RunAndGun / RunAndGun - Continued -->
   <KRWF_RimKata_CompatRunAndGunOpening>이동 사격에서 림카타 전투 시작으로 인계합니다.</KRWF_RimKata_CompatRunAndGunOpening>
+  <!-- Muzzle Flash -->
   <KRWF_RimKata_CompatMuzzleFlashPose>부 무기와 특수 자세의 총구 화염 위치를 연결합니다.</KRWF_RimKata_CompatMuzzleFlashPose>
-  <KRWF_RimKata_CompatRatkinRendering>랫킨 무기의 크기·반동을 슬롯별 렌더에 연결합니다.</KRWF_RimKata_CompatRatkinRendering>
-  <KRWF_RimKata_CompatSYSRendering>SYS 검집 렌더를 부 슬롯에 연결합니다.</KRWF_RimKata_CompatSYSRendering>
+  <!-- NewRatkinPlus -->
+  <KRWF_RimKata_CompatNewRatkinPlusRendering>NewRatkinPlus 무기의 크기·반동을 슬롯별 렌더에 연결합니다.</KRWF_RimKata_CompatNewRatkinPlusRendering>
+  <!-- SYS Gun Spinning for Miho Ratkin -->
+  <KRWF_RimKata_CompatSYSGunSpinningForMihoRatkinRendering>SYS Gun Spinning for Miho Ratkin 검집 렌더를 부 슬롯에 연결합니다.</KRWF_RimKata_CompatSYSGunSpinningForMihoRatkinRendering>
+  <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandSecondary>휠 클릭으로 부 슬롯에 장착할 수 있게 합니다.</KRWF_RimKata_CompatPocketSandSecondary>
-  <KRWF_RimKata_CompatCEAmmo>탄약 확인과 자동 재장전을 연결합니다.</KRWF_RimKata_CompatCEAmmo>
-  <KRWF_RimKata_CompatCEAssistedReload>부 슬롯의 보조 재장전을 연결합니다.</KRWF_RimKata_CompatCEAssistedReload>
-  <KRWF_RimKata_CompatCELoadout>부 슬롯의 무게·부피와 장비 생성을 연결합니다.</KRWF_RimKata_CompatCELoadout>
-  <KRWF_RimKata_CompatCEReload>부 슬롯 무기로 재장전 작업을 이어갑니다.</KRWF_RimKata_CompatCEReload>
-  <KRWF_RimKata_CompatCEGizmos>부 슬롯의 탄약·재장전 기즈모를 표시합니다.</KRWF_RimKata_CompatCEGizmos>
-  <KRWF_RimKata_CompatCEFireModes>부 슬롯의 사격·조준 모드 기즈모를 연결합니다.</KRWF_RimKata_CompatCEFireModes>
-  <KRWF_RimKata_CompatCEFiring>CE 사격에 림카타의 발사 사이클과 명중 보정을 연결합니다.</KRWF_RimKata_CompatCEFiring>
-  <KRWF_RimKata_CompatCEMelee>CE 근접 공격에 림카타의 방어 처리를 연결합니다.</KRWF_RimKata_CompatCEMelee>
-  <KRWF_RimKata_CompatCERiposte>CE 반격 피해에 림카타의 방어 처리를 연결합니다.</KRWF_RimKata_CompatCERiposte>
-  <KRWF_RimKata_CompatCEProjectiles>CE 투사체에 림카타의 회피·요격을 연결합니다.</KRWF_RimKata_CompatCEProjectiles>
-  <KRWF_RimKata_CompatCEDirectionalFire>CE 사격에 림카타의 난사 처리를 연결합니다.</KRWF_RimKata_CompatCEDirectionalFire>
-  <KRWF_RimKata_CompatCEGroundPose>CE 사격에 림카타의 특수 자세를 연결합니다.</KRWF_RimKata_CompatCEGroundPose>
-  <KRWF_RimKata_CompatMultiplayerRwmt>부 슬롯 장착·집중 공격·난사·제압 등 림카타 명령을 동기화합니다.</KRWF_RimKata_CompatMultiplayerRwmt>
-  <KRWF_RimKata_CompatMultiplayerColony>림카타 전투를 호스트에서 처리하고 참가자에게 무기·자세·제압 상태를 전달합니다.</KRWF_RimKata_CompatMultiplayerColony>
-  <KRWF_RimKata_CompatMultiplayerTogether>폰·작업 전송에 림카타 상태를 보존하고 방문·습격 중 명령 권한과 전투 상태를 연결합니다.</KRWF_RimKata_CompatMultiplayerTogether>
+  <!-- Multiplayer / (1.7)Multiplayer-temp -->
+  <KRWF_RimKata_CompatMultiplayerCommands>부 슬롯 장착·집중 공격·난사·제압 등 림카타 명령을 동기화합니다.</KRWF_RimKata_CompatMultiplayerCommands>
+  <!-- RimWorld Multiplayer -->
+  <KRWF_RimKata_CompatRimWorldMultiplayerCommands>림카타 전투를 호스트에서 처리하고 참가자에게 무기·자세·제압 상태를 전달합니다.</KRWF_RimKata_CompatRimWorldMultiplayerCommands>
+  <!-- RimWorld Together -->
+  <KRWF_RimKata_CompatRimWorldTogetherTransfers>폰·작업 전송에 림카타 상태를 보존하고 방문·습격 중 명령 권한과 전투 상태를 연결합니다.</KRWF_RimKata_CompatRimWorldTogetherTransfers>
+  <!-- Multiplayer / RimWorld Multiplayer / RimWorld Together -->
   <KRWF_RimKata_CompatMultiplayerProfiles>호스트 프로필 전달과 개인 프로필 구분을 연결합니다.</KRWF_RimKata_CompatMultiplayerProfiles>
-  <KRWF_RimKata_CompatCESummary>부 슬롯의 탄약·재장전·사격 모드·기즈모와 무게·부피 계산을 연결합니다. CE의 사격·근접 방어·투사체 처리에 림카타의 회피·요격·난사·특수 자세를 연동합니다.</KRWF_RimKata_CompatCESummary>
+  <!-- Combat Extended -->
+  <KRWF_RimKata_CompatCombatExtended>부 슬롯의 탄약·재장전·사격 모드·기즈모와 무게·부피 계산을 연결합니다. Combat Extended의 사격·근접 방어·투사체 처리에 림카타의 회피·요격·난사·특수 자세를 연동합니다.</KRWF_RimKata_CompatCombatExtended>
+  <!-- Rules of Engagement -->
+  <KRWF_RimKata_CompatRulesOfEngagementDualWield>이 호환 플래그가 켜져 있으면, 장착 조건을 충족하는 림카타 부 무기를 Rules of Engagement의 보조 무기·무장 관리와 연결하고 장착 메뉴를 [RK &amp; RoE]로 통합합니다. 무기 선택·보관은 Rules of Engagement와 연동하며 부 무기의 전투·렌더는 림카타가 담당합니다.</KRWF_RimKata_CompatRulesOfEngagementDualWield>
+  <KRWF_RimKata_CompatRulesOfEngagementMovingFire>이 호환 플래그가 켜져 있고 폰이 림카타의 이동 사격 조건을 충족하면, Rules of Engagement 대신 림카타의 이동 사격을 사용합니다. 나머지 폰의 동작과 Rules of Engagement에 저장된 폰별 이동 사격 설정은 유지합니다.</KRWF_RimKata_CompatRulesOfEngagementMovingFire>
+  <!-- Dual Wield -->
+  <KRWF_RimKata_CompatDualWieldControl>이 호환 플래그가 켜져 있으면, 자격자의 전투·무기 렌더를 림카타가 담당하고 장착 가능한 보조 무기를 부 슬롯으로 옮깁니다. 호환을 끄거나 자격을 잃으면 원래 장착 조건을 충족하는 무기를 Dual Wield로 돌려줍니다.</KRWF_RimKata_CompatDualWieldControl>
 </LanguageData>

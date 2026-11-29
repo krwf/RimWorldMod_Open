@@ -4,38 +4,51 @@
   <KRWF_RimKata_CompatibilityDescriptionIntro>RimKata と競合するか、追加の機能連携が必要な MOD にのみ専用の互換パッチを適用します。</KRWF_RimKata_CompatibilityDescriptionIntro>
   <KRWF_RimKata_CompatibilityPartial>一部適用</KRWF_RimKata_CompatibilityPartial>
   <KRWF_RimKata_CompatibilityNotApplied>適用不可</KRWF_RimKata_CompatibilityNotApplied>
-  <KRWF_RimKata_CompatPSControl>PS の直接操作中の入力・移動射撃・二刀流・特殊姿勢を連携させます。</KRWF_RimKata_CompatPSControl>
-  <KRWF_RimKata_CompatIWRendering>IW の主武器描画を維持し、副武器の描画を連携させます。</KRWF_RimKata_CompatIWRendering>
-  <KRWF_RimKata_CompatIWCombat>IW の戦闘待機と近接攻撃を RimKata の戦闘に連携させます。</KRWF_RimKata_CompatIWCombat>
-  <KRWF_RimKata_CompatSidearmsUnarmed>素手戦闘を強制した際の両武器の収納と復帰を連携させます。</KRWF_RimKata_CompatSidearmsUnarmed>
-  <KRWF_RimKata_CompatSidearmsSecondary>マウスの中ボタンで副武器を装備できるようにします。</KRWF_RimKata_CompatSidearmsSecondary>
+  <KRWF_RimKata_CompatPerspectiveShiftControl>Perspective Shift で RimKata の資格を持つポーンを直接操作している間に適用されます。各機能には引き続き RimKata の設定と発動条件が適用されます。\n\n徴兵中・非徴兵中共通\n• 敵を右クリックすると、使用可能な射撃武器の集中攻撃対象に指定します。メインスロット、サブスロットの順に割り当てられます。同じ敵をもう一度クリックすると、もう一方の使用可能な射撃武器スロットにも指定できます。両スロットに対象がある場合、新しい対象は交互に割り当てられます。\n• 何もない地面を右クリックすると、集中攻撃対象を解除して自動攻撃を停止します。移動射撃が使用可能なら、WASD で移動中も集中攻撃を続けます。\n\n徴兵中\n• マウスの左ボタンを押している間は手動射撃し、離すと停止します。手動射撃を始めると集中攻撃対象を解除します。\n• 「乱射」が有効な場合、ボタンを押している間の地面への射撃は最大射程まで届きます。離すと射撃を停止します。\n• 他のポーンをランダムに攻撃対象には選びません。爆発物の迎撃は引き続き可能です。\n\n非徴兵中\n• 自動攻撃を停止していなければ、反撃から RimKata の戦闘を開始できます。集中攻撃対象がない場合、WASD で自動戦闘を中断します。\n• 狩猟対象に指定した動物も、右クリックで集中攻撃対象にできます。\n\n特殊動作\n• 徴兵中に隣接するポーンを右クリックすると、使用条件を満たしていれば「制圧」メニューが開きます。集中攻撃より優先されます。\n• 近接攻撃ギズモでドアを指定すると「突破」を行います。WASD で中止できます。\n• ポーンへの近接攻撃命令では、最後の 2 マスが障害物のない直線の接近経路なら「飛び蹴り」を発動できます。2 マス離れた位置から命令した場合は、その場で跳び上がる動作になります。\n• 「伏せ撃ち」は通常の距離と発動条件に従います。武器ギズモにカーソルを合わせると、自動探索範囲を黒い輪郭で表示します。</KRWF_RimKata_CompatPerspectiveShiftControl>
+  <!-- Immersive Warfare -->
+  <KRWF_RimKata_CompatImmersiveWarfareRendering>Immersive Warfare の主武器描画を維持し、副武器の描画を連携させます。</KRWF_RimKata_CompatImmersiveWarfareRendering>
+  <KRWF_RimKata_CompatImmersiveWarfareCombat>Immersive Warfare の戦闘待機と近接攻撃を RimKata の戦闘に連携させます。</KRWF_RimKata_CompatImmersiveWarfareCombat>
+  <!-- Simple sidearms -->
+  <KRWF_RimKata_CompatSimpleSidearmsUnarmed>素手戦闘を強制した際の両武器の収納と復帰を連携させます。</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>副スロット専用の予備武器パネルと [RimKata] 付きの装備メニューを追加し、武器選択・自動切り替え・所持数制限を各スロットで個別に適用します。副武器機能を無効にすると、副スロット用の予備武器も地面に置きます。</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>武器の持ち替え時に副武器を保持します。</KRWF_RimKata_CompatPocketSandExchange>
+  <!-- Melee Animation -->
   <KRWF_RimKata_CompatMeleeAnimationRendering>副武器のアニメーション描画を連携させます。</KRWF_RimKata_CompatMeleeAnimationRendering>
   <KRWF_RimKata_CompatMeleeAnimationReplay>近接アニメーションの攻撃再生と武器スロットを連携させます。</KRWF_RimKata_CompatMeleeAnimationReplay>
-  <KRWF_RimKata_CompatDACDefense>回避・受け流し・かすり傷・武器選択を連携させます。</KRWF_RimKata_CompatDACDefense>
-  <KRWF_RimKata_CompatInkDefense>近接回避・受け流し・追加ダメージへの反応を連携させます。</KRWF_RimKata_CompatInkDefense>
+  <!-- SQUISHY Melee -->
+  <KRWF_RimKata_CompatSquishyMeleePlayback>近接攻撃アニメーションを実際に攻撃した武器に結び付けます。各スロットの攻撃履歴と再生タイミングを分け、2つの武器が独立して動くようにします。</KRWF_RimKata_CompatSquishyMeleePlayback>
+  <!-- Dynamic Anime Combat -->
+  <KRWF_RimKata_CompatDynamicAnimeCombatDefense>回避・受け流し・かすり傷・武器選択を連携させます。</KRWF_RimKata_CompatDynamicAnimeCombatDefense>
+  <!-- Ink Combat -->
+  <KRWF_RimKata_CompatInkCombatDefense>近接回避・受け流し・追加ダメージへの反応を連携させます。</KRWF_RimKata_CompatInkCombatDefense>
+  <!-- Monolyn -->
   <KRWF_RimKata_CompatMonolynStorage>コーデックスやランタンに保管した武器を副武器として装備できるようにします。</KRWF_RimKata_CompatMonolynStorage>
+  <!-- Rebound / Rebound (Continued) -->
   <KRWF_RimKata_CompatReboundSecondary>副武器の反射判定とダメージを連携させます。</KRWF_RimKata_CompatReboundSecondary>
+  <!-- RunAndGun / RunAndGun - Continued -->
   <KRWF_RimKata_CompatRunAndGunOpening>移動射撃から RimKata の戦闘開始へ引き継ぎます。</KRWF_RimKata_CompatRunAndGunOpening>
+  <!-- Muzzle Flash -->
   <KRWF_RimKata_CompatMuzzleFlashPose>副武器と特殊姿勢でのマズルフラッシュの位置を連携させます。</KRWF_RimKata_CompatMuzzleFlashPose>
-  <KRWF_RimKata_CompatRatkinRendering>Ratkin 武器の大きさと反動を各スロットの描画に連携させます。</KRWF_RimKata_CompatRatkinRendering>
-  <KRWF_RimKata_CompatSYSRendering>SYS の鞘の描画を副武器に連携させます。</KRWF_RimKata_CompatSYSRendering>
+  <!-- NewRatkinPlus -->
+  <KRWF_RimKata_CompatNewRatkinPlusRendering>NewRatkinPlus 武器の大きさと反動を各スロットの描画に連携させます。</KRWF_RimKata_CompatNewRatkinPlusRendering>
+  <!-- SYS Gun Spinning for Miho Ratkin -->
+  <KRWF_RimKata_CompatSYSGunSpinningForMihoRatkinRendering>SYS Gun Spinning for Miho Ratkin の鞘の描画を副武器に連携させます。</KRWF_RimKata_CompatSYSGunSpinningForMihoRatkinRendering>
+  <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandSecondary>マウスの中ボタンで副武器を装備できるようにします。</KRWF_RimKata_CompatPocketSandSecondary>
-  <KRWF_RimKata_CompatCEAmmo>弾薬確認と自動リロードを連携させます。</KRWF_RimKata_CompatCEAmmo>
-  <KRWF_RimKata_CompatCEAssistedReload>副武器の補助リロードを連携させます。</KRWF_RimKata_CompatCEAssistedReload>
-  <KRWF_RimKata_CompatCELoadout>重量・かさばり・装備生成の処理に副武器を含めます。</KRWF_RimKata_CompatCELoadout>
-  <KRWF_RimKata_CompatCEReload>リロード作業で副武器を使用できるようにします。</KRWF_RimKata_CompatCEReload>
-  <KRWF_RimKata_CompatCEGizmos>副武器の弾薬・リロードのギズモを表示します。</KRWF_RimKata_CompatCEGizmos>
-  <KRWF_RimKata_CompatCEFireModes>副武器の射撃・照準モードのギズモを連携させます。</KRWF_RimKata_CompatCEFireModes>
-  <KRWF_RimKata_CompatCEFiring>RimKata の発射サイクルと命中補正を CE の射撃に連携させます。</KRWF_RimKata_CompatCEFiring>
-  <KRWF_RimKata_CompatCEMelee>RimKata の防御処理を CE の近接攻撃に連携させます。</KRWF_RimKata_CompatCEMelee>
-  <KRWF_RimKata_CompatCERiposte>RimKata の防御処理を CE の反撃ダメージに連携させます。</KRWF_RimKata_CompatCERiposte>
-  <KRWF_RimKata_CompatCEProjectiles>RimKata の回避・迎撃を CE の投射物に連携させます。</KRWF_RimKata_CompatCEProjectiles>
-  <KRWF_RimKata_CompatCEDirectionalFire>RimKata の乱射処理を CE の射撃に連携させます。</KRWF_RimKata_CompatCEDirectionalFire>
-  <KRWF_RimKata_CompatCEGroundPose>RimKata の特殊姿勢を CE の射撃に連携させます。</KRWF_RimKata_CompatCEGroundPose>
-  <KRWF_RimKata_CompatMultiplayerRwmt>副武器装備・集中攻撃・乱射・制圧などの RimKata の命令を同期します。</KRWF_RimKata_CompatMultiplayerRwmt>
-  <KRWF_RimKata_CompatMultiplayerColony>ホスト側で RimKata の戦闘を処理し、武器・姿勢・制圧状態を他のプレイヤーに送ります。</KRWF_RimKata_CompatMultiplayerColony>
-  <KRWF_RimKata_CompatMultiplayerTogether>ポーンと作業の転送時に RimKata の状態を保持し、訪問・襲撃中の命令権限と戦闘状態を連携させます。</KRWF_RimKata_CompatMultiplayerTogether>
+  <!-- Multiplayer / (1.7)Multiplayer-temp -->
+  <KRWF_RimKata_CompatMultiplayerCommands>副武器装備・集中攻撃・乱射・制圧などの RimKata の命令を同期します。</KRWF_RimKata_CompatMultiplayerCommands>
+  <!-- RimWorld Multiplayer -->
+  <KRWF_RimKata_CompatRimWorldMultiplayerCommands>ホスト側で RimKata の戦闘を処理し、武器・姿勢・制圧状態を他のプレイヤーに送ります。</KRWF_RimKata_CompatRimWorldMultiplayerCommands>
+  <!-- RimWorld Together -->
+  <KRWF_RimKata_CompatRimWorldTogetherTransfers>ポーンと作業の転送時に RimKata の状態を保持し、訪問・襲撃中の命令権限と戦闘状態を連携させます。</KRWF_RimKata_CompatRimWorldTogetherTransfers>
+  <!-- Multiplayer / RimWorld Multiplayer / RimWorld Together -->
   <KRWF_RimKata_CompatMultiplayerProfiles>個人プロファイルを分離したままホストのプロファイルを転送します。</KRWF_RimKata_CompatMultiplayerProfiles>
-  <KRWF_RimKata_CompatCESummary>副武器の弾薬・リロード・射撃モード・ギズモと重量・かさばりの計算を連携させます。CE の射撃・近接防御・投射物処理に RimKata の回避・迎撃・乱射・特殊姿勢を連携させます。</KRWF_RimKata_CompatCESummary>
+  <!-- Combat Extended -->
+  <KRWF_RimKata_CompatCombatExtended>副武器の弾薬・リロード・射撃モード・ギズモと重量・かさばりの計算を連携させます。Combat Extended の射撃・近接防御・投射物処理に RimKata の回避・迎撃・乱射・特殊姿勢を連携させます。</KRWF_RimKata_CompatCombatExtended>
+  <!-- Rules of Engagement -->
+  <KRWF_RimKata_CompatRulesOfEngagementDualWield>有効にすると、装備条件を満たす RimKata の副武器を Rules of Engagement のオフハンド武器・装備構成システムと連携させ、装備メニューを [RK &amp; RoE] の1つに統合します。武器の選択と保管は引き続き Rules of Engagement と連携し、副武器の戦闘と描画は RimKata が担当します。</KRWF_RimKata_CompatRulesOfEngagementDualWield>
+  <KRWF_RimKata_CompatRulesOfEngagementMovingFire>有効にしており、ポーンが RimKata の移動射撃条件を満たす場合、Rules of Engagement に代わって RimKata が移動射撃を担当します。他のポーンは引き続き Rules of Engagement の動作に従い、ポーンごとに保存された同モッドの切り替え設定も保持されます。</KRWF_RimKata_CompatRulesOfEngagementMovingFire>
+  <!-- Dual Wield -->
+  <KRWF_RimKata_CompatDualWieldControl>有効にすると、資格を持つポーンの戦闘と武器描画を RimKata が担当し、対応するオフハンド武器を副スロットへ移します。この設定を無効にするか資格を失うと、対応可能な武器を Dual Wield の管理に戻しますが、通常の装備制限は引き続き適用されます。</KRWF_RimKata_CompatDualWieldControl>
 </LanguageData>

@@ -51,6 +51,7 @@ namespace KRWF.RimKata
                 if (string.Equals(mod.PackageIdPlayerFacing, "asunib.rulesofengagement", StringComparison.OrdinalIgnoreCase))
                 {
                     Detected = true;
+                    RimKataCompatibilityCatalog.Expect("RulesOfEngagement", mod, "RulesOfEngagementDualWield");
                     break;
                 }
             if (!Detected) return;
@@ -134,10 +135,12 @@ namespace KRWF.RimKata
                         postfix: nameof(SourceSettingsPostfix));
                 RefreshNativeCallers(patches, comp.Assembly);
                 Available = true;
+                RimKataCompatibilityCatalog.Set("RulesOfEngagement", "RulesOfEngagementDualWield", Available);
             }
             catch (Exception exception)
             {
                 Available = false;
+                RimKataCompatibilityCatalog.Set("RulesOfEngagement", "RulesOfEngagementDualWield", Available);
                 Failure = exception.GetBaseException().Message;
                 patches.UnpatchAll(HarmonyId);
                 Log.Warning("[RimKata] Rules of Engagement offhand integration was not applied.\n" + exception);

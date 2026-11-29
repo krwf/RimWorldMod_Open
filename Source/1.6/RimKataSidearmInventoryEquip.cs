@@ -70,9 +70,9 @@ namespace KRWF.RimKata
             => RimKataMultiplayerCommands.EquipInventorySecondary(pawn,
                 pawn.inventory.innerContainer.IndexOf(weapon), weapon.GetUniqueLoadID());
 
-        internal static void EquipFromInventory(Pawn pawn, ThingWithComps source)
+        internal static ThingWithComps EquipFromInventory(Pawn pawn, ThingWithComps source, bool playSound = true)
         {
-            if (!CanEquipFromInventory(pawn, source)) return;
+            if (!CanEquipFromInventory(pawn, source)) return null;
             ThingOwner inventory = pawn.inventory.innerContainer;
             ThingWithComps primary = pawn.equipment.Primary;
             ThingWithComps previous = RimKataWeaponSlotUtility.SecondaryWeaponWithVerifiedAccess(pawn);
@@ -83,9 +83,9 @@ namespace KRWF.RimKata
                 // Inventory switching stores the old offhand first. The shared equip
                 // method otherwise drops it, as appropriate for a ground equip job.
                 // Do not merge: retain the original instance for rollback if needed.
-                if (previous != null && !inventory.TryAddOrTransfer(previous, false)) return;
+                if (previous != null && !inventory.TryAddOrTransfer(previous, false)) return null;
 
-                if (source.Destroyed || source.Spawned || source.holdingOwner != inventory) return;
+                if (source.Destroyed || source.Spawned || source.holdingOwner != inventory) return null;
 
                 if (source.stackCount > 1)
                     weapon = (ThingWithComps)source.SplitOff(1);
@@ -93,7 +93,7 @@ namespace KRWF.RimKata
                     weapon = source;
 
                 equipped = RimKataWeaponSlotUtility.TryEquipSecondary(pawn, weapon);
-                if (equipped)
+                if (equipped && playSound)
                     weapon.def.soundInteract?.PlayOneShot(new TargetInfo(pawn.Position, pawn.Map));
             }
             finally
@@ -106,6 +106,7 @@ namespace KRWF.RimKata
                     RestorePreviousSecondary(pawn, primary, previous);
                 }
             }
+            return equipped ? weapon : null;
         }
 
         private static void RestorePreviousSecondary(Pawn pawn, ThingWithComps primary, ThingWithComps previous)

@@ -30,59 +30,156 @@ namespace KRWF.RimKata
         internal static Dictionary<int, ulong> Calls(MethodBase method, List<CodeInstruction> codes, ulong arguments)
         {
             var result = new Dictionary<int, ulong>();
+            if (codes.Count == 0) return result;
             var addressedLocals = new HashSet<int>();
+            var labels = new Dictionary<Label, int>();
+            var boundaries = new SortedSet<int> { 0, codes.Count };
             // An argument/local whose address can escape is never identity evidence,
             // even if a later call writes through an alias retained earlier in the body.
-            foreach (CodeInstruction code in codes)
-            {
-                if (Argument(code, method, true, out int argument) || ArgumentAddress(code, method, out argument))
-                { if (argument >= 0 && argument < 64) arguments &= ~(1UL << argument); }
-                if (LocalAddress(code, out int local)) addressedLocals.Add(local);
-            }
-            var stack = new List<bool>();
-            var locals = new Dictionary<int, bool>();
-            bool Pop()
-            {
-                if (stack.Count == 0) return false;
-                int last = stack.Count - 1;
-                bool value = stack[last]; stack.RemoveAt(last); return value;
-            }
             for (int i = 0; i < codes.Count; i++)
             {
                 CodeInstruction code = codes[i];
-                OpCode op = code.opcode;
-                // No evidence is shared across a control-flow join or exception edge.
-                // Direct argument loads after the join can still establish the receiver.
-                if (code.labels.Count != 0 || code.blocks.Count != 0) { stack.Clear(); locals.Clear(); }
-                if (Argument(code, method, false, out int argument)) { stack.Add(Has(arguments, argument)); continue; }
-                if (Argument(code, method, true, out _)) { Pop(); continue; }
-                if (Local(code, true, out int local)) { locals[local] = Pop() && !addressedLocals.Contains(local); continue; }
-                if (Local(code, false, out local)) { stack.Add(!addressedLocals.Contains(local) && locals.TryGetValue(local, out bool known) && known); continue; }
-                if (op == OpCodes.Dup) { bool value = Pop(); stack.Add(value); stack.Add(value); continue; }
-                if (op == OpCodes.Castclass || op == OpCodes.Isinst) continue;
-                if ((op == OpCodes.Call || op == OpCodes.Callvirt || op == OpCodes.Newobj) && code.operand is MethodBase called)
+                if (Argument(code, method, true, out int argument) || ArgumentAddress(code, method, out argument))
+                { if (argument >= 0 && argument < 64) arguments &= ~(1UL << argument); }
+                if (LocalAddress(code, out int local)) addressedLocals.Add(local);
+                foreach (Label label in code.labels)
                 {
-                    int count = called.GetParameters().Length + (called.IsStatic || op == OpCodes.Newobj ? 0 : 1);
-                    ulong inputs = 0;
-                    for (int argumentIndex = count - 1; argumentIndex >= 0; argumentIndex--)
-                        if (Pop() && argumentIndex < 64) inputs |= 1UL << argumentIndex;
-                    result[i] = op == OpCodes.Newobj ? 0 : inputs;
-                    // Returning a Verb does not prove it is the supplied instance.
-                    if (op == OpCodes.Newobj || called is MethodInfo info && info.ReturnType != typeof(void)) stack.Add(false);
-                    continue;
+                    if (labels.ContainsKey(label)) return result;
+                    labels.Add(label, i);
                 }
-                int pops = PopCount(op.StackBehaviourPop), pushes = PushCount(op.StackBehaviourPush);
-                if (pops < 0 || pushes < 0) { stack.Clear(); locals.Clear(); }
-                else
+                if (code.labels.Count != 0 || code.blocks.Count != 0) boundaries.Add(i);
+                FlowControl flow = code.opcode.FlowControl;
+                if (code.opcode == OpCodes.Jmp || flow == FlowControl.Branch || flow == FlowControl.Cond_Branch
+                    || flow == FlowControl.Return || flow == FlowControl.Throw) boundaries.Add(i + 1);
+            }
+            var starts = new List<int>(boundaries);
+            var blocks = new Dictionary<int, int>();
+            for (int i = 0; i < starts.Count - 1; i++) blocks.Add(starts[i], i);
+            var entries = new ReceiverFrame[starts.Count - 1];
+            var queued = new bool[entries.Length];
+            var pending = new Queue<int>();
+            bool Enqueue(int instruction, ReceiverFrame frame)
+            {
+                if (instruction == codes.Count) return true;
+                if (!blocks.TryGetValue(instruction, out int block)) return false;
+                bool changed;
+                if (entries[block] == null) { entries[block] = frame.Copy(); changed = true; }
+                else if (!entries[block].Merge(frame, out changed)) return false;
+                if (changed && !queued[block]) { pending.Enqueue(block); queued[block] = true; }
+                return true;
+            }
+            bool Branch(object operand, ReceiverFrame frame)
+            {
+                return operand is Label label && labels.TryGetValue(label, out int target) && Enqueue(target, frame);
+            }
+            Enqueue(0, new ReceiverFrame());
+            // Exception entries have no proven locals. Do not infer their state from
+            // the preceding textual instruction or propagate locals through finally.
+            for (int i = 0; i < codes.Count; i++)
+                foreach (ExceptionBlock exception in codes[i].blocks)
+                    if (exception.blockType == ExceptionBlockType.BeginCatchBlock
+                        || exception.blockType == ExceptionBlockType.BeginExceptFilterBlock
+                        || exception.blockType == ExceptionBlockType.BeginFaultBlock
+                        || exception.blockType == ExceptionBlockType.BeginFinallyBlock)
+                    {
+                        var handler = new ReceiverFrame();
+                        if (exception.blockType == ExceptionBlockType.BeginCatchBlock
+                            || exception.blockType == ExceptionBlockType.BeginExceptFilterBlock) handler.stack.Add(false);
+                        if (!Enqueue(i, handler)) return new Dictionary<int, ulong>();
+                    }
+            // Each reachable block is initialized once, then its incoming identity
+            // bits can only be removed. Loops converge without speculative execution.
+            while (pending.Count != 0)
+            {
+                int block = pending.Dequeue();
+                queued[block] = false;
+                ReceiverFrame frame = entries[block].Copy();
+                int end = starts[block + 1];
+                for (int i = starts[block]; i < end; i++)
                 {
-                    for (int pop = 0; pop < pops; pop++) Pop();
-                    for (int push = 0; push < pushes; push++) stack.Add(false);
+                    CodeInstruction code = codes[i];
+                    OpCode op = code.opcode;
+                    if (code.blocks.Count != 0) frame.locals.Clear();
+                    if (Argument(code, method, false, out int argument)) { frame.stack.Add(Has(arguments, argument)); continue; }
+                    if (Local(code, false, out int local)) { frame.stack.Add(!addressedLocals.Contains(local) && frame.locals.Contains(local)); continue; }
+                    if (Local(code, true, out local))
+                    {
+                        if (frame.stack.Count == 0) return new Dictionary<int, ulong>();
+                        if (frame.Pop() && !addressedLocals.Contains(local)) frame.locals.Add(local);
+                        else frame.locals.Remove(local);
+                        continue;
+                    }
+                    if (op == OpCodes.Dup)
+                    {
+                        if (frame.stack.Count == 0) return new Dictionary<int, ulong>();
+                        frame.stack.Add(frame.stack[frame.stack.Count - 1]); continue;
+                    }
+                    if (op == OpCodes.Castclass || op == OpCodes.Isinst)
+                    { if (frame.stack.Count == 0) return new Dictionary<int, ulong>(); continue; }
+                    if ((op == OpCodes.Call || op == OpCodes.Callvirt || op == OpCodes.Newobj) && code.operand is MethodBase called)
+                    {
+                        int count = called.GetParameters().Length + (called.IsStatic || op == OpCodes.Newobj ? 0 : 1);
+                        if (frame.stack.Count < count) return new Dictionary<int, ulong>();
+                        ulong inputs = 0;
+                        for (int argumentIndex = count - 1; argumentIndex >= 0; argumentIndex--)
+                            if (frame.Pop() && argumentIndex < 64) inputs |= 1UL << argumentIndex;
+                        result[i] = op == OpCodes.Newobj ? 0 : inputs;
+                        // Returning a Verb does not prove it is the supplied instance.
+                        if (op == OpCodes.Newobj || called is MethodInfo info && info.ReturnType != typeof(void)) frame.stack.Add(false);
+                        continue;
+                    }
+                    if (op == OpCodes.Ret || op == OpCodes.Jmp) continue;
+                    if (op == OpCodes.Leave || op == OpCodes.Leave_S)
+                    { frame.stack.Clear(); frame.locals.Clear(); continue; }
+                    int pops = PopCount(op.StackBehaviourPop), pushes = PushCount(op.StackBehaviourPush);
+                    if (pops < 0 || pushes < 0 || frame.stack.Count < pops) return new Dictionary<int, ulong>();
+                    for (int pop = 0; pop < pops; pop++) frame.Pop();
+                    for (int push = 0; push < pushes; push++) frame.stack.Add(false);
                 }
-                if (op.FlowControl == FlowControl.Branch || op.FlowControl == FlowControl.Cond_Branch
-                    || op.FlowControl == FlowControl.Return || op.FlowControl == FlowControl.Throw)
-                { stack.Clear(); locals.Clear(); }
+                CodeInstruction last = codes[end - 1];
+                FlowControl flow = last.opcode.FlowControl;
+                if (flow == FlowControl.Branch || flow == FlowControl.Cond_Branch)
+                {
+                    if (last.operand is Label[] targets)
+                    {
+                        foreach (Label target in targets)
+                            if (!Branch(target, frame)) return new Dictionary<int, ulong>();
+                    }
+                    else if (!Branch(last.operand, frame)) return new Dictionary<int, ulong>();
+                }
+                if (last.opcode != OpCodes.Jmp && flow != FlowControl.Branch && flow != FlowControl.Return && flow != FlowControl.Throw
+                    && !Enqueue(end, frame)) return new Dictionary<int, ulong>();
             }
             return result;
+        }
+
+        private sealed class ReceiverFrame
+        {
+            internal readonly List<bool> stack = new List<bool>();
+            internal readonly HashSet<int> locals = new HashSet<int>();
+            internal ReceiverFrame Copy()
+            {
+                var copy = new ReceiverFrame();
+                copy.stack.AddRange(stack);
+                copy.locals.UnionWith(locals);
+                return copy;
+            }
+            internal bool Pop()
+            {
+                int last = stack.Count - 1;
+                bool value = stack[last]; stack.RemoveAt(last); return value;
+            }
+            internal bool Merge(ReceiverFrame incoming, out bool changed)
+            {
+                changed = false;
+                if (stack.Count != incoming.stack.Count) return false;
+                for (int i = 0; i < stack.Count; i++)
+                    if (stack[i] && !incoming.stack[i]) { stack[i] = false; changed = true; }
+                int count = locals.Count;
+                locals.IntersectWith(incoming.locals);
+                changed |= count != locals.Count;
+                return true;
+            }
         }
 
         private static int PopCount(StackBehaviour behavior)

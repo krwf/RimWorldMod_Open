@@ -31,8 +31,8 @@ namespace KRWF.RimKata
                 return new Row
                 {
                     title = "<b>" + entry.Name + "</b>" + (status.Length == 0 ? string.Empty : " — " + status),
-                    description = entry.Id == "CE" && entry.AppliedParts.Length == entry.ExpectedCount
-                        ? "KRWF_RimKata_CompatCESummary".Translate().ToString()
+                    description = entry.Id == "CE" && !unavailable
+                        ? "KRWF_RimKata_CompatCombatExtended".Translate().ToString()
                         : string.Join(" ", entry.AppliedParts.Select(part =>
                             ("KRWF_RimKata_Compat" + part).Translate().ToString())),
                     unavailable = unavailable

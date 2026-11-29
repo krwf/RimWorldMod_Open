@@ -4,38 +4,51 @@
   <KRWF_RimKata_CompatibilityDescriptionIntro>Speciale compatibiliteitspatches worden alleen toegepast op mods die met RimKata conflicteren of extra integratie vereisen.</KRWF_RimKata_CompatibilityDescriptionIntro>
   <KRWF_RimKata_CompatibilityPartial>Gedeeltelijk toegepast</KRWF_RimKata_CompatibilityPartial>
   <KRWF_RimKata_CompatibilityNotApplied>Niet beschikbaar</KRWF_RimKata_CompatibilityNotApplied>
-  <KRWF_RimKata_CompatPSControl>Verbindt invoer, bewegend schieten, twee wapens en speciale houdingen tijdens directe besturing met PS.</KRWF_RimKata_CompatPSControl>
-  <KRWF_RimKata_CompatIWRendering>Behoudt IW's weergave van het hoofdwapen en integreert de weergave van het tweede wapen.</KRWF_RimKata_CompatIWRendering>
-  <KRWF_RimKata_CompatIWCombat>Verbindt IW's wachten in gevechten en contactaanvallen met RimKata-gevechten.</KRWF_RimKata_CompatIWCombat>
-  <KRWF_RimKata_CompatSidearmsUnarmed>Verbindt het opbergen en opnieuw uitrusten van beide wapens bij gedwongen ongewapend vechten.</KRWF_RimKata_CompatSidearmsUnarmed>
-  <KRWF_RimKata_CompatSidearmsSecondary>Maakt uitrusten van een tweede wapen met de middelste muisknop mogelijk.</KRWF_RimKata_CompatSidearmsSecondary>
+  <KRWF_RimKata_CompatPerspectiveShiftControl>Geldt wanneer je met Perspective Shift rechtstreeks een personage bestuurt dat voor RimKata in aanmerking komt. Functies blijven hun RimKata-instellingen en activeringsvoorwaarden volgen.\n\nOpgeroepen en niet opgeroepen\n• Klik met de rechtermuisknop op een vijand om een gerichte aanval toe te wijzen aan een beschikbaar afstandswapen: eerst het hoofdslot, daarna het secundaire slot. Klik nogmaals op dezelfde vijand om die toe te wijzen aan het andere beschikbare slot voor een afstandswapen. Zodra beide slots een doelwit hebben, vervangen nieuwe doelwitten deze om de beurt.\n• Klik met de rechtermuisknop op lege grond om de gerichte doelwitten te wissen en automatische aanvallen te stoppen. Gericht vuur gaat tijdens WASD-beweging door als Vuren tijdens bewegen beschikbaar is.\n\nOpgeroepen\n• Houd de linkermuisknop ingedrukt om handmatig te vuren; laat los om te stoppen. Handmatig vuren wist de gerichte doelwitten.\n• Als Ongericht vuur is ingeschakeld, bereiken schoten op de grond het maximale bereik zolang je de knop ingedrukt houdt. Loslaten stopt het vuren.\n• Andere personages worden niet willekeurig als doelwit gekozen; Explosieven onderscheppen blijft beschikbaar.\n\nNiet opgeroepen\n• Tegenaanvallen kunnen RimKata-gevechten starten, tenzij automatische aanvallen zijn gestopt. Zonder gericht doelwit onderbreekt WASD het automatische gevecht.\n• Dieren die voor de jacht zijn gemarkeerd, kunnen ook met de rechtermuisknop als doelwit worden aangewezen.\n\nSpeciale acties\n• Klik wanneer je bent opgeroepen met de rechtermuisknop op een aangrenzend personage om het menu Overmeesteren te openen, indien beschikbaar. Dit heeft voorrang op een gerichte aanval.\n• Gebruik de opdrachtknop voor een meleeaanval op een deur om Doorbraak uit te voeren. WASD annuleert dit.\n• Een meleeaanval op een personage kan Vliegende trap activeren via een vrije, rechte aanloop van twee vakken. Geef je de opdracht vanaf twee vakken afstand, dan wordt de sprong vanuit stilstand gebruikt.\n• Schieten in buikligging volgt de gebruikelijke bereik- en activeringsvoorwaarden. Beweeg de muis over een wapenknop om de zwarte omtrek van het automatische zoekbereik te zien.</KRWF_RimKata_CompatPerspectiveShiftControl>
+  <!-- Immersive Warfare -->
+  <KRWF_RimKata_CompatImmersiveWarfareRendering>Behoudt Immersive Warfare's weergave van het hoofdwapen en integreert de weergave van het tweede wapen.</KRWF_RimKata_CompatImmersiveWarfareRendering>
+  <KRWF_RimKata_CompatImmersiveWarfareCombat>Verbindt Immersive Warfare's wachten in gevechten en contactaanvallen met RimKata-gevechten.</KRWF_RimKata_CompatImmersiveWarfareCombat>
+  <!-- Simple sidearms -->
+  <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Verbindt het opbergen en opnieuw uitrusten van beide wapens bij gedwongen ongewapend vechten.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Voegt een apart paneel voor reservewapens voor de tweede hand en een uitrustingsmenu met de aanduiding [RimKata] toe, met onafhankelijke wapenselectie, automatische wapenwissels en limieten voor het aantal wapens per wapenslot. Als de functie voor secundaire wapens wordt uitgeschakeld, worden ook de bijbehorende reservewapens op de grond gelegd.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Behoudt het tweede wapen bij het wisselen van wapens.</KRWF_RimKata_CompatPocketSandExchange>
+  <!-- Melee Animation -->
   <KRWF_RimKata_CompatMeleeAnimationRendering>Integreert de animatieweergave van het tweede wapen.</KRWF_RimKata_CompatMeleeAnimationRendering>
   <KRWF_RimKata_CompatMeleeAnimationReplay>Verbindt het afspelen van contactaanvalanimaties met de wapenslots.</KRWF_RimKata_CompatMeleeAnimationReplay>
-  <KRWF_RimKata_CompatDACDefense>Verbindt ontwijken, afweren, schampschade en wapenkeuze.</KRWF_RimKata_CompatDACDefense>
-  <KRWF_RimKata_CompatInkDefense>Verbindt ontwijken in contactgevechten, afweren en reacties op extra schade.</KRWF_RimKata_CompatInkDefense>
+  <!-- SQUISHY Melee -->
+  <KRWF_RimKata_CompatSquishyMeleePlayback>Koppelt contactaanvalanimaties aan het wapen dat daadwerkelijk aanvalt en houdt de aanvalsgeschiedenis en afspeeltiming per wapenslot gescheiden, zodat de twee wapens onafhankelijk van elkaar worden geanimeerd.</KRWF_RimKata_CompatSquishyMeleePlayback>
+  <!-- Dynamic Anime Combat -->
+  <KRWF_RimKata_CompatDynamicAnimeCombatDefense>Verbindt ontwijken, afweren, schampschade en wapenkeuze.</KRWF_RimKata_CompatDynamicAnimeCombatDefense>
+  <!-- Ink Combat -->
+  <KRWF_RimKata_CompatInkCombatDefense>Verbindt ontwijken in contactgevechten, afweren en reacties op extra schade.</KRWF_RimKata_CompatInkCombatDefense>
+  <!-- Monolyn -->
   <KRWF_RimKata_CompatMonolynStorage>Maakt het mogelijk wapens uit de codex of lantaarn als tweede wapen uit te rusten.</KRWF_RimKata_CompatMonolynStorage>
+  <!-- Rebound / Rebound (Continued) -->
   <KRWF_RimKata_CompatReboundSecondary>Verbindt reflectiecontroles en schade voor het tweede wapen.</KRWF_RimKata_CompatReboundSecondary>
+  <!-- RunAndGun / RunAndGun - Continued -->
   <KRWF_RimKata_CompatRunAndGunOpening>Draagt bewegend schieten over aan het begin van RimKata-gevechten.</KRWF_RimKata_CompatRunAndGunOpening>
+  <!-- Muzzle Flash -->
   <KRWF_RimKata_CompatMuzzleFlashPose>Verbindt de mondingsvlamposities voor tweede wapens en speciale houdingen.</KRWF_RimKata_CompatMuzzleFlashPose>
-  <KRWF_RimKata_CompatRatkinRendering>Verbindt grootte en terugslag van Ratkin-wapens met de weergave van elk slot.</KRWF_RimKata_CompatRatkinRendering>
-  <KRWF_RimKata_CompatSYSRendering>Integreert SYS-schedeweergave voor het tweede wapen.</KRWF_RimKata_CompatSYSRendering>
+  <!-- NewRatkinPlus -->
+  <KRWF_RimKata_CompatNewRatkinPlusRendering>Verbindt grootte en terugslag van NewRatkinPlus-wapens met de weergave van elk slot.</KRWF_RimKata_CompatNewRatkinPlusRendering>
+  <!-- SYS Gun Spinning for Miho Ratkin -->
+  <KRWF_RimKata_CompatSYSGunSpinningForMihoRatkinRendering>Integreert SYS Gun Spinning for Miho Ratkin-schedeweergave voor het tweede wapen.</KRWF_RimKata_CompatSYSGunSpinningForMihoRatkinRendering>
+  <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandSecondary>Maakt uitrusten van een tweede wapen met de middelste muisknop mogelijk.</KRWF_RimKata_CompatPocketSandSecondary>
-  <KRWF_RimKata_CompatCEAmmo>Verbindt munitiecontroles en automatisch herladen.</KRWF_RimKata_CompatCEAmmo>
-  <KRWF_RimKata_CompatCEAssistedReload>Verbindt ondersteund herladen voor het tweede wapen.</KRWF_RimKata_CompatCEAssistedReload>
-  <KRWF_RimKata_CompatCELoadout>Neemt het tweede wapen mee in gewicht, omvang en uitrustingsgeneratie.</KRWF_RimKata_CompatCELoadout>
-  <KRWF_RimKata_CompatCEReload>Laat herlaadtaken het tweede wapen gebruiken.</KRWF_RimKata_CompatCEReload>
-  <KRWF_RimKata_CompatCEGizmos>Toont munitie- en herlaadcommando's voor het tweede wapen.</KRWF_RimKata_CompatCEGizmos>
-  <KRWF_RimKata_CompatCEFireModes>Verbindt vuur- en richtmoduscommando's voor het tweede wapen.</KRWF_RimKata_CompatCEFireModes>
-  <KRWF_RimKata_CompatCEFiring>Verbindt RimKata's vuurcyclus en nauwkeurigheidsaanpassingen met CE-schieten.</KRWF_RimKata_CompatCEFiring>
-  <KRWF_RimKata_CompatCEMelee>Verbindt RimKata's verdediging met CE-contactaanvallen.</KRWF_RimKata_CompatCEMelee>
-  <KRWF_RimKata_CompatCERiposte>Verbindt RimKata's verdediging met CE-tegenaanvalschade.</KRWF_RimKata_CompatCERiposte>
-  <KRWF_RimKata_CompatCEProjectiles>Verbindt RimKata's ontwijken en onderscheppen met CE-projectielen.</KRWF_RimKata_CompatCEProjectiles>
-  <KRWF_RimKata_CompatCEDirectionalFire>Verbindt RimKata's verspreid vuur met CE-schieten.</KRWF_RimKata_CompatCEDirectionalFire>
-  <KRWF_RimKata_CompatCEGroundPose>Verbindt RimKata's speciale houdingen met CE-schieten.</KRWF_RimKata_CompatCEGroundPose>
-  <KRWF_RimKata_CompatMultiplayerRwmt>Synchroniseert RimKata-commando's, waaronder tweede wapens, geconcentreerde aanvallen, verspreid vuur en bedwingen.</KRWF_RimKata_CompatMultiplayerRwmt>
-  <KRWF_RimKata_CompatMultiplayerColony>Voert RimKata-gevechten op de host uit en stuurt wapen-, houdings- en bedwingingsstatussen naar andere spelers.</KRWF_RimKata_CompatMultiplayerColony>
-  <KRWF_RimKata_CompatMultiplayerTogether>Behoudt de RimKata-status bij overdracht van personages en taken en verbindt commandobevoegdheid en gevechtsstatus tijdens bezoeken en invallen.</KRWF_RimKata_CompatMultiplayerTogether>
+  <!-- Multiplayer / (1.7)Multiplayer-temp -->
+  <KRWF_RimKata_CompatMultiplayerCommands>Synchroniseert RimKata-commando's, waaronder tweede wapens, geconcentreerde aanvallen, verspreid vuur en bedwingen.</KRWF_RimKata_CompatMultiplayerCommands>
+  <!-- RimWorld Multiplayer -->
+  <KRWF_RimKata_CompatRimWorldMultiplayerCommands>Voert RimKata-gevechten op de host uit en stuurt wapen-, houdings- en bedwingingsstatussen naar andere spelers.</KRWF_RimKata_CompatRimWorldMultiplayerCommands>
+  <!-- RimWorld Together -->
+  <KRWF_RimKata_CompatRimWorldTogetherTransfers>Behoudt de RimKata-status bij overdracht van personages en taken en verbindt commandobevoegdheid en gevechtsstatus tijdens bezoeken en invallen.</KRWF_RimKata_CompatRimWorldTogetherTransfers>
+  <!-- Multiplayer / RimWorld Multiplayer / RimWorld Together -->
   <KRWF_RimKata_CompatMultiplayerProfiles>Draagt hostprofielen over en houdt persoonlijke profielen gescheiden.</KRWF_RimKata_CompatMultiplayerProfiles>
-  <KRWF_RimKata_CompatCESummary>Integreert munitie, herladen, vuurmodi, commando's, gewicht en omvang van het tweede wapen. Verbindt RimKata's ontwijken, onderscheppen, verspreid vuur en speciale houdingen met CE's schieten, contactverdediging en projectielverwerking.</KRWF_RimKata_CompatCESummary>
+  <!-- Combat Extended -->
+  <KRWF_RimKata_CompatCombatExtended>Integreert munitie, herladen, vuurmodi, commando's, gewicht en omvang van het tweede wapen. Verbindt RimKata's ontwijken, onderscheppen, verspreid vuur en speciale houdingen met Combat Extended's schieten, contactverdediging en projectielverwerking.</KRWF_RimKata_CompatCombatExtended>
+  <!-- Rules of Engagement -->
+  <KRWF_RimKata_CompatRulesOfEngagementDualWield>Als dit is ingeschakeld, worden geschikte secundaire RimKata-wapens gekoppeld aan het off-hand- en uitrustingssysteem van Rules of Engagement en worden de uitrustingsopties samengevoegd tot één menu [RK &amp; RoE]. Wapenkeuze en opslag blijven verbonden met Rules of Engagement, terwijl RimKata het gevecht en de weergave van het secundaire wapen verzorgt.</KRWF_RimKata_CompatRulesOfEngagementDualWield>
+  <KRWF_RimKata_CompatRulesOfEngagementMovingFire>Als dit is ingeschakeld en een personage aan de voorwaarden voor Vuren tijdens bewegen van RimKata voldoet, verzorgt RimKata het vuren tijdens bewegen in plaats van Rules of Engagement. Andere personages behouden het gedrag van Rules of Engagement en de opgeslagen schakelaar per personage blijft behouden.</KRWF_RimKata_CompatRulesOfEngagementMovingFire>
+  <!-- Dual Wield -->
+  <KRWF_RimKata_CompatDualWieldControl>Als dit is ingeschakeld, bestuurt RimKata het gevecht en de wapenweergave voor personages die ervoor in aanmerking komen, en worden compatibele off-hand-wapens naar het secundaire slot overgezet. Als je deze optie uitschakelt of het personage niet meer in aanmerking komt, gaan ondersteunde wapens terug naar Dual Wield. De normale uitrustingsbeperkingen blijven gelden.</KRWF_RimKata_CompatDualWieldControl>
 </LanguageData>

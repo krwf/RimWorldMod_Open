@@ -98,6 +98,7 @@ namespace KRWF.RimKata
             RunCompatibility("compat_simple_sidearms", "SimpleSidearms.rimworld.CompSidearmMemory", RimKataSimpleSidearmsCompat.Apply);
             Run("discovery", "compat_roe_equipment", () => RimKataRulesOfEngagementEquipment.Apply(harmony));
             Run("discovery", "compat_roe_moving_fire", () => RimKataRulesOfEngagementMovingFire.Apply(harmony));
+            Run("discovery", "compat_dual_wield", () => RimKataDualWieldCompat.Apply(harmony));
             RunCompatibility("compat_monolyn", "ASEL.CompAbilityEffect_WeaponCodex", RimKataMonolynCompat.Apply);
             LongEventHandler.ExecuteWhenFinished(() => RunCompatibility("compat_perspective_shift",
                 "PerspectiveShift.Avatar", () => RimKataPerspectiveShiftCompat.Apply(harmony)));
@@ -115,6 +116,8 @@ namespace KRWF.RimKata
             {
                 Log.Error("[RimKata] Melee Animation rendering integration failed.\n" + exception);
             }
+            RunCompatibility("compat_squishy_melee", "SquishyMelee.Patch_Verb_MeleeAttack",
+                () => RimKataSquishyMeleeCompat.Apply(harmony));
             LongEventHandler.ExecuteWhenFinished(() =>
             {
                 try { Run("preparation", "weapon_execution", () => RimKataWeaponExecutionRuntime.Initialize(harmony)); }
@@ -167,7 +170,7 @@ namespace KRWF.RimKata
             private readonly RimKataSkillActivationRule[] skillActivationRules;
             private readonly RimKataStatActivationRule[] statActivationRules;
             private readonly bool showDebugGizmo;
-            private readonly bool roeDualWieldCompatEnabled, roeMovingFireCompatEnabled;
+            private readonly bool roeDualWieldCompatEnabled, roeMovingFireCompatEnabled, dualWieldCompatEnabled;
             private readonly float aiSecondaryWeaponChancePercent;
             private readonly string activeProfileId;
             private readonly string[] enabledWeaponDefNames;
@@ -196,6 +199,7 @@ namespace KRWF.RimKata
                     .Select(rule => rule?.Copy()).ToArray();
                 showDebugGizmo = settings?.showDebugGizmo == true;
                 roeDualWieldCompatEnabled = settings?.roeDualWieldCompatEnabled != false;
+                dualWieldCompatEnabled = settings?.dualWieldCompatEnabled != false;
                 roeMovingFireCompatEnabled = settings?.roeMovingFireCompatEnabled != false;
                 aiSecondaryWeaponChancePercent = settings?.aiSecondaryWeaponChancePercent ?? 0f;
                 activeProfileId = settings?.ActiveProfileId;
@@ -230,6 +234,7 @@ namespace KRWF.RimKata
                     && StatRulesMatch(statActivationRules, settings.statActivationRules)
                     && showDebugGizmo == settings.showDebugGizmo
                     && roeDualWieldCompatEnabled == settings.roeDualWieldCompatEnabled
+                    && dualWieldCompatEnabled == settings.dualWieldCompatEnabled
                     && roeMovingFireCompatEnabled == settings.roeMovingFireCompatEnabled
                     && aiSecondaryWeaponChancePercent == settings.aiSecondaryWeaponChancePercent
                     && string.Equals(activeProfileId, settings.ActiveProfileId, StringComparison.Ordinal)
@@ -587,6 +592,7 @@ namespace KRWF.RimKata
             RimKataEligibilityCache.RefreshFeatureSettings();
             RimKataWeaponSlotUtility.NotifyCombatFeaturesChanged(refreshEligibility: false);
             RimKataRulesOfEngagementEquipment.RefreshParticipants();
+            RimKataDualWieldCompat.RefreshParticipants();
             RimKataCrawlFireUtility.NotifySettingsChanged();
             RefreshSettingsSnapshot();
         }

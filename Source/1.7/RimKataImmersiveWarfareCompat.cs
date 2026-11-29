@@ -50,7 +50,7 @@ namespace KRWF.RimKata
         {
             Type visuals = RimKataActiveModTypes.Find("SmartCombat.StackVisuals");
             if (visuals == null) return;
-            RimKataCompatibilityCatalog.Expect("IW", visuals, "Immersive Warfare", "IWRendering", "IWCombat");
+            RimKataCompatibilityCatalog.Expect("IW", visuals, "Immersive Warfare", "ImmersiveWarfareRendering", "ImmersiveWarfareCombat");
             InitializeCombat(harmony, visuals.Assembly);
             try
             {
@@ -61,7 +61,7 @@ namespace KRWF.RimKata
             catch (Exception exception)
             {
                 Enabled = false;
-                RimKataCompatibilityCatalog.Set("IW", "IWRendering", false);
+                RimKataCompatibilityCatalog.Set("IW", "ImmersiveWarfareRendering", false);
                 readPose = null;
                 idleGun = null;
                 depthInBand = null;
@@ -125,7 +125,7 @@ namespace KRWF.RimKata
             idleGun = idleReader;
             depthInBand = depthReader;
             Enabled = true;
-            RimKataCompatibilityCatalog.Set("IW", "IWRendering");
+            RimKataCompatibilityCatalog.Set("IW", "ImmersiveWarfareRendering");
         }
 
         internal static Scope Begin(Pawn pawn,

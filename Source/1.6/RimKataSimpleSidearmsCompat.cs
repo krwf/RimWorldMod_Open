@@ -4,7 +4,6 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using RimWorld;
-using UnityEngine;
 using Verse;
 
 namespace KRWF.RimKata
@@ -15,15 +14,13 @@ namespace KRWF.RimKata
             new ConditionalWeakTable<Pawn, StoredPair>();
         private static Func<Pawn, ThingWithComps, bool, bool, bool> equipWeapon;
         private static Func<ThingComp, Pawn, bool> forcedUnarmed;
-        private static object weaponInteraction;
-        private static object unmemorisedWeaponInteraction;
         private static bool installed;
 
         internal static void Apply()
         {
             Type memory = RimKataActiveModTypes.Find("SimpleSidearms.rimworld.CompSidearmMemory");
             if (memory == null) return;
-            RimKataCompatibilityCatalog.Expect("Sidearms", memory, "Simple Sidearms", "SidearmsUnarmed", "SidearmsSecondary");
+            RimKataCompatibilityCatalog.Expect("Sidearms", memory, "Simple sidearms", "SimpleSidearmsUnarmed", "SimpleSidearmsSecondary");
             var harmony = new Harmony("krwf.rimkata.simplesidearms");
             try
             {
@@ -43,65 +40,24 @@ namespace KRWF.RimKata
                 Patch(harmony, memory, "SetRangedWeaponTypeAsDefault", nameof(SelectWeaponPrefix), prefix: true);
                 Patch(harmony, memory, "PostExposeData", nameof(ExposeDataPostfix));
                 installed = true;
-                RimKataCompatibilityCatalog.Set("Sidearms", "SidearmsUnarmed");
+                RimKataCompatibilityCatalog.Set("Sidearms", "SimpleSidearmsUnarmed");
             }
             catch (Exception exception)
             {
                 installed = false;
-                RimKataCompatibilityCatalog.Set("Sidearms", "SidearmsUnarmed", false);
+                RimKataCompatibilityCatalog.Set("Sidearms", "SimpleSidearmsUnarmed", false);
                 harmony.UnpatchAll(harmony.Id);
                 Log.Warning("[RimKata] Simple Sidearms forced-unarmed integration was not applied.\n" + exception);
             }
 
-            ApplyWeaponInteraction();
-        }
-
-        private static void ApplyWeaponInteraction()
-        {
-            var harmony = new Harmony("krwf.rimkata.simplesidearms.middleclick");
-            try
-            {
-                Type gizmo = RimKataActiveModTypes.Find("SimpleSidearms.rimworld.Gizmo_SidearmsList");
-                MethodInfo target = AccessTools.DeclaredMethod(gizmo, "handleInteraction");
-                if (target == null) throw new MissingMethodException(gizmo?.FullName, "handleInteraction");
-                ParameterInfo[] parameters = target.GetParameters();
-                if (parameters.Length != 2 || !parameters[0].ParameterType.IsEnum
-                    || parameters[1].ParameterType != typeof(Event) || target.ReturnType != typeof(void))
-                    throw new InvalidOperationException("Simple Sidearms weapon interaction signature is not supported.");
-                if (AccessTools.Field(gizmo, "parent")?.FieldType != typeof(Pawn)
-                    || AccessTools.Field(gizmo, "interactionWeapon")?.FieldType != typeof(ThingWithComps))
-                    throw new InvalidOperationException("Simple Sidearms weapon interaction fields are not supported.");
-
-                Type interaction = parameters[0].ParameterType;
-                weaponInteraction = Enum.Parse(interaction, "Weapon");
-                unmemorisedWeaponInteraction = Enum.Parse(interaction, "UnmemorisedWeapon");
-                if (Equals(weaponInteraction, unmemorisedWeaponInteraction))
-                    throw new InvalidOperationException("Simple Sidearms weapon interaction values overlap.");
-                RimKataStartupPatches.Patch(harmony, target,
-                    prefix: new HarmonyMethod(typeof(RimKataSimpleSidearmsCompat), nameof(WeaponInteractionPrefix)));
-                RimKataCompatibilityCatalog.Set("Sidearms", "SidearmsSecondary");
-            }
-            catch (Exception exception)
-            {
-                harmony.UnpatchAll(harmony.Id);
-                RimKataCompatibilityCatalog.Set("Sidearms", "SidearmsSecondary", false);
-                Log.Warning("[RimKata] Simple Sidearms middle-click secondary equipment integration was not applied.\n" + exception);
-            }
-        }
-
-        private static bool WeaponInteractionPrefix(object __0, Event __1,
-            Pawn ___parent, ThingWithComps ___interactionWeapon)
-        {
-            // GUI.Button has already consumed the mouse-up event. Its button remains
-            // available when the gizmo grid passes the same event to another gizmo.
-            if (__1 == null || __1.button != 2
-                || (!Equals(__0, weaponInteraction) && !Equals(__0, unmemorisedWeaponInteraction)))
-                return true;
-
-            __1.Use();
-            RimKataSidearmInventoryEquip.TryEquip(___parent, ___interactionWeapon);
-            // ProcessInput still clears its interaction after this method returns.
-            return false;
+            Type assignmentType = RimKataActiveModTypes.Find("PeteTimesSix.SimpleSidearms.Utilities.WeaponAssingment");
+            RimKataSimpleSidearmsSwitch.Apply(assignmentType);
+            bool secondaryReady = installed && RimKataSimpleSidearmsSecondary.Apply(memory, assignmentType)
+                && RimKataSimpleSidearmsSelection.Apply(memory, assignmentType)
+                && RimKataSimpleSidearmsInventory.Apply(memory, assignmentType)
+                && RimKataSimpleSidearmsUI.Apply(memory, assignmentType);
+            RimKataSimpleSidearmsSecondary.SetActive(secondaryReady);
+            RimKataCompatibilityCatalog.Set("Sidearms", "SimpleSidearmsSecondary", secondaryReady);
         }
 
         private static void Patch(Harmony harmony, Type type, string method, string hook, bool prefix = false)
@@ -130,6 +86,7 @@ namespace KRWF.RimKata
 
         private static void ForceUnarmedPostfix(ThingComp __instance)
         {
+            if (RimKataSimpleSidearmsSecondary.IsSecondaryMemory(__instance)) return;
             Pawn pawn = __instance.parent as Pawn;
             if (!installed || pawn?.Spawned != true || pawn.Dead || pawn.Downed
                 || pawn.equipment == null || pawn.inventory == null
@@ -163,6 +120,7 @@ namespace KRWF.RimKata
 
         private static void ReleaseUnarmedPostfix(ThingComp __instance)
         {
+            if (RimKataSimpleSidearmsSecondary.IsSecondaryMemory(__instance)) return;
             Pawn pawn = __instance.parent as Pawn;
             if (!installed || pawn == null || !StoredPairs.TryGetValue(pawn, out StoredPair pair)
                 || pair.changingEquipment || forcedUnarmed(__instance, pawn)) return;
@@ -200,6 +158,7 @@ namespace KRWF.RimKata
 
         private static void SelectWeaponPrefix(ThingComp __instance)
         {
+            if (RimKataSimpleSidearmsSecondary.IsSecondaryMemory(__instance)) return;
             NotifyEquipmentChanged(__instance.parent as Pawn);
         }
 
@@ -211,6 +170,9 @@ namespace KRWF.RimKata
 
         private static void ExposeDataPostfix(ThingComp __instance)
         {
+            if (RimKataSimpleSidearmsSecondary.IsSecondaryMemory(__instance)) return;
+            RimKataSimpleSidearmsSecondary.Expose(__instance);
+            RimKataSimpleSidearmsPickup.Expose(__instance);
             Pawn pawn = __instance.parent as Pawn;
             if (!installed || pawn == null) return;
             StoredPairs.TryGetValue(pawn, out StoredPair pair);

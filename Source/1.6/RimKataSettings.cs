@@ -251,6 +251,7 @@ namespace KRWF.RimKata
                 || name == nameof(RimKataSettings.showDebugGizmo)
                 || name == nameof(RimKataSettings.roeDualWieldCompatEnabled)
                 || name == nameof(RimKataSettings.roeMovingFireCompatEnabled)
+                || name == nameof(RimKataSettings.dualWieldCompatEnabled)
                 || name == nameof(RimKataSettings.aiSecondaryWeaponChancePercent);
         }
 
@@ -692,6 +693,7 @@ namespace KRWF.RimKata
         public List<RimKataFeatureActivationRule> featureActivationRules = new List<RimKataFeatureActivationRule>();
         public bool roeDualWieldCompatEnabled = true;
         public bool roeMovingFireCompatEnabled = true;
+        public bool dualWieldCompatEnabled = true;
         public List<RimKataTraitActivationRule> traitActivationRules = new List<RimKataTraitActivationRule>();
         public float aiSecondaryWeaponChancePercent = DefaultAiSecondaryWeaponChancePercent;
 
@@ -1026,6 +1028,7 @@ namespace KRWF.RimKata
             Scribe_Collections.Look(ref featureActivationRules, "featureActivationRules", LookMode.Deep);
             Scribe_Values.Look(ref roeDualWieldCompatEnabled, "roeDualWieldCompatEnabled", true);
             Scribe_Values.Look(ref roeMovingFireCompatEnabled, "roeMovingFireCompatEnabled", true);
+            Scribe_Values.Look(ref dualWieldCompatEnabled, "dualWieldCompatEnabled", true);
             Scribe_Collections.Look(ref traitActivationRules, "traitActivationRules", LookMode.Deep);
             Scribe_Values.Look(ref aiSecondaryWeaponChancePercent, "aiSecondaryWeaponChancePercent", DefaultAiSecondaryWeaponChancePercent);
             Scribe_Values.Look(ref responseDisarmChancePercent, "responseDisarmChancePercent", DefaultResponseDisarmChancePercent);

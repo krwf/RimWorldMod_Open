@@ -4,38 +4,51 @@
   <KRWF_RimKata_CompatibilityDescriptionIntro>Ειδικές διορθώσεις συμβατότητας εφαρμόζονται μόνο σε mods που συγκρούονται με το RimKata ή απαιτούν πρόσθετη διασύνδεση.</KRWF_RimKata_CompatibilityDescriptionIntro>
   <KRWF_RimKata_CompatibilityPartial>Μερική εφαρμογή</KRWF_RimKata_CompatibilityPartial>
   <KRWF_RimKata_CompatibilityNotApplied>Μη διαθέσιμο</KRWF_RimKata_CompatibilityNotApplied>
-  <KRWF_RimKata_CompatPSControl>Συνδέει τις εντολές, τα πυρά εν κινήσει, τα δύο όπλα και τις ειδικές στάσεις κατά τον άμεσο έλεγχο στο PS.</KRWF_RimKata_CompatPSControl>
-  <KRWF_RimKata_CompatIWRendering>Διατηρεί την απεικόνιση του κύριου όπλου του IW και συνδέει την απεικόνιση του δευτερεύοντος.</KRWF_RimKata_CompatIWRendering>
-  <KRWF_RimKata_CompatIWCombat>Συνδέει την αναμονή μάχης και τις επιθέσεις σώμα με σώμα του IW με τη μάχη του RimKata.</KRWF_RimKata_CompatIWCombat>
-  <KRWF_RimKata_CompatSidearmsUnarmed>Συνδέει την αποθήκευση και επαναφορά των δύο όπλων όταν επιβάλλεται άοπλη μάχη.</KRWF_RimKata_CompatSidearmsUnarmed>
-  <KRWF_RimKata_CompatSidearmsSecondary>Επιτρέπει τον εξοπλισμό δευτερεύοντος όπλου με το μεσαίο κουμπί του ποντικιού.</KRWF_RimKata_CompatSidearmsSecondary>
+  <KRWF_RimKata_CompatPerspectiveShiftControl>Ισχύει όταν ελέγχετε άμεσα μέσω Perspective Shift έναν χαρακτήρα που πληροί τις προϋποθέσεις του RimKata. Οι λειτουργίες εξακολουθούν να ακολουθούν τις ρυθμίσεις και τις συνθήκες ενεργοποίησής τους στο RimKata.\n\nΣε επιστράτευση και εκτός επιστράτευσης\n• Κάντε δεξί κλικ σε έναν εχθρό για να αναθέσετε εστιασμένη επίθεση σε ένα διαθέσιμο όπλο απόστασης: πρώτα στην κύρια θέση και έπειτα στη δευτερεύουσα. Κάντε ξανά κλικ στον ίδιο εχθρό για να τον αναθέσετε στην άλλη διαθέσιμη θέση όπλου απόστασης. Όταν και οι δύο θέσεις έχουν στόχο, οι νέοι στόχοι τους αντικαθιστούν εναλλάξ.\n• Κάντε δεξί κλικ σε κενό έδαφος για να διαγράψετε τους εστιασμένους στόχους και να σταματήσετε τις αυτόματες επιθέσεις. Τα εστιασμένα πυρά συνεχίζονται κατά την κίνηση με WASD, εφόσον είναι διαθέσιμα τα Πυρά εν κινήσει.\n\nΣε επιστράτευση\n• Κρατήστε πατημένο το αριστερό κουμπί του ποντικιού για χειροκίνητα πυρά· αφήστε το για να σταματήσετε. Η έναρξη χειροκίνητων πυρών διαγράφει τους εστιασμένους στόχους.\n• Με ενεργά τα Αδιάκριτα πυρά, οι βολές προς το έδαφος φτάνουν στη μέγιστη εμβέλεια όσο κρατάτε πατημένο το κουμπί. Η απελευθέρωσή του σταματά τα πυρά.\n• Δεν επιλέγονται τυχαία άλλοι χαρακτήρες ως στόχοι· η Αναχαίτιση εκρηκτικών παραμένει διαθέσιμη.\n\nΕκτός επιστράτευσης\n• Οι αντεπιθέσεις μπορούν να ξεκινήσουν μάχη RimKata, εκτός αν έχουν σταματήσει οι αυτόματες επιθέσεις. Χωρίς εστιασμένο στόχο, το WASD διακόπτει την αυτόματη μάχη.\n• Ζώα που έχουν επισημανθεί για κυνήγι μπορούν επίσης να οριστούν ως στόχοι με δεξί κλικ.\n\nΕιδικές ενέργειες\n• Κατά την επιστράτευση, κάντε δεξί κλικ σε έναν διπλανό χαρακτήρα για να ανοίξετε το μενού Ακινητοποίηση, όταν είναι διαθέσιμο. Αυτό έχει προτεραιότητα έναντι της εστιασμένης επίθεσης.\n• Χρησιμοποιήστε το κουμπί επίθεσης σώμα με σώμα σε μια πόρτα για να εκτελέσετε Διάρρηξη. Το WASD την ακυρώνει.\n• Μια εντολή επίθεσης σώμα με σώμα σε χαρακτήρα μπορεί να ενεργοποιήσει Ιπτάμενη κλωτσιά μέσω μιας ελεύθερης, ευθείας προσέγγισης δύο κελιών. Αν δοθεί από απόσταση δύο κελιών, χρησιμοποιείται η ακολουθία άλματος από στάση.\n• Η Βολή από πρηνή θέση ακολουθεί τις συνήθεις συνθήκες εμβέλειας και ενεργοποίησης. Περάστε τον δείκτη πάνω από ένα κουμπί όπλου για να δείτε το μαύρο περίγραμμα της εμβέλειας αυτόματης αναζήτησης.</KRWF_RimKata_CompatPerspectiveShiftControl>
+  <!-- Immersive Warfare -->
+  <KRWF_RimKata_CompatImmersiveWarfareRendering>Διατηρεί την απεικόνιση του κύριου όπλου του Immersive Warfare και συνδέει την απεικόνιση του δευτερεύοντος.</KRWF_RimKata_CompatImmersiveWarfareRendering>
+  <KRWF_RimKata_CompatImmersiveWarfareCombat>Συνδέει την αναμονή μάχης και τις επιθέσεις σώμα με σώμα του Immersive Warfare με τη μάχη του RimKata.</KRWF_RimKata_CompatImmersiveWarfareCombat>
+  <!-- Simple sidearms -->
+  <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Συνδέει την αποθήκευση και επαναφορά των δύο όπλων όταν επιβάλλεται άοπλη μάχη.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Προσθέτει ξεχωριστό πλαίσιο εφεδρικών όπλων για τη δευτερεύουσα θέση και μενού εξοπλισμού με την ένδειξη [RimKata]. Η επιλογή όπλων, η αυτόματη αλλαγή και τα όρια πλήθους όπλων εφαρμόζονται ανεξάρτητα για κάθε θέση. Η απενεργοποίηση της λειτουργίας δευτερεύοντος όπλου αφήνει επίσης τα εφεδρικά όπλα της στο έδαφος.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Διατηρεί το δευτερεύον όπλο κατά την αλλαγή όπλων.</KRWF_RimKata_CompatPocketSandExchange>
+  <!-- Melee Animation -->
   <KRWF_RimKata_CompatMeleeAnimationRendering>Συνδέει την απεικόνιση κινήσεων του δευτερεύοντος όπλου.</KRWF_RimKata_CompatMeleeAnimationRendering>
   <KRWF_RimKata_CompatMeleeAnimationReplay>Συνδέει την αναπαραγωγή κινήσεων επιθέσεων σώμα με σώμα με τις θέσεις όπλων.</KRWF_RimKata_CompatMeleeAnimationReplay>
-  <KRWF_RimKata_CompatDACDefense>Συνδέει αποφυγή, απόκρουση, ξώφαλτση ζημιά και επιλογή όπλου.</KRWF_RimKata_CompatDACDefense>
-  <KRWF_RimKata_CompatInkDefense>Συνδέει αποφυγή στη μάχη σώμα με σώμα, απόκρουση και αντιδράσεις σε πρόσθετη ζημιά.</KRWF_RimKata_CompatInkDefense>
+  <!-- SQUISHY Melee -->
+  <KRWF_RimKata_CompatSquishyMeleePlayback>Συνδέει τις κινήσεις επιθέσεων σώμα με σώμα με το όπλο που επιτίθεται πραγματικά. Διατηρεί ξεχωριστό ιστορικό επιθέσεων και χρονισμό αναπαραγωγής για κάθε θέση, ώστε τα δύο όπλα να κινούνται ανεξάρτητα.</KRWF_RimKata_CompatSquishyMeleePlayback>
+  <!-- Dynamic Anime Combat -->
+  <KRWF_RimKata_CompatDynamicAnimeCombatDefense>Συνδέει αποφυγή, απόκρουση, ξώφαλτση ζημιά και επιλογή όπλου.</KRWF_RimKata_CompatDynamicAnimeCombatDefense>
+  <!-- Ink Combat -->
+  <KRWF_RimKata_CompatInkCombatDefense>Συνδέει αποφυγή στη μάχη σώμα με σώμα, απόκρουση και αντιδράσεις σε πρόσθετη ζημιά.</KRWF_RimKata_CompatInkCombatDefense>
+  <!-- Monolyn -->
   <KRWF_RimKata_CompatMonolynStorage>Επιτρέπει τον εξοπλισμό όπλων από τον κώδικα ή το φανάρι ως δευτερεύοντα.</KRWF_RimKata_CompatMonolynStorage>
+  <!-- Rebound / Rebound (Continued) -->
   <KRWF_RimKata_CompatReboundSecondary>Συνδέει τους ελέγχους ανάκλασης και τη ζημιά του δευτερεύοντος όπλου.</KRWF_RimKata_CompatReboundSecondary>
+  <!-- RunAndGun / RunAndGun - Continued -->
   <KRWF_RimKata_CompatRunAndGunOpening>Μεταβιβάζει τα πυρά εν κινήσει στην έναρξη μάχης του RimKata.</KRWF_RimKata_CompatRunAndGunOpening>
+  <!-- Muzzle Flash -->
   <KRWF_RimKata_CompatMuzzleFlashPose>Συνδέει τις θέσεις λάμψης κάννης για δευτερεύοντα όπλα και ειδικές στάσεις.</KRWF_RimKata_CompatMuzzleFlashPose>
-  <KRWF_RimKata_CompatRatkinRendering>Συνδέει το μέγεθος και την ανάκρουση των όπλων Ratkin με την απεικόνιση κάθε θέσης.</KRWF_RimKata_CompatRatkinRendering>
-  <KRWF_RimKata_CompatSYSRendering>Συνδέει την απεικόνιση θηκών SYS για το δευτερεύον όπλο.</KRWF_RimKata_CompatSYSRendering>
+  <!-- NewRatkinPlus -->
+  <KRWF_RimKata_CompatNewRatkinPlusRendering>Συνδέει το μέγεθος και την ανάκρουση των όπλων NewRatkinPlus με την απεικόνιση κάθε θέσης.</KRWF_RimKata_CompatNewRatkinPlusRendering>
+  <!-- SYS Gun Spinning for Miho Ratkin -->
+  <KRWF_RimKata_CompatSYSGunSpinningForMihoRatkinRendering>Συνδέει την απεικόνιση θηκών SYS Gun Spinning for Miho Ratkin για το δευτερεύον όπλο.</KRWF_RimKata_CompatSYSGunSpinningForMihoRatkinRendering>
+  <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandSecondary>Επιτρέπει τον εξοπλισμό δευτερεύοντος όπλου με το μεσαίο κουμπί του ποντικιού.</KRWF_RimKata_CompatPocketSandSecondary>
-  <KRWF_RimKata_CompatCEAmmo>Συνδέει τους ελέγχους πυρομαχικών και την αυτόματη επαναγέμιση.</KRWF_RimKata_CompatCEAmmo>
-  <KRWF_RimKata_CompatCEAssistedReload>Συνδέει την υποβοηθούμενη επαναγέμιση του δευτερεύοντος όπλου.</KRWF_RimKata_CompatCEAssistedReload>
-  <KRWF_RimKata_CompatCELoadout>Συμπεριλαμβάνει το δευτερεύον όπλο στο βάρος, τον όγκο και τη δημιουργία εξοπλισμού.</KRWF_RimKata_CompatCELoadout>
-  <KRWF_RimKata_CompatCEReload>Επιτρέπει στις εργασίες επαναγέμισης να χρησιμοποιούν το δευτερεύον όπλο.</KRWF_RimKata_CompatCEReload>
-  <KRWF_RimKata_CompatCEGizmos>Εμφανίζει εντολές πυρομαχικών και επαναγέμισης για το δευτερεύον όπλο.</KRWF_RimKata_CompatCEGizmos>
-  <KRWF_RimKata_CompatCEFireModes>Συνδέει εντολές λειτουργιών βολής και σκόπευσης για το δευτερεύον όπλο.</KRWF_RimKata_CompatCEFireModes>
-  <KRWF_RimKata_CompatCEFiring>Συνδέει τον κύκλο βολής και τις προσαρμογές ακρίβειας του RimKata με τα πυρά CE.</KRWF_RimKata_CompatCEFiring>
-  <KRWF_RimKata_CompatCEMelee>Συνδέει τις άμυνες του RimKata με τις επιθέσεις σώμα με σώμα CE.</KRWF_RimKata_CompatCEMelee>
-  <KRWF_RimKata_CompatCERiposte>Συνδέει τις άμυνες του RimKata με τη ζημιά αντεπίθεσης CE.</KRWF_RimKata_CompatCERiposte>
-  <KRWF_RimKata_CompatCEProjectiles>Συνδέει την αποφυγή και αναχαίτιση του RimKata με τα βλήματα CE.</KRWF_RimKata_CompatCEProjectiles>
-  <KRWF_RimKata_CompatCEDirectionalFire>Συνδέει τα πυρά διασποράς του RimKata με τα πυρά CE.</KRWF_RimKata_CompatCEDirectionalFire>
-  <KRWF_RimKata_CompatCEGroundPose>Συνδέει τις ειδικές στάσεις του RimKata με τα πυρά CE.</KRWF_RimKata_CompatCEGroundPose>
-  <KRWF_RimKata_CompatMultiplayerRwmt>Συγχρονίζει εντολές RimKata, όπως εξοπλισμό δευτερεύοντος όπλου, εστιασμένες επιθέσεις, πυρά διασποράς και καθυπόταξη.</KRWF_RimKata_CompatMultiplayerRwmt>
-  <KRWF_RimKata_CompatMultiplayerColony>Εκτελεί τη μάχη RimKata στον οικοδεσπότη και στέλνει καταστάσεις όπλων, στάσεων και καθυπόταξης στους άλλους παίκτες.</KRWF_RimKata_CompatMultiplayerColony>
-  <KRWF_RimKata_CompatMultiplayerTogether>Διατηρεί την κατάσταση RimKata στη μεταφορά χαρακτήρων και εργασιών και συνδέει δικαιώματα εντολών και κατάσταση μάχης σε επισκέψεις και επιδρομές.</KRWF_RimKata_CompatMultiplayerTogether>
+  <!-- Multiplayer / (1.7)Multiplayer-temp -->
+  <KRWF_RimKata_CompatMultiplayerCommands>Συγχρονίζει εντολές RimKata, όπως εξοπλισμό δευτερεύοντος όπλου, εστιασμένες επιθέσεις, πυρά διασποράς και καθυπόταξη.</KRWF_RimKata_CompatMultiplayerCommands>
+  <!-- RimWorld Multiplayer -->
+  <KRWF_RimKata_CompatRimWorldMultiplayerCommands>Εκτελεί τη μάχη RimKata στον οικοδεσπότη και στέλνει καταστάσεις όπλων, στάσεων και καθυπόταξης στους άλλους παίκτες.</KRWF_RimKata_CompatRimWorldMultiplayerCommands>
+  <!-- RimWorld Together -->
+  <KRWF_RimKata_CompatRimWorldTogetherTransfers>Διατηρεί την κατάσταση RimKata στη μεταφορά χαρακτήρων και εργασιών και συνδέει δικαιώματα εντολών και κατάσταση μάχης σε επισκέψεις και επιδρομές.</KRWF_RimKata_CompatRimWorldTogetherTransfers>
+  <!-- Multiplayer / RimWorld Multiplayer / RimWorld Together -->
   <KRWF_RimKata_CompatMultiplayerProfiles>Μεταφέρει τα προφίλ του οικοδεσπότη διατηρώντας χωριστά τα προσωπικά προφίλ.</KRWF_RimKata_CompatMultiplayerProfiles>
-  <KRWF_RimKata_CompatCESummary>Συνδέει πυρομαχικά, επαναγέμιση, λειτουργίες βολής, εντολές, βάρος και όγκο του δευτερεύοντος όπλου. Συνδέει αποφυγή, αναχαίτιση, πυρά διασποράς και ειδικές στάσεις του RimKata με τα πυρά, την άμυνα σώμα με σώμα και την επεξεργασία βλημάτων του CE.</KRWF_RimKata_CompatCESummary>
+  <!-- Combat Extended -->
+  <KRWF_RimKata_CompatCombatExtended>Συνδέει πυρομαχικά, επαναγέμιση, λειτουργίες βολής, εντολές, βάρος και όγκο του δευτερεύοντος όπλου. Συνδέει αποφυγή, αναχαίτιση, πυρά διασποράς και ειδικές στάσεις του RimKata με τα πυρά, την άμυνα σώμα με σώμα και την επεξεργασία βλημάτων του Combat Extended.</KRWF_RimKata_CompatCombatExtended>
+  <!-- Rules of Engagement -->
+  <KRWF_RimKata_CompatRulesOfEngagementDualWield>Όταν είναι ενεργό, συνδέει τα κατάλληλα δευτερεύοντα όπλα του RimKata με το σύστημα δεύτερου χεριού και εξοπλισμού του Rules of Engagement και συνδυάζει τις επιλογές εξοπλισμού σε ένα μενού [RK &amp; RoE]. Η επιλογή και η αποθήκευση όπλων παραμένουν συνδεδεμένες με το Rules of Engagement, ενώ το RimKata χειρίζεται τη μάχη και την απεικόνιση του δευτερεύοντος όπλου.</KRWF_RimKata_CompatRulesOfEngagementDualWield>
+  <KRWF_RimKata_CompatRulesOfEngagementMovingFire>Όταν είναι ενεργό και ένας χαρακτήρας πληροί τις συνθήκες για Πυρά εν κινήσει του RimKata, το RimKata χειρίζεται τα πυρά εν κινήσει αντί του Rules of Engagement. Οι άλλοι χαρακτήρες διατηρούν τη συμπεριφορά του Rules of Engagement και η αποθηκευμένη ρύθμιση ενεργοποίησης ανά χαρακτήρα διατηρείται.</KRWF_RimKata_CompatRulesOfEngagementMovingFire>
+  <!-- Dual Wield -->
+  <KRWF_RimKata_CompatDualWieldControl>Όταν είναι ενεργό, το RimKata ελέγχει τη μάχη και την απεικόνιση όπλων για τους χαρακτήρες που πληρούν τις προϋποθέσεις και μεταφέρει τα συμβατά όπλα δεύτερου χεριού στη δευτερεύουσα θέση του. Η απενεργοποίηση αυτής της επιλογής ή η απώλεια των προϋποθέσεων επιστρέφει τα υποστηριζόμενα όπλα στο Dual Wield. Οι συνήθεις περιορισμοί εξοπλισμού εξακολουθούν να ισχύουν.</KRWF_RimKata_CompatDualWieldControl>
 </LanguageData>

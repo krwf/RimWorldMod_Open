@@ -61,7 +61,7 @@ namespace KRWF.RimKata
         {
             Type mechanics = RimKataActiveModTypes.Find("DynamicAnimeCombat.Core.CombatMechanics");
             if (mechanics == null) return;
-            RimKataCompatibilityCatalog.Expect("DAC", mechanics, "Dynamic Anime Combat", "DACDefense");
+            RimKataCompatibilityCatalog.Expect("DAC", mechanics, "Dynamic Anime Combat", "DynamicAnimeCombatDefense");
             var harmony = new Harmony("krwf.rimkata.dynamic-anime-combat");
             try
             {
@@ -105,12 +105,12 @@ namespace KRWF.RimKata
                     transpiler: Patch(nameof(ParryTranspiler)), finalizer: Patch(nameof(SecondaryFinalizer)));
                 RimKataStartupPatches.Patch(harmony, deflect, prefix: Patch(nameof(SecondaryPrefix)),
                     transpiler: Patch(nameof(DeflectTranspiler)), finalizer: Patch(nameof(SecondaryFinalizer)));
-                RimKataCompatibilityCatalog.Set("DAC", "DACDefense");
+                RimKataCompatibilityCatalog.Set("DAC", "DynamicAnimeCombatDefense");
             }
             catch (Exception exception)
             {
                 harmony.UnpatchAll(harmony.Id);
-                RimKataCompatibilityCatalog.Set("DAC", "DACDefense", false);
+                RimKataCompatibilityCatalog.Set("DAC", "DynamicAnimeCombatDefense", false);
                 Log.Warning("[RimKata] Dynamic Anime Combat integration was not applied: " + exception.Message);
             }
         }

@@ -4,38 +4,51 @@
   <KRWF_RimKata_CompatibilityDescriptionIntro>Külön kompatibilitási javítások csak a RimKatával ütköző vagy további összekapcsolást igénylő modokra vonatkoznak.</KRWF_RimKata_CompatibilityDescriptionIntro>
   <KRWF_RimKata_CompatibilityPartial>Részben alkalmazva</KRWF_RimKata_CompatibilityPartial>
   <KRWF_RimKata_CompatibilityNotApplied>Nem elérhető</KRWF_RimKata_CompatibilityNotApplied>
-  <KRWF_RimKata_CompatPSControl>Összekapcsolja a vezérlést, a mozgás közbeni tüzelést, a két fegyvert és a különleges pózokat a PS közvetlen irányításakor.</KRWF_RimKata_CompatPSControl>
-  <KRWF_RimKata_CompatIWRendering>Megőrzi az IW elsődleges fegyverének megjelenítését, és kapcsolja a másodlagos fegyver megjelenítését.</KRWF_RimKata_CompatIWRendering>
-  <KRWF_RimKata_CompatIWCombat>Összekapcsolja az IW harci várakozását és közelharci támadásait a RimKata harcával.</KRWF_RimKata_CompatIWCombat>
-  <KRWF_RimKata_CompatSidearmsUnarmed>Összekapcsolja mindkét fegyver elrakását és visszavételét kikényszerített fegyvertelen harcnál.</KRWF_RimKata_CompatSidearmsUnarmed>
-  <KRWF_RimKata_CompatSidearmsSecondary>Lehetővé teszi a másodlagos fegyver felszerelését középső egérgombbal.</KRWF_RimKata_CompatSidearmsSecondary>
+  <KRWF_RimKata_CompatPerspectiveShiftControl>A Perspective Shift-ben közvetlenül irányított, RimKata-jogosultsággal rendelkező karakterekre vonatkozik. A funkciók továbbra is a RimKata beállításait és saját aktiválási feltételeiket követik.\n\nBesorozott és nem besorozott állapotban\n• Jobb kattintással jelöljön ki egy ellenséget egy elérhető távolsági fegyver fókuszált támadásához: először a fő, majd a másodlagos fegyverhelyet használja. Ugyanarra az ellenségre újra kattintva a másik elérhető távolsági fegyverhelyhez is hozzárendeli azt. Ha mindkét helynek van célpontja, az új célpontok felváltva váltják le a régieket.\n• Jobb kattintással az üres talajra törölheti a fókuszált célpontokat és leállíthatja az automatikus támadásokat. A fókuszált tüzelés WASD-mozgás közben is folytatódik, ha elérhető a Tüzelés mozgás közben.\n\nBesorozott állapotban\n• Tartsa lenyomva a bal egérgombot a kézi tüzeléshez; engedje fel a leállításhoz. A kézi tüzelés megkezdése törli a fókuszált célpontokat.\n• Ha a Vaktában tüzelés be van kapcsolva, a talajra leadott lövések a maximális lőtávig repülnek, amíg a gombot lenyomva tartja. A gomb felengedése leállítja a tüzelést.\n• Más karaktereket nem választ véletlenszerűen célpontnak; a Robbanó lövedékek elfogása továbbra is elérhető.\n\nNem besorozott állapotban\n• Az ellentámadások elindíthatják a RimKata harcát, kivéve, ha az automatikus támadásokat leállították. Fókuszált célpont nélkül a WASD-mozgás megszakítja az automatikus harcot.\n• A vadászatra kijelölt állatok is célpontnak jelölhetők jobb kattintással.\n\nKülönleges műveletek\n• Besorozott állapotban kattintson jobb gombbal egy szomszédos karakterre a Lefogás menü megnyitásához, ha az elérhető. Ez elsőbbséget élvez a fókuszált támadással szemben.\n• Használja a közelharci támadás parancsgombját egy ajtón az Áttörés végrehajtásához. A WASD-mozgás megszakítja.\n• Egy karakter elleni közelharci támadási parancs Ugrórúgást indíthat el, ha a kétmezős megközelítési út egyenes és akadálymentes. Két mező távolságból kiadva a helyből ugrás mozdulatsorát használja.\n• A Fekve tüzelés a szokásos lőtáv- és aktiválási feltételeket követi. Vigye az egérmutatót egy fegyver parancsgombjára az automatikus keresési távolság fekete körvonalának megjelenítéséhez.</KRWF_RimKata_CompatPerspectiveShiftControl>
+  <!-- Immersive Warfare -->
+  <KRWF_RimKata_CompatImmersiveWarfareRendering>Megőrzi az Immersive Warfare elsődleges fegyverének megjelenítését, és kapcsolja a másodlagos fegyver megjelenítését.</KRWF_RimKata_CompatImmersiveWarfareRendering>
+  <KRWF_RimKata_CompatImmersiveWarfareCombat>Összekapcsolja az Immersive Warfare harci várakozását és közelharci támadásait a RimKata harcával.</KRWF_RimKata_CompatImmersiveWarfareCombat>
+  <!-- Simple sidearms -->
+  <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Összekapcsolja mindkét fegyver elrakását és visszavételét kikényszerített fegyvertelen harcnál.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Külön tartalékfegyver-panelt és [RimKata] jelölésű felszerelési menüt ad a másodlagos kézhez. A fegyverválasztás, az automatikus fegyverváltás és a fegyverek darabszámkorlátja fegyverhelyenként külön működik. A másodlagos fegyver funkció kikapcsolásakor a hozzá tartozó tartalékfegyverek is a földre kerülnek.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Megőrzi a másodlagos fegyvert fegyverváltáskor.</KRWF_RimKata_CompatPocketSandExchange>
+  <!-- Melee Animation -->
   <KRWF_RimKata_CompatMeleeAnimationRendering>Összekapcsolja a másodlagos fegyver animációs megjelenítését.</KRWF_RimKata_CompatMeleeAnimationRendering>
   <KRWF_RimKata_CompatMeleeAnimationReplay>Összekapcsolja a közelharci támadásanimációkat a fegyverhelyekkel.</KRWF_RimKata_CompatMeleeAnimationReplay>
-  <KRWF_RimKata_CompatDACDefense>Összekapcsolja a kitérést, hárítást, súroló sebzést és fegyverválasztást.</KRWF_RimKata_CompatDACDefense>
-  <KRWF_RimKata_CompatInkDefense>Összekapcsolja a közelharci kitérést, hárítást és a további sebzésre adott reakciókat.</KRWF_RimKata_CompatInkDefense>
+  <!-- SQUISHY Melee -->
+  <KRWF_RimKata_CompatSquishyMeleePlayback>A közelharci támadásanimációkat a ténylegesen támadó fegyverhez kapcsolja, és fegyverhelyenként külön kezeli a támadási előzményeket és a lejátszás időzítését, így a két fegyver egymástól függetlenül mozog.</KRWF_RimKata_CompatSquishyMeleePlayback>
+  <!-- Dynamic Anime Combat -->
+  <KRWF_RimKata_CompatDynamicAnimeCombatDefense>Összekapcsolja a kitérést, hárítást, súroló sebzést és fegyverválasztást.</KRWF_RimKata_CompatDynamicAnimeCombatDefense>
+  <!-- Ink Combat -->
+  <KRWF_RimKata_CompatInkCombatDefense>Összekapcsolja a közelharci kitérést, hárítást és a további sebzésre adott reakciókat.</KRWF_RimKata_CompatInkCombatDefense>
+  <!-- Monolyn -->
   <KRWF_RimKata_CompatMonolynStorage>Lehetővé teszi a kódexben vagy lámpásban tárolt fegyverek másodlagosként felszerelését.</KRWF_RimKata_CompatMonolynStorage>
+  <!-- Rebound / Rebound (Continued) -->
   <KRWF_RimKata_CompatReboundSecondary>Összekapcsolja a másodlagos fegyver visszaverődési ellenőrzéseit és sebzését.</KRWF_RimKata_CompatReboundSecondary>
+  <!-- RunAndGun / RunAndGun - Continued -->
   <KRWF_RimKata_CompatRunAndGunOpening>Átadja a mozgás közbeni tüzelést a RimKata-harc indításának.</KRWF_RimKata_CompatRunAndGunOpening>
+  <!-- Muzzle Flash -->
   <KRWF_RimKata_CompatMuzzleFlashPose>Összekapcsolja a másodlagos fegyverek és különleges pózok torkolattüzének helyét.</KRWF_RimKata_CompatMuzzleFlashPose>
-  <KRWF_RimKata_CompatRatkinRendering>Összekapcsolja a Ratkin-fegyverek méretét és visszarúgását az egyes fegyverhelyek megjelenítésével.</KRWF_RimKata_CompatRatkinRendering>
-  <KRWF_RimKata_CompatSYSRendering>Összekapcsolja a SYS hüvelymegjelenítését a másodlagos fegyverrel.</KRWF_RimKata_CompatSYSRendering>
+  <!-- NewRatkinPlus -->
+  <KRWF_RimKata_CompatNewRatkinPlusRendering>Összekapcsolja a NewRatkinPlus-fegyverek méretét és visszarúgását az egyes fegyverhelyek megjelenítésével.</KRWF_RimKata_CompatNewRatkinPlusRendering>
+  <!-- SYS Gun Spinning for Miho Ratkin -->
+  <KRWF_RimKata_CompatSYSGunSpinningForMihoRatkinRendering>Összekapcsolja a SYS Gun Spinning for Miho Ratkin hüvelymegjelenítését a másodlagos fegyverrel.</KRWF_RimKata_CompatSYSGunSpinningForMihoRatkinRendering>
+  <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandSecondary>Lehetővé teszi a másodlagos fegyver felszerelését középső egérgombbal.</KRWF_RimKata_CompatPocketSandSecondary>
-  <KRWF_RimKata_CompatCEAmmo>Összekapcsolja a lőszerellenőrzést és az automatikus újratöltést.</KRWF_RimKata_CompatCEAmmo>
-  <KRWF_RimKata_CompatCEAssistedReload>Összekapcsolja a másodlagos fegyver segített újratöltését.</KRWF_RimKata_CompatCEAssistedReload>
-  <KRWF_RimKata_CompatCELoadout>Beleszámítja a másodlagos fegyvert a súlyba, térfogatba és felszereléslétrehozásba.</KRWF_RimKata_CompatCELoadout>
-  <KRWF_RimKata_CompatCEReload>Lehetővé teszi a másodlagos fegyver használatát az újratöltési feladatokban.</KRWF_RimKata_CompatCEReload>
-  <KRWF_RimKata_CompatCEGizmos>Megjeleníti a másodlagos fegyver lőszer- és újratöltési parancsait.</KRWF_RimKata_CompatCEGizmos>
-  <KRWF_RimKata_CompatCEFireModes>Összekapcsolja a másodlagos fegyver tüzelési és célzási módjainak parancsait.</KRWF_RimKata_CompatCEFireModes>
-  <KRWF_RimKata_CompatCEFiring>Összekapcsolja a RimKata tüzelési ciklusát és pontosságkorrekcióit a CE lövéseivel.</KRWF_RimKata_CompatCEFiring>
-  <KRWF_RimKata_CompatCEMelee>Összekapcsolja a RimKata védelmét a CE közelharci támadásaival.</KRWF_RimKata_CompatCEMelee>
-  <KRWF_RimKata_CompatCERiposte>Összekapcsolja a RimKata védelmét a CE visszatámadási sebzésével.</KRWF_RimKata_CompatCERiposte>
-  <KRWF_RimKata_CompatCEProjectiles>Összekapcsolja a RimKata kitérését és elfogását a CE lövedékeivel.</KRWF_RimKata_CompatCEProjectiles>
-  <KRWF_RimKata_CompatCEDirectionalFire>Összekapcsolja a RimKata szórt tüzét a CE lövéseivel.</KRWF_RimKata_CompatCEDirectionalFire>
-  <KRWF_RimKata_CompatCEGroundPose>Összekapcsolja a RimKata különleges pózait a CE lövéseivel.</KRWF_RimKata_CompatCEGroundPose>
-  <KRWF_RimKata_CompatMultiplayerRwmt>Szinkronizálja a RimKata parancsait, köztük a másodlagos fegyvert, összpontosított támadást, szórt tüzet és lefogást.</KRWF_RimKata_CompatMultiplayerRwmt>
-  <KRWF_RimKata_CompatMultiplayerColony>A gazdagépen futtatja a RimKata harcát, és továbbítja a fegyver-, póz- és lefogási állapotokat a többi játékosnak.</KRWF_RimKata_CompatMultiplayerColony>
-  <KRWF_RimKata_CompatMultiplayerTogether>Megőrzi a RimKata állapotát a karakterek és feladatok átvitelekor, és összekapcsolja a parancsjogot és harci állapotot látogatások és rajtaütések során.</KRWF_RimKata_CompatMultiplayerTogether>
+  <!-- Multiplayer / (1.7)Multiplayer-temp -->
+  <KRWF_RimKata_CompatMultiplayerCommands>Szinkronizálja a RimKata parancsait, köztük a másodlagos fegyvert, összpontosított támadást, szórt tüzet és lefogást.</KRWF_RimKata_CompatMultiplayerCommands>
+  <!-- RimWorld Multiplayer -->
+  <KRWF_RimKata_CompatRimWorldMultiplayerCommands>A gazdagépen futtatja a RimKata harcát, és továbbítja a fegyver-, póz- és lefogási állapotokat a többi játékosnak.</KRWF_RimKata_CompatRimWorldMultiplayerCommands>
+  <!-- RimWorld Together -->
+  <KRWF_RimKata_CompatRimWorldTogetherTransfers>Megőrzi a RimKata állapotát a karakterek és feladatok átvitelekor, és összekapcsolja a parancsjogot és harci állapotot látogatások és rajtaütések során.</KRWF_RimKata_CompatRimWorldTogetherTransfers>
+  <!-- Multiplayer / RimWorld Multiplayer / RimWorld Together -->
   <KRWF_RimKata_CompatMultiplayerProfiles>Továbbítja a gazdagép profiljait, elkülönítve a személyes profilokat.</KRWF_RimKata_CompatMultiplayerProfiles>
-  <KRWF_RimKata_CompatCESummary>Összekapcsolja a másodlagos fegyver lőszerét, újratöltését, tüzelési módjait, parancsait, súlyát és térfogatát. A RimKata kitérését, elfogását, szórt tüzét és különleges pózait a CE lövéseihez, közelharci védelméhez és lövedékkezeléséhez kapcsolja.</KRWF_RimKata_CompatCESummary>
+  <!-- Combat Extended -->
+  <KRWF_RimKata_CompatCombatExtended>Összekapcsolja a másodlagos fegyver lőszerét, újratöltését, tüzelési módjait, parancsait, súlyát és térfogatát. A RimKata kitérését, elfogását, szórt tüzét és különleges pózait a Combat Extended lövéseihez, közelharci védelméhez és lövedékkezeléséhez kapcsolja.</KRWF_RimKata_CompatCombatExtended>
+  <!-- Rules of Engagement -->
+  <KRWF_RimKata_CompatRulesOfEngagementDualWield>Bekapcsolva összekapcsolja a RimKata által engedélyezett másodlagos fegyvereket a Rules of Engagement másik kézben tartott fegyvereinek és felszerelés-összeállításainak rendszerével, és egyetlen [RK &amp; RoE] menübe vonja össze a felszerelési lehetőségeket. A fegyverek kiválasztása és tárolása továbbra is a Rules of Engagement rendszeréhez kapcsolódik, míg a másodlagos fegyverrel való harcot és annak megjelenítését a RimKata kezeli.</KRWF_RimKata_CompatRulesOfEngagementDualWield>
+  <KRWF_RimKata_CompatRulesOfEngagementMovingFire>Bekapcsolva, ha egy karakter megfelel a RimKata mozgás közbeni tüzelési feltételeinek, a Rules of Engagement helyett a RimKata kezeli ezt a tüzelést. A többi karakter megtartja a Rules of Engagement működését, és a karakterenként mentett kapcsoló értéke változatlan marad.</KRWF_RimKata_CompatRulesOfEngagementMovingFire>
+  <!-- Dual Wield -->
+  <KRWF_RimKata_CompatDualWieldControl>Bekapcsolva a RimKata irányítja a jogosult karakterek harcát és fegyvereinek megjelenítését, a másik kézben tartott kompatibilis fegyvereket pedig a saját másodlagos fegyverhelyére helyezi át. A beállítás kikapcsolása vagy a jogosultság elvesztése visszaadja a támogatott fegyvereket a Dual Wield kezelésébe; a szokásos felszerelési korlátozások továbbra is érvényesek.</KRWF_RimKata_CompatDualWieldControl>
 </LanguageData>

@@ -611,6 +611,8 @@ namespace KRWF.RimKata
                     scope = default;
                 }
                 finally { if (scope.execution != null) FinishOriginalTick(verb, scope, null); }
+                // A callback may cancel this opening after the original call accepted it.
+                accepted &= !original.cancelled;
             }
             catch (Exception exception)
             {
@@ -632,7 +634,7 @@ namespace KRWF.RimKata
             if (subdueState != null) return RimKataSubdueCombat.CanContinueAttack(this);
             if (state?.autoSubduePending == true) return false;
             if (pawn?.Spawned != true || pawn.Dead || pawn.Downed || pawn.InMentalState
-                || pawn.stances.stunner.Stunned || pawn.CurJob != job
+                || pawn.stances.stunner.Stunned
                 || !RimKataEligibilityCache.IsCachedQualifiedPawn(pawn)
                 || cycle.weapon != weapon || cycle.plannedTarget != firedTarget
                 || (!target.HasThing && (!cycle.HasDirectionalFire
@@ -652,8 +654,24 @@ namespace KRWF.RimKata
                 return false;
             }
 
-            return (!(closeShot || closeFireMelee) || pawn.CanReachImmediate(target, PathEndMode.Touch))
-                && (!interceptionShot || RimKataTargeting.IsInterceptionTargetActive(interceptionTarget));
+            if (((closeShot || closeFireMelee) && !pawn.CanReachImmediate(target, PathEndMode.Touch))
+                || (interceptionShot && !RimKataTargeting.IsInterceptionTargetActive(interceptionTarget)))
+                return false;
+
+            Job currentJob = pawn.CurJob;
+            if (currentJob != job)
+            {
+                // A new movement order does not restart this weapon's pending shot/burst.
+                // Hunting, close attacks and non-movement job changes still end the request.
+                if (huntingSession != null || closeShot || closeFireMelee || verb.IsMeleeAttack
+                    || currentJob?.def != RimWorld.JobDefOf.Goto
+                    || cycle.boundVerb != cycleVerb || cycleVerb?.EquipmentSource != weapon
+                    || !RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.MovingFire)
+                    || !RimKataDualWeaponController.AllowsOriginalAttackJob(pawn))
+                    return false;
+                job = currentJob;
+            }
+            return true;
         }
 
         internal bool PrepareShot()
