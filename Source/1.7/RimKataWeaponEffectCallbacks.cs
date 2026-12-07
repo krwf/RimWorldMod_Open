@@ -72,7 +72,7 @@ namespace KRWF.RimKata
             for (int attempt = 0; attempt < 3 && !stable; attempt++)
             {
                 foreach (MethodInfo callback in callbacks)
-                    if (!TryImplementations(callback, out _))
+                    if (!TryImplementations(callback, callback.DeclaringType.IsInterface, out _))
                         throw new InvalidOperationException("The effect callback type catalog is incomplete.");
                 stable = SnapshotsMatch(callbacks);
             }
@@ -107,10 +107,26 @@ namespace KRWF.RimKata
         }
 
         internal static bool TryImplementations(MethodInfo slot, out MethodInfo[] result)
+            => TryImplementations(slot, false, out result);
+
+        internal static bool TryInterfaceImplementations(MethodInfo slot, out MethodInfo[] result)
+        {
+            result = null;
+            return slot?.DeclaringType?.IsInterface == true && TryImplementations(slot, true, out result);
+        }
+
+        // Capture the catalog that produced the returned bodies, not a later rescan.
+        internal static string PreparedInterfaceFingerprint(MethodInfo slot)
+            => Dispatches.TryGetValue(slot, out Dispatch prepared)
+                ? slot.DeclaringType.AssemblyQualifiedName + ":" + slot.MetadataToken + "\n" + prepared.receiverFingerprint
+                : null;
+
+        private static bool TryImplementations(MethodInfo slot, bool allowInterface, out MethodInfo[] result)
         {
             result = null;
             if (slot == null || slot.DeclaringType == null || slot.ContainsGenericParameters
-                || slot.DeclaringType.IsInterface || slot.DeclaringType.Assembly.IsDynamic) return false;
+                || slot.IsStatic || (slot.DeclaringType.IsInterface && !allowInterface)
+                || slot.DeclaringType.Assembly.IsDynamic) return false;
             // GetTypes returns open definitions, not every constructed receiver.
             // A closed generic base can hide an executable generic override from
             // IsAssignableFrom. Keep its effects original until that set is proved.
@@ -139,7 +155,16 @@ namespace KRWF.RimKata
                             receiverTypes.Add(type.AssemblyQualifiedName + ":" + type.Module.ModuleVersionId.ToString("D"));
                             if (type.IsAbstract) continue;
                             if (type.ContainsGenericParameters) return false;
-                            MethodInfo implementation = type.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                            MethodInfo implementation;
+                            if (slot.DeclaringType.IsInterface)
+                            {
+                                InterfaceMapping mapping = type.GetInterfaceMap(slot.DeclaringType);
+                                int index = Array.IndexOf(mapping.InterfaceMethods, slot);
+                                implementation = index < 0 ? null : mapping.TargetMethods[index];
+                                // Default/generic interface dispatch needs a separate proof.
+                                if (implementation?.DeclaringType?.IsInterface == true) return false;
+                            }
+                            else implementation = type.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
                                 .FirstOrDefault(method => method.GetBaseDefinition() == root);
                             if (implementation == null || implementation.IsAbstract || implementation.GetMethodBody() == null) return false;
                             // Inherited lookups carry the derived ReflectedType even when

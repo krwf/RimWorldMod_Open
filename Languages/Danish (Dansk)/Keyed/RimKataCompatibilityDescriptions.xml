@@ -10,7 +10,7 @@
   <KRWF_RimKata_CompatImmersiveWarfareCombat>Forbinder Immersive Warfare's ventetid i kamp og nærkampsangreb med RimKata-kamp.</KRWF_RimKata_CompatImmersiveWarfareCombat>
   <!-- Simple sidearms -->
   <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Forbinder opbevaring og genudrustning af begge våben, når ubevæbnet kamp tvinges.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
-  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Tilføjer et separat panel med reservevåben til den anden hånd og en udrustningsmenu mærket [RimKata], med uafhængigt våbenvalg, automatisk våbenskift og grænser for antal våben for hver våbenplads. Hvis funktionen for sekundære våben slås fra, lægges dens reservevåben også på jorden.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Tilføjer et separat panel med reservevåben til den anden hånd og en udrustningsmenu mærket [RimKata], med uafhængigt våbenvalg, automatisk våbenskift og grænser for antal våben for hver våbenplads. Hvis funktionen for sekundære våben slås fra, lægges dens reservevåben også på jorden. Hvis det primære våben ikke er tilladt i RimKata, blokeres registrering og automatisk afhentning af reservevåben til den sekundære våbenplads, og det udrustede sekundære våben samt reservevåbnene til denne plads i inventaret lægges på jorden.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
   <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Bevarer sekundærvåbnet ved våbenskift.</KRWF_RimKata_CompatPocketSandExchange>
   <!-- Melee Animation -->

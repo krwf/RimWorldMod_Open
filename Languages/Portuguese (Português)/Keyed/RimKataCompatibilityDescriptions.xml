@@ -10,7 +10,7 @@
   <KRWF_RimKata_CompatImmersiveWarfareCombat>Liga a espera em combate e os ataques corpo a corpo de Immersive Warfare ao combate de RimKata.</KRWF_RimKata_CompatImmersiveWarfareCombat>
   <!-- Simple sidearms -->
   <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Integra guardar e reequipar ambas as armas ao forçar o combate desarmado.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
-  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Adiciona um painel separado de armas de reserva para o espaço secundário e um menu de equipamento [RimKata]. A seleção de armas, a troca automática e os limites do número de armas são geridos separadamente para cada espaço. Ao desativar a função de arma secundária, as respetivas armas de reserva também são largadas no chão.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Adiciona um painel separado de armas de reserva para o espaço secundário e um menu de equipamento [RimKata]. A seleção de armas, a troca automática e os limites do número de armas são geridos separadamente para cada espaço. Ao desativar a função de arma secundária, as respetivas armas de reserva também são largadas no chão. Se a arma principal não estiver autorizada no RimKata, o registo e a recolha automática de armas de reserva para o espaço secundário ficam bloqueados, e a arma secundária equipada e as respetivas armas de reserva no inventário são largadas no chão.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
   <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Preserva a arma secundária ao trocar de arma.</KRWF_RimKata_CompatPocketSandExchange>
   <!-- Melee Animation -->

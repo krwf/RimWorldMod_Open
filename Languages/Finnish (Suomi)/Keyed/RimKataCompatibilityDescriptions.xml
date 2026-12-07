@@ -10,7 +10,7 @@
   <KRWF_RimKata_CompatImmersiveWarfareCombat>Yhdistää Immersive Warfare:n taistelussa odottamisen ja lähihyökkäykset RimKatan taisteluun.</KRWF_RimKata_CompatImmersiveWarfareCombat>
   <!-- Simple sidearms -->
   <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Yhdistää molempien aseiden säilyttämisen ja palauttamisen, kun aseeton taistelu pakotetaan.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
-  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Lisää erillisen paneelin toisen käden vara-aseille ja [RimKata]-varustamisvalikon. Kummallakin asepaikalla on itsenäinen aseen valinta, automaattinen aseenvaihto ja aseiden lukumäärärajoitus. Kun toissijaisen aseen toiminto poistetaan käytöstä, myös sen vara-aseet pudotetaan maahan.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Lisää erillisen paneelin toisen käden vara-aseille ja [RimKata]-varustamisvalikon. Kummallakin asepaikalla on itsenäinen aseen valinta, automaattinen aseenvaihto ja aseiden lukumäärärajoitus. Kun toissijaisen aseen toiminto poistetaan käytöstä, myös sen vara-aseet pudotetaan maahan. Jos ensisijaista asetta ei ole sallittu RimKatassa, toissijaisen asepaikan vara-aseiden rekisteröinti ja automaattinen nouto estetään, ja varustettu toissijainen ase sekä sen mukana kannettavat vara-aseet pudotetaan maahan.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
   <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Säilyttää toissijaisen aseen aseita vaihdettaessa.</KRWF_RimKata_CompatPocketSandExchange>
   <!-- Melee Animation -->

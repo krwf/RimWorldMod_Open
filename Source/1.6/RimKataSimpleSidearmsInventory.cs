@@ -131,7 +131,7 @@ namespace KRWF.RimKata
         private static void RetrievePostfix(Pawn __0, bool __1, ref Job __result)
         {
             if (!installed || __result != null || RimKataSimpleSidearmsSecondary.InContext(__0)
-                || !RimKataSimpleSidearmsSecondary.Available(__0)
+                || !RimKataSimpleSidearmsSecondary.CanRegister(__0)
                 || !RimKataSimpleSidearmsSecondary.HasReservations(__0)) return;
             using (RimKataSimpleSidearmsSecondary.Enter(__0)) __result = retrieve(__0, __1);
             if (__result != null) RimKataSimpleSidearmsPickup.MarkJob(__0, __result);

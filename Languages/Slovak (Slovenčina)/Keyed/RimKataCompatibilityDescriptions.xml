@@ -10,7 +10,7 @@
   <KRWF_RimKata_CompatImmersiveWarfareCombat>Prepája čakanie v boji a útoky zblízka Immersive Warfare s bojom RimKata.</KRWF_RimKata_CompatImmersiveWarfareCombat>
   <!-- Simple sidearms -->
   <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Prepája odloženie a opätovné vybavenie oboch zbraní pri vynútenom boji bez zbrane.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
-  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Pridáva samostatný panel záložných zbraní pre druhú ruku a ponuku vybavenia označenú [RimKata]. Výber zbraní, automatické prepínanie a limity počtu zbraní sa uplatňujú pre každú pozíciu zvlášť. Vypnutie funkcie vedľajšej zbrane tiež odloží jej záložné zbrane na zem.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Pridáva samostatný panel záložných zbraní pre druhú ruku a ponuku vybavenia označenú [RimKata]. Výber zbraní, automatické prepínanie a limity počtu zbraní sa uplatňujú pre každú pozíciu zvlášť. Vypnutie funkcie vedľajšej zbrane tiež odloží jej záložné zbrane na zem. Ak hlavná zbraň nie je povolená pre RimKata, registrácia záložných zbraní pre vedľajšiu pozíciu a ich automatické vyzdvihovanie sa zablokujú a vybavená vedľajšia zbraň aj jej záložné zbrane v inventári sa odložia na zem.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
   <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Pri výmene zbraní zachováva vedľajšiu zbraň.</KRWF_RimKata_CompatPocketSandExchange>
   <!-- Melee Animation -->

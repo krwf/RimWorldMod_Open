@@ -10,7 +10,7 @@
   <KRWF_RimKata_CompatImmersiveWarfareCombat>Connecta l'espera en combat i els atacs cos a cos d'Immersive Warfare amb el combat de RimKata.</KRWF_RimKata_CompatImmersiveWarfareCombat>
   <!-- Simple sidearms -->
   <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Integra guardar i recuperar totes dues armes quan es força el combat desarmat.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
-  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Afegeix un tauler separat per a les armes de reserva de la ranura secundària i un menú d’equipament [RimKata]. Cada ranura té una selecció d’armes, un canvi automàtic i un límit de quantitat d’armes independents. En desactivar la funció d’arma secundària, també es deixen a terra les seves armes de reserva.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Afegeix un tauler separat per a les armes de reserva de la ranura secundària i un menú d’equipament [RimKata]. Cada ranura té una selecció d’armes, un canvi automàtic i un límit de quantitat d’armes independents. En desactivar la funció d’arma secundària, també es deixen a terra les seves armes de reserva. Si l’arma principal no està permesa per a RimKata, es bloquegen el registre i la recuperació automàtica d’armes de reserva de la ranura secundària, i es deixen a terra l’arma secundària equipada i les seves armes de reserva de l’inventari.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
   <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Conserva l'arma secundària en canviar d'arma.</KRWF_RimKata_CompatPocketSandExchange>
   <!-- Melee Animation -->

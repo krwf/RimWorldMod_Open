@@ -10,7 +10,7 @@
   <KRWF_RimKata_CompatImmersiveWarfareCombat>Ühendab Immersive Warfare võitluses ootamise ja lähirünnakud RimKata võitlusega.</KRWF_RimKata_CompatImmersiveWarfareCombat>
   <!-- Simple sidearms -->
   <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Ühendab mõlema relva hoiulepaneku ja taastamise sunnitud relvastamata võitluse korral.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
-  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Lisab teise käe varurelvade jaoks eraldi paneeli ja märgisega [RimKata] varustamismenüü. Igal relvapesal on eraldi relvavalik, automaatne relvavahetus ja relvade arvu piirangud. Teisese relva funktsiooni väljalülitamisel pannakse ka selle varurelvad maha.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Lisab teise käe varurelvade jaoks eraldi paneeli ja märgisega [RimKata] varustamismenüü. Igal relvapesal on eraldi relvavalik, automaatne relvavahetus ja relvade arvu piirangud. Teisese relva funktsiooni väljalülitamisel pannakse ka selle varurelvad maha. Kui põhirelv pole RimKatas lubatud, blokeeritakse teisese relvapesa varurelvade registreerimine ja automaatne üleskorjamine ning varustatud teisene relv ja selle kaasas kantavad varurelvad pannakse maha.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
   <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Säilitab teise relva relvade vahetamisel.</KRWF_RimKata_CompatPocketSandExchange>
   <!-- Melee Animation -->

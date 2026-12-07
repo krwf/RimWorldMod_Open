@@ -10,7 +10,7 @@
   <KRWF_RimKata_CompatImmersiveWarfareCombat>Conecta la espera en combate y los ataques cuerpo a cuerpo de Immersive Warfare con el combate de RimKata.</KRWF_RimKata_CompatImmersiveWarfareCombat>
   <!-- Simple sidearms -->
   <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Integra el guardado y la recuperación de ambas armas al forzar el combate sin armas.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
-  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Agrega un panel separado de armas de reserva para la ranura secundaria y un menú de equipamiento [RimKata]. La selección de armas, el cambio automático y los límites de cantidad de armas se gestionan por separado para cada ranura. Al desactivar la función de arma secundaria, sus armas de reserva también se dejan en el suelo.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Agrega un panel separado de armas de reserva para la ranura secundaria y un menú de equipamiento [RimKata]. La selección de armas, el cambio automático y los límites de cantidad de armas se gestionan por separado para cada ranura. Al desactivar la función de arma secundaria, sus armas de reserva también se dejan en el suelo. Si el arma principal no está permitida en RimKata, se bloquean el registro y la recolección automática de armas de reserva para la ranura secundaria, y se dejan en el suelo el arma secundaria equipada y sus armas de reserva del inventario.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
   <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Conserva el arma secundaria al cambiar de arma.</KRWF_RimKata_CompatPocketSandExchange>
   <!-- Melee Animation -->

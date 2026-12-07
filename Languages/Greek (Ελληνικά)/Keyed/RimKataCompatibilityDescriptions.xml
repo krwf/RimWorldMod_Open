@@ -10,7 +10,7 @@
   <KRWF_RimKata_CompatImmersiveWarfareCombat>Συνδέει την αναμονή μάχης και τις επιθέσεις σώμα με σώμα του Immersive Warfare με τη μάχη του RimKata.</KRWF_RimKata_CompatImmersiveWarfareCombat>
   <!-- Simple sidearms -->
   <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Συνδέει την αποθήκευση και επαναφορά των δύο όπλων όταν επιβάλλεται άοπλη μάχη.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
-  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Προσθέτει ξεχωριστό πλαίσιο εφεδρικών όπλων για τη δευτερεύουσα θέση και μενού εξοπλισμού με την ένδειξη [RimKata]. Η επιλογή όπλων, η αυτόματη αλλαγή και τα όρια πλήθους όπλων εφαρμόζονται ανεξάρτητα για κάθε θέση. Η απενεργοποίηση της λειτουργίας δευτερεύοντος όπλου αφήνει επίσης τα εφεδρικά όπλα της στο έδαφος.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Προσθέτει ξεχωριστό πλαίσιο εφεδρικών όπλων για τη δευτερεύουσα θέση και μενού εξοπλισμού με την ένδειξη [RimKata]. Η επιλογή όπλων, η αυτόματη αλλαγή και τα όρια πλήθους όπλων εφαρμόζονται ανεξάρτητα για κάθε θέση. Η απενεργοποίηση της λειτουργίας δευτερεύοντος όπλου αφήνει επίσης τα εφεδρικά όπλα της στο έδαφος. Αν το κύριο όπλο δεν είναι ενεργοποιημένο για το RimKata, δεν επιτρέπονται η καταχώριση και η αυτόματη ανάκτηση εφεδρικών όπλων για τη δευτερεύουσα θέση, ενώ το εξοπλισμένο δευτερεύον όπλο και τα εφεδρικά του στο απόθεμα αφήνονται στο έδαφος.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
   <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Διατηρεί το δευτερεύον όπλο κατά την αλλαγή όπλων.</KRWF_RimKata_CompatPocketSandExchange>
   <!-- Melee Animation -->

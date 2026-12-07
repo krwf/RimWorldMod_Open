@@ -369,6 +369,9 @@ namespace KRWF.RimKata
 
         private static void Apply(RimKataWeaponExecutionPlan plan, RimKataWeaponExecutionDiscovery.Result result)
         {
+            if (!RimKataWeaponExecutionDiscovery.InterfaceProofCurrent(result)
+                || !RimKataWeaponExecutionDiscovery.InterfaceProofCurrent(result.Baseline))
+                throw new InvalidOperationException("The firing interface implementations changed after analysis.");
             plan.Baseline = result.Baseline;
             plan.BaselineComplete = result.Baseline?.Complete == true;
             plan.BaselineReason = result.Baseline?.Reason;
@@ -622,12 +625,16 @@ namespace KRWF.RimKata
             var entries = new List<string>();
             foreach (MethodInfo method in methods)
             {
-                if (MethodFingerprints.TryGetValue(method, out string known))
+                bool interfaceSlot = method.DeclaringType?.IsInterface == true;
+                if (!interfaceSlot && MethodFingerprints.TryGetValue(method, out string known))
                 {
                     entries.Add(known);
                     continue;
                 }
                 var text = new StringBuilder(MethodIdentity(method));
+                // A newly installed implementer can change this route without changing
+                // the declaration or any of the previously discovered method bodies.
+                if (interfaceSlot) text.Append("\n").Append(InterfaceFingerprint(method));
                 Patches patches = Harmony.GetPatchInfo(method);
                 if (patches != null)
                 {
@@ -640,7 +647,7 @@ namespace KRWF.RimKata
                     AppendPatches(text, "inner-final", ExtraPatches(patches, "InnerFinalizers"));
                 }
                 string identity = text.ToString();
-                MethodFingerprints.Add(method, identity);
+                if (!interfaceSlot) MethodFingerprints.Add(method, identity);
                 entries.Add(identity);
             }
             entries.Sort(StringComparer.Ordinal);
@@ -790,11 +797,37 @@ namespace KRWF.RimKata
         private static string OriginalFingerprint(RimKataWeaponExecutionDiscovery.Result result)
         {
             var identities = new HashSet<string>(StringComparer.Ordinal);
-            foreach (MethodInfo method in result.Methods) identities.Add(MethodIdentity(method));
+            foreach (MethodInfo method in result.Methods)
+            {
+                string identity = MethodIdentity(method);
+                if (method.DeclaringType?.IsInterface == true)
+                {
+                    if (!result.InterfaceSlots.TryGetValue(method, out string snapshot))
+                    {
+                        snapshot = InterfaceFingerprint(method);
+                        // An unresolved marker describes a failure, not a verified snapshot.
+                        // Keep shared incomplete baselines usable by the next weapon.
+                        if (snapshot != "unresolved-interface") result.InterfaceSlots[method] = snapshot;
+                    }
+                    identity += "\n" + snapshot;
+                }
+                identities.Add(identity);
+            }
             foreach (MethodInfo method in result.StatReadMethods) identities.Add(MethodIdentity(method));
             var ordered = new List<string>(identities);
             ordered.Sort(StringComparer.Ordinal);
             return RimKataEquipmentMemory.Fingerprint(string.Join("\n", ordered));
+        }
+
+        private static string InterfaceFingerprint(MethodInfo method)
+        {
+            try { return RimKataWeaponEffectCallbacks.Fingerprint(new[] { method }); }
+            catch
+            {
+                // Unresolved dispatch stays non-convertible. This marker also invalidates
+                // a formerly complete cache if a new, uninspectable implementer appears.
+                return "unresolved-interface";
+            }
         }
 
         private static RimKataWeaponExecutionDiscovery.Result ReadBaseline(XmlElement data, Type verbType)

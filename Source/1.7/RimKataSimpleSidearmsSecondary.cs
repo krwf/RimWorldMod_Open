@@ -20,6 +20,8 @@ namespace KRWF.RimKata
             internal ThingComp memory;
             internal List<ThingWithComps> weapons = new List<ThingWithComps>();
             internal bool registering;
+            internal bool releasing;
+            internal int primaryReplacementDepth;
             internal bool used;
         }
 
@@ -94,6 +96,34 @@ namespace KRWF.RimKata
                 && RimKataEligibilityCache.IsCachedQualifiedPawn(pawn)
                 && RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.SecondaryWeapon);
 
+        internal static bool HasDisallowedPrimary(Pawn pawn)
+        {
+            ThingWithComps primary = pawn?.equipment?.Primary;
+            if (!active || primary == null || RimKataEquipmentUtility.IsWeaponEnabled(primary.def)) return false;
+            if (States.TryGetValue(pawn, out State state) && state.primaryReplacementDepth > 0) return false;
+            RimKataSecondaryWeaponRegistry registry = RimKataSecondaryWeaponRegistry.CurrentRegistry;
+            // Removing a primary can briefly promote its offhand before the replacement arrives.
+            return registry?.GetRegistered(pawn) != primary
+                && registry?.HasPendingPrimaryReplacement(pawn) != true
+                && !Patch_PawnEquipmentTracker_RimKataMakeRoom.HasPendingReplacement(pawn.equipment, primary);
+        }
+
+        internal static bool CanRegister(Pawn pawn) => Available(pawn) && !HasDisallowedPrimary(pawn);
+
+        internal static bool BeginPrimaryReplacement(Pawn pawn)
+        {
+            if (!active || pawn == null || !States.TryGetValue(pawn, out State state)) return false;
+            state.primaryReplacementDepth++;
+            return true;
+        }
+
+        internal static void EndPrimaryReplacement(Pawn pawn, ThingWithComps incoming,
+            ThingWithComps secondary, bool entered)
+        {
+            if (entered && States.TryGetValue(pawn, out State state)) state.primaryReplacementDepth--;
+            if (pawn?.equipment?.Primary == incoming) ReleaseIfPrimaryDisallowed(pawn, secondary);
+        }
+
         internal static bool InContext(Pawn pawn) => pawn != null && current?.pawn == pawn;
         internal static IDisposable Enter(Pawn pawn)
         {
@@ -164,6 +194,7 @@ namespace KRWF.RimKata
         // Called from simulation equipment/selection boundaries, never as a GUI side effect.
         internal static void SyncEquipment(Pawn pawn)
         {
+            if (ReleaseIfPrimaryDisallowed(pawn)) return;
             if (!Available(pawn)) return;
             if (RimKataEligibilityCache.TryGetRegisteredSecondaryWeapon(pawn, out ThingWithComps secondary)
                 && secondary != null && secondary.ParentHolder == pawn.equipment) Register(pawn, secondary);
@@ -206,6 +237,7 @@ namespace KRWF.RimKata
 
         internal static void ReleaseIfDisabled(Pawn pawn, ThingWithComps removed)
         {
+            if (ReleaseIfPrimaryDisallowed(pawn, removed)) return;
             if (!active || pawn == null || !States.TryGetValue(pawn, out _)) return;
             RimKataSettings settings = RimKataTargetAccess.SettingsFor(pawn);
             if (settings?.secondaryWeaponEnabled != false) return;
@@ -217,13 +249,40 @@ namespace KRWF.RimKata
             ReleaseReservations(pawn, removed);
         }
 
-        private static void ReleaseReservations(Pawn pawn, ThingWithComps removed)
+        internal static bool ReleaseIfPrimaryDisallowed(Pawn pawn, ThingWithComps removed = null)
+        {
+            if (!active || pawn?.Spawned != true || pawn.inventory?.innerContainer == null
+                || !States.TryGetValue(pawn, out State state) || !HasDisallowedPrimary(pawn)) return false;
+            if (state.releasing) return true;
+            state.releasing = true;
+            try
+            {
+                ThingWithComps held = RimKataSecondaryWeaponRegistry.CurrentRegistry?.GetRegistered(pawn);
+                if (held != null && held != pawn.equipment.Primary && held.ParentHolder == pawn.equipment)
+                {
+                    try { RimKataWeaponSlotUtility.RemoveInvalidSecondary(pawn, held, forbidDropped: true); }
+                    catch (Exception exception)
+                    {
+                        Log.Warning("[RimKata] Could not release a secondary weapon for "
+                            + pawn.GetUniqueLoadID() + ": " + held.GetUniqueLoadID() + ". " + exception);
+                    }
+                    if (held.Spawned && held.holdingOwner == null) removed = held;
+                }
+                // Failure to drop one item must not erase its memory or block the other reservations.
+                ReleaseReservations(pawn, removed?.Spawned == true && removed.holdingOwner == null ? removed : null,
+                    allowHeld: true);
+            }
+            finally { state.releasing = false; }
+            return true;
+        }
+
+        private static void ReleaseReservations(Pawn pawn, ThingWithComps removed, bool allowHeld = false)
         {
             if (!active || pawn?.Spawned != true || pawn.inventory?.innerContainer == null
                 || !States.TryGetValue(pawn, out State state)) return;
             if (removed != null && (!removed.Spawned || removed.holdingOwner != null)) return;
             ThingWithComps held = RimKataSecondaryWeaponRegistry.CurrentRegistry?.GetRegistered(pawn);
-            if (held != null && held.ParentHolder == pawn.equipment) return;
+            if (!allowHeld && held != null && held.ParentHolder == pawn.equipment) return;
 
             if (removed != null) ForgetReleased(pawn, state, removed);
             // Snapshot only this pawn's existing reservations at the completed

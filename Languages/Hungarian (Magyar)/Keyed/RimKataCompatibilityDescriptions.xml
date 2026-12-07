@@ -10,7 +10,7 @@
   <KRWF_RimKata_CompatImmersiveWarfareCombat>Összekapcsolja az Immersive Warfare harci várakozását és közelharci támadásait a RimKata harcával.</KRWF_RimKata_CompatImmersiveWarfareCombat>
   <!-- Simple sidearms -->
   <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Összekapcsolja mindkét fegyver elrakását és visszavételét kikényszerített fegyvertelen harcnál.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
-  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Külön tartalékfegyver-panelt és [RimKata] jelölésű felszerelési menüt ad a másodlagos kézhez. A fegyverválasztás, az automatikus fegyverváltás és a fegyverek darabszámkorlátja fegyverhelyenként külön működik. A másodlagos fegyver funkció kikapcsolásakor a hozzá tartozó tartalékfegyverek is a földre kerülnek.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Külön tartalékfegyver-panelt és [RimKata] jelölésű felszerelési menüt ad a másodlagos kézhez. A fegyverválasztás, az automatikus fegyverváltás és a fegyverek darabszámkorlátja fegyverhelyenként külön működik. A másodlagos fegyver funkció kikapcsolásakor a hozzá tartozó tartalékfegyverek is a földre kerülnek. Ha az elsődleges fegyver nincs engedélyezve a RimKata beállításaiban, a másodlagos fegyverhely tartalékfegyvereinek regisztrálása és automatikus felvétele letiltásra kerül, a felszerelt másodlagos fegyver és a hozzá tartozó, a készletben tárolt tartalékfegyverek pedig a földre kerülnek.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
   <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Megőrzi a másodlagos fegyvert fegyverváltáskor.</KRWF_RimKata_CompatPocketSandExchange>
   <!-- Melee Animation -->

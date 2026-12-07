@@ -1429,6 +1429,7 @@ namespace KRWF.RimKata
                 for (int pawnIndex = pawns.Count - 1; pawnIndex >= 0; pawnIndex--)
                 {
                     Pawn pawn = pawns[pawnIndex];
+                    RimKataSimpleSidearmsSecondary.ReleaseIfPrimaryDisallowed(pawn);
                     InvalidateTargetProfileCaches(pawn);
                     RimKataResponseVisualParticipantCache.RefreshEquipment(pawn);
                 }
@@ -3018,6 +3019,13 @@ namespace KRWF.RimKata
                 return true;
             }
 
+            if (RimKataSimpleSidearmsSecondary.Available(___pawn)
+                && !RimKataEquipmentUtility.IsWeaponEnabled(newEq.def))
+            {
+                CompleteExternalPrimaryReplacement(__instance, ___pawn, newEq, secondary);
+                return false;
+            }
+
             bool canRemainSecondary = RimKataFeatureAccess.Enabled(___pawn, RimKataCombatFeature.SecondaryWeapon)
                 && RimKataEligibility.HasAnyRimKataAccess(___pawn)
                 && RimKataEquipmentUtility.IsWeaponEnabled(newEq.def)
@@ -3098,6 +3106,15 @@ namespace KRWF.RimKata
         internal static void CompleteExternalPrimaryReplacement(
             Pawn_EquipmentTracker tracker, Pawn pawn,
             ThingWithComps incoming, ThingWithComps secondary, bool alreadyAdded = false)
+        {
+            bool entered = RimKataSimpleSidearmsSecondary.BeginPrimaryReplacement(pawn);
+            try { CompleteExternalPrimaryReplacementCore(tracker, pawn, incoming, secondary, alreadyAdded); }
+            finally { RimKataSimpleSidearmsSecondary.EndPrimaryReplacement(pawn, incoming, secondary, entered); }
+        }
+
+        private static void CompleteExternalPrimaryReplacementCore(
+            Pawn_EquipmentTracker tracker, Pawn pawn,
+            ThingWithComps incoming, ThingWithComps secondary, bool alreadyAdded)
         {
             if (incoming == secondary) return;
             ThingOwner owner = tracker.GetDirectlyHeldThings();

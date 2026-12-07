@@ -10,7 +10,7 @@
   <KRWF_RimKata_CompatImmersiveWarfareCombat>Verbindt Immersive Warfare's wachten in gevechten en contactaanvallen met RimKata-gevechten.</KRWF_RimKata_CompatImmersiveWarfareCombat>
   <!-- Simple sidearms -->
   <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Verbindt het opbergen en opnieuw uitrusten van beide wapens bij gedwongen ongewapend vechten.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
-  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Voegt een apart paneel voor reservewapens voor de tweede hand en een uitrustingsmenu met de aanduiding [RimKata] toe, met onafhankelijke wapenselectie, automatische wapenwissels en limieten voor het aantal wapens per wapenslot. Als de functie voor secundaire wapens wordt uitgeschakeld, worden ook de bijbehorende reservewapens op de grond gelegd.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Voegt een apart paneel voor reservewapens voor de tweede hand en een uitrustingsmenu met de aanduiding [RimKata] toe, met onafhankelijke wapenselectie, automatische wapenwissels en limieten voor het aantal wapens per wapenslot. Als de functie voor secundaire wapens wordt uitgeschakeld, worden ook de bijbehorende reservewapens op de grond gelegd. Als het primaire wapen niet is toegestaan voor RimKata, worden de registratie en het automatisch terughalen van reservewapens voor het secundaire slot geblokkeerd, en worden het uitgeruste secundaire wapen en de bijbehorende reservewapens in de inventaris op de grond gelegd.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
   <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Behoudt het tweede wapen bij het wisselen van wapens.</KRWF_RimKata_CompatPocketSandExchange>
   <!-- Melee Animation -->

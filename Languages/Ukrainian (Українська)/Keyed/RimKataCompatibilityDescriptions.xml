@@ -10,7 +10,7 @@
   <KRWF_RimKata_CompatImmersiveWarfareCombat>Поєднує бойове очікування й атаки ближнього бою Immersive Warfare з боєм RimKata.</KRWF_RimKata_CompatImmersiveWarfareCombat>
   <!-- Simple sidearms -->
   <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Поєднує прибирання та повернення обох видів зброї за примусового бою без зброї.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
-  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Додає окрему панель запасної зброї для додаткового слота та меню спорядження з позначкою [RimKata]. Вибір зброї, автоматична зміна й обмеження кількості зброї застосовуються окремо до кожного слота. Вимкнення функції додаткової зброї також залишає її запасну зброю на землі.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Додає окрему панель запасної зброї для додаткового слота та меню спорядження з позначкою [RimKata]. Вибір зброї, автоматична зміна й обмеження кількості зброї застосовуються окремо до кожного слота. Вимкнення функції додаткової зброї також залишає її запасну зброю на землі. Якщо основну зброю не дозволено для RimKata, реєстрація та автоматичне підбирання запасної зброї для додаткового слота блокуються, а споряджена додаткова зброя й запасна зброя цього слота з інвентарю викладаються на землю.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
   <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Зберігає додаткову зброю під час зміни зброї.</KRWF_RimKata_CompatPocketSandExchange>
   <!-- Melee Animation -->

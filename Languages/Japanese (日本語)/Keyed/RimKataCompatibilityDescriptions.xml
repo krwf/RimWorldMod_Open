@@ -10,7 +10,7 @@
   <KRWF_RimKata_CompatImmersiveWarfareCombat>Immersive Warfare の戦闘待機と近接攻撃を RimKata の戦闘に連携させます。</KRWF_RimKata_CompatImmersiveWarfareCombat>
   <!-- Simple sidearms -->
   <KRWF_RimKata_CompatSimpleSidearmsUnarmed>素手戦闘を強制した際の両武器の収納と復帰を連携させます。</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
-  <KRWF_RimKata_CompatSimpleSidearmsSecondary>副スロット専用の予備武器パネルと [RimKata] 付きの装備メニューを追加し、武器選択・自動切り替え・所持数制限を各スロットで個別に適用します。副武器機能を無効にすると、副スロット用の予備武器も地面に置きます。</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>副スロット専用の予備武器パネルと [RimKata] 付きの装備メニューを追加し、武器選択・自動切り替え・所持数制限を各スロットで個別に適用します。副武器機能を無効にすると、副スロット用の予備武器も地面に置きます。 主スロットの武器が RimKata で許可されていない場合、副スロット用予備武器の登録・自動回収を停止し、装備中の副武器と所持品内の副スロット用予備武器を地面に置きます。</KRWF_RimKata_CompatSimpleSidearmsSecondary>
   <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>武器の持ち替え時に副武器を保持します。</KRWF_RimKata_CompatPocketSandExchange>
   <!-- Melee Animation -->

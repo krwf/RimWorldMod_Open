@@ -10,7 +10,7 @@
   <KRWF_RimKata_CompatImmersiveWarfareCombat>Immersive Warfare의 전투 대기·근접 공격을 림카타 전투와 연결합니다.</KRWF_RimKata_CompatImmersiveWarfareCombat>
   <!-- Simple sidearms -->
   <KRWF_RimKata_CompatSimpleSidearmsUnarmed>강제 맨손 전환 시 두 무기의 수납·복귀를 연결합니다.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
-  <KRWF_RimKata_CompatSimpleSidearmsSecondary>부 슬롯 전용 예비 무기 창과 [RimKata] 장착 메뉴를 추가하고, 주·부 슬롯의 무기 선택·자동 교체·보유 개수 제한을 각각 연결합니다. 보조 무기 기능을 끄면 부 슬롯용 예비 무기도 함께 내려놓습니다.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>부 슬롯 전용 예비 무기 창과 [RimKata] 장착 메뉴를 추가하고, 주·부 슬롯의 무기 선택·자동 교체·보유 개수 제한을 각각 연결합니다. 보조 무기 기능을 끄면 부 슬롯용 예비 무기도 함께 내려놓습니다. 주 슬롯의 무기가 림카타에서 허용되지 않은 경우 부 슬롯용 예비 무기의 등록·자동 회수를 막고, 장착한 부 무기와 소지품의 부 슬롯용 예비 무기를 내려놓습니다.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
   <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>무기 교환 시 부 슬롯을 보존합니다.</KRWF_RimKata_CompatPocketSandExchange>
   <!-- Melee Animation -->

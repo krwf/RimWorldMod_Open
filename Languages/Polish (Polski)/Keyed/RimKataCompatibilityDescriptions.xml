@@ -10,7 +10,7 @@
   <KRWF_RimKata_CompatImmersiveWarfareCombat>Łączy oczekiwanie w walce i ataki wręcz Immersive Warfare z walką RimKata.</KRWF_RimKata_CompatImmersiveWarfareCombat>
   <!-- Simple sidearms -->
   <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Łączy chowanie i ponowne wyposażanie obu broni przy wymuszonej walce bez broni.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
-  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Dodaje osobny panel broni zapasowej dla drugiej ręki oraz menu wyposażania oznaczone [RimKata]. Wybór broni, automatyczna zmiana i limity liczby broni działają niezależnie dla każdego miejsca na broń. Wyłączenie funkcji broni dodatkowej powoduje również odłożenie jej zapasowych broni na ziemię.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Dodaje osobny panel broni zapasowej dla drugiej ręki oraz menu wyposażania oznaczone [RimKata]. Wybór broni, automatyczna zmiana i limity liczby broni działają niezależnie dla każdego miejsca na broń. Wyłączenie funkcji broni dodatkowej powoduje również odłożenie jej zapasowych broni na ziemię. Jeśli broń główna nie jest dozwolona w RimKata, rejestrowanie i automatyczne odzyskiwanie broni zapasowej dla dodatkowego miejsca na broń zostają zablokowane, a aktualnie używana broń dodatkowa oraz przypisane do tego miejsca zapasowe bronie z ekwipunku zostają odłożone na ziemię.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
   <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Zachowuje broń dodatkową podczas zmiany broni.</KRWF_RimKata_CompatPocketSandExchange>
   <!-- Melee Animation -->

@@ -10,7 +10,7 @@
   <KRWF_RimKata_CompatImmersiveWarfareCombat>Kopplar Immersive Warfare:s väntan i strid och närstridsattacker till RimKata-strid.</KRWF_RimKata_CompatImmersiveWarfareCombat>
   <!-- Simple sidearms -->
   <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Kopplar undanläggning och återutrustning av båda vapnen när obeväpnad strid tvingas.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
-  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Lägger till en separat panel för reservvapen i den andra handen och en utrustningsmeny märkt [RimKata], med oberoende vapenval, automatiskt vapenbyte och gränser för antalet vapen på varje vapenplats. När funktionen för sekundärvapen stängs av läggs även dess reservvapen på marken.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Lägger till en separat panel för reservvapen i den andra handen och en utrustningsmeny märkt [RimKata], med oberoende vapenval, automatiskt vapenbyte och gränser för antalet vapen på varje vapenplats. När funktionen för sekundärvapen stängs av läggs även dess reservvapen på marken. Om primärvapnet inte är tillåtet i RimKata blockeras registrering och automatisk hämtning av reservvapen för den sekundära vapenplatsen, och det utrustade sekundärvapnet samt reservvapnen för den platsen i inventariet läggs på marken.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
   <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Behåller sekundärvapnet vid vapenbyte.</KRWF_RimKata_CompatPocketSandExchange>
   <!-- Melee Animation -->

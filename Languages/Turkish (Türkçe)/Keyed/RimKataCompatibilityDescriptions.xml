@@ -10,7 +10,7 @@
   <KRWF_RimKata_CompatImmersiveWarfareCombat>Immersive Warfare'nin savaş beklemesini ve yakın dövüş saldırılarını RimKata savaşına bağlar.</KRWF_RimKata_CompatImmersiveWarfareCombat>
   <!-- Simple sidearms -->
   <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Silahsız dövüş zorlandığında iki silahın kaldırılmasını ve geri alınmasını bağlar.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
-  <KRWF_RimKata_CompatSimpleSidearmsSecondary>İkincil yuva için ayrı bir yedek silah paneli ve [RimKata] etiketli kuşanma menüsü ekler. Silah seçimi, otomatik değiştirme ve silah sayısı sınırları her yuva için bağımsız uygulanır. İkincil silah özelliği kapatıldığında bu yuvanın yedek silahları da yere bırakılır.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>İkincil yuva için ayrı bir yedek silah paneli ve [RimKata] etiketli kuşanma menüsü ekler. Silah seçimi, otomatik değiştirme ve silah sayısı sınırları her yuva için bağımsız uygulanır. İkincil silah özelliği kapatıldığında bu yuvanın yedek silahları da yere bırakılır. Birincil silaha RimKata'da izin verilmiyorsa ikincil yuvaya yedek silah kaydı ve bu silahların otomatik olarak geri alınması engellenir; kuşanılmış ikincil silah ile envanterdeki bu yuvaya ait yedek silahlar yere bırakılır.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
   <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Silah değiştirirken ikincil silahı korur.</KRWF_RimKata_CompatPocketSandExchange>
   <!-- Melee Animation -->

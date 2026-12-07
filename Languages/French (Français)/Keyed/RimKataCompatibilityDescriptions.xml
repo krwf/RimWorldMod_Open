@@ -10,7 +10,7 @@
   <KRWF_RimKata_CompatImmersiveWarfareCombat>Relie l'attente en combat et les attaques de mêlée d'Immersive Warfare au combat de RimKata.</KRWF_RimKata_CompatImmersiveWarfareCombat>
   <!-- Simple sidearms -->
   <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Intègre le rangement et la reprise des deux armes lorsque le combat à mains nues est imposé.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
-  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Ajoute un panneau distinct d’armes de réserve pour l’emplacement secondaire et un menu d’équipement [RimKata]. La sélection des armes, le changement automatique et les limites du nombre d’armes sont gérés séparément pour chaque emplacement. Désactiver la fonction d’arme secondaire fait aussi déposer au sol ses armes de réserve.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Ajoute un panneau distinct d’armes de réserve pour l’emplacement secondaire et un menu d’équipement [RimKata]. La sélection des armes, le changement automatique et les limites du nombre d’armes sont gérés séparément pour chaque emplacement. Désactiver la fonction d’arme secondaire fait aussi déposer au sol ses armes de réserve. Si l’arme principale n’est pas autorisée pour RimKata, l’enregistrement et la récupération automatique des armes de réserve de l’emplacement secondaire sont bloqués, et l’arme secondaire équipée ainsi que ses armes de réserve dans l’inventaire sont déposées au sol.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
   <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Conserve l'arme secondaire lors des changements d'arme.</KRWF_RimKata_CompatPocketSandExchange>
   <!-- Melee Animation -->

@@ -10,7 +10,7 @@
   <KRWF_RimKata_CompatImmersiveWarfareCombat>Kết nối trạng thái chờ chiến đấu và đòn cận chiến của Immersive Warfare với chiến đấu RimKata.</KRWF_RimKata_CompatImmersiveWarfareCombat>
   <!-- Simple sidearms -->
   <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Kết nối việc cất và trang bị lại cả hai vũ khí khi buộc đánh tay không.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
-  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Thêm bảng vũ khí dự phòng riêng cho ô phụ và menu trang bị có nhãn [RimKata]. Việc chọn vũ khí, tự động đổi vũ khí và giới hạn số lượng vũ khí được áp dụng riêng cho từng ô. Khi tắt tính năng vũ khí phụ, các vũ khí dự phòng của ô phụ cũng được thả xuống đất.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Thêm bảng vũ khí dự phòng riêng cho ô phụ và menu trang bị có nhãn [RimKata]. Việc chọn vũ khí, tự động đổi vũ khí và giới hạn số lượng vũ khí được áp dụng riêng cho từng ô. Khi tắt tính năng vũ khí phụ, các vũ khí dự phòng của ô phụ cũng được thả xuống đất. Nếu vũ khí ở ô chính không được cho phép trong RimKata, việc đăng ký và tự động nhặt lại vũ khí dự phòng cho ô phụ sẽ bị chặn; vũ khí phụ đang trang bị cùng các vũ khí dự phòng của ô phụ trong hành trang sẽ được thả xuống đất.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
   <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Giữ vũ khí phụ khi đổi vũ khí.</KRWF_RimKata_CompatPocketSandExchange>
   <!-- Melee Animation -->

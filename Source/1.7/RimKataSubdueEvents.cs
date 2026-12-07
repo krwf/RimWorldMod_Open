@@ -39,10 +39,14 @@ namespace KRWF.RimKata
     {
         private static void Prefix(JobDriver __instance)
         {
+            if (!RimKataEligibilityCache.IsCachedQualifiedPawn(__instance.pawn)) return;
             var state = RimKataSubdueUtility.Get(__instance.pawn);
-            if (state?.suspendedJob == __instance.job) state.RestoreJobFlag();
-            if (state != null && __instance.job.def == RimKataDefOf.RimKata_SubdueCombat
-                && state.externalOrderJobId == __instance.job.loadID)
+            if (state == null) return;
+            Job job = __instance.job;
+            if (job == null) return;
+            if (state.suspendedJob == job) state.RestoreJobFlag();
+            if (job.def != null && job.def == RimKataDefOf.RimKata_SubdueCombat
+                && state.externalOrderJobId == job.loadID)
                 RimKataSubdueCombat.StopExternalAttack(state);
         }
     }

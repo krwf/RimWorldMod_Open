@@ -10,7 +10,7 @@
   <KRWF_RimKata_CompatImmersiveWarfareCombat>将 Immersive Warfare 的战斗等待和近战攻击衔接到 RimKata 战斗。</KRWF_RimKata_CompatImmersiveWarfareCombat>
   <!-- Simple sidearms -->
   <KRWF_RimKata_CompatSimpleSidearmsUnarmed>衔接强制徒手战斗时两把武器的收纳和恢复。</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
-  <KRWF_RimKata_CompatSimpleSidearmsSecondary>添加独立的副手备用武器面板和带有 [RimKata] 标记的装备菜单，分别为主、副手提供武器选择、自动切换和武器数量限制。关闭副武器功能时，也会丢下副手的备用武器。</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>添加独立的副手备用武器面板和带有 [RimKata] 标记的装备菜单，分别为主、副手提供武器选择、自动切换和武器数量限制。关闭副武器功能时，也会丢下副手的备用武器。 若主手武器未获 RimKata 允许，则无法登记或自动取回副手备用武器，并会丢下已装备的副武器及物品栏中的副手备用武器。</KRWF_RimKata_CompatSimpleSidearmsSecondary>
   <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>切换武器时保留副武器。</KRWF_RimKata_CompatPocketSandExchange>
   <!-- Melee Animation -->

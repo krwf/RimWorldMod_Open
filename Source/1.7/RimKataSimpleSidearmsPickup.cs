@@ -142,7 +142,7 @@ namespace KRWF.RimKata
             // SS inherits this method from the common provider. The exact type
             // guard leaves every other provider and its original enumeration alone.
             if (installed && __instance.GetType() == providerType && __result != null
-                && Available(__1.FirstSelectedPawn))
+                && RimKataSimpleSidearmsSecondary.CanRegister(__1.FirstSelectedPawn))
                 __result = WithPickupOption(__result, __instance, __0, __1);
         }
 
@@ -280,7 +280,8 @@ namespace KRWF.RimKata
         {
             // The player may have confirmed a persona dialog, queued the command,
             // or received it over the network after the original menu was built.
-            if (!Available(pawn) || pawn.Spawned != true || pawn.Dead || pawn.Downed
+            if (!installed || !RimKataSimpleSidearmsSecondary.CanRegister(pawn)
+                || pawn.Spawned != true || pawn.Dead || pawn.Downed
                 || weapon == null || weapon.Destroyed || !weapon.Spawned || weapon.Map != pawn.Map
                 || weapon.TryGetComp<CompEquippable>() == null || weapon.IsBurning()
                 || !pawn.CanReach(weapon, PathEndMode.ClosestTouch, Danger.Deadly)
@@ -344,6 +345,11 @@ namespace KRWF.RimKata
         private static void RunPickupToil(Pawn pawn, Job job, Action action)
         {
             if (!Marked(pawn, job)) { action(); return; }
+            if (!RimKataSimpleSidearmsSecondary.CanRegister(pawn))
+            {
+                if (pawn.CurJob == job) pawn.jobs.EndCurrentJob(JobCondition.Incompletable);
+                return;
+            }
             PickupAttempt previous = currentPickup;
             var attempt = new PickupAttempt { pawn = pawn };
             currentPickup = attempt;

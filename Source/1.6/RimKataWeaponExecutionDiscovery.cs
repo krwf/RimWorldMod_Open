@@ -57,6 +57,7 @@ namespace KRWF.RimKata
             internal Type VerbType;
             internal ThingDef WeaponDef;
             internal readonly HashSet<MethodInfo> GuardMethods = new HashSet<MethodInfo>();
+            internal readonly Dictionary<MethodInfo, string> InterfaceSlots = new Dictionary<MethodInfo, string>();
             internal readonly HashSet<MethodInfo> Visited = new HashSet<MethodInfo>();
             internal readonly HashSet<(MethodInfo, ulong)> Contexts = new HashSet<(MethodInfo, ulong)>();
             internal readonly HashSet<MethodInfo> FailedMethods = new HashSet<MethodInfo>();
@@ -179,8 +180,24 @@ namespace KRWF.RimKata
                 new Dictionary<(MethodInfo, ulong), bool>(), visiting, ref budget, 1);
             if (warmupLifecycle && tickLifecycle)
                 result.CompletionContract = RimKataWeaponCompletionContract.NativeLifecycle;
+            if (!InterfaceProofCurrent(result))
+                Incomplete(result, "The firing interface implementations changed during preparation.");
             RimKataStartupDiagnostics.Count(originalBody ? "weapon_execution_baseline_analyzed" : "weapon_execution_analyzed");
             return result;
+        }
+
+        internal static bool InterfaceProofCurrent(Result result)
+        {
+            if (result == null) return true;
+            foreach (var slot in result.InterfaceSlots)
+            {
+                try
+                {
+                    if (slot.Value != RimKataWeaponEffectCallbacks.Fingerprint(new[] { slot.Key })) return false;
+                }
+                catch { return false; }
+            }
+            return true;
         }
 
         private static List<CodeInstruction> ReadInstructions(Result result, MethodInfo method)
@@ -317,15 +334,31 @@ namespace KRWF.RimKata
                     InspectNativeStatHelper(result, method, 0);
                 return;
             }
+            if (method.DeclaringType.IsInterface)
+            {
+                // A declaration has no IL. Inspect every installed implementation instead
+                // of treating unrelated post-shot bookkeeping as unknown timing writes.
+                // The executable retains its original interface dispatch.
+                if (!RimKataWeaponEffectCallbacks.TryInterfaceImplementations(method, out MethodInfo[] implementations))
+                {
+                    Incomplete(result, "The firing interface implementations could not be established: "
+                        + method.DeclaringType.FullName + "." + method.Name + ".");
+                    return;
+                }
+                result.InterfaceSlots[method] = RimKataWeaponEffectCallbacks.PreparedInterfaceFingerprint(method);
+                foreach (MethodInfo implementation in implementations)
+                    Visit(result, implementation, depth, true, verbArguments);
+                return;
+            }
             if (method.IsAbstract || method.ContainsGenericParameters)
             {
-                Incomplete(result, "A firing method has no inspectable body.");
+                Incomplete(result, "A firing method has no inspectable body: " + method.DeclaringType.FullName + "." + method.Name + ".");
                 return;
             }
             List<CodeInstruction> codes = ReadInstructions(result, method);
             if (codes.Count == 0)
             {
-                Incomplete(result, "A firing method has no inspectable body.");
+                Incomplete(result, "A firing method has no inspectable body: " + method.DeclaringType.FullName + "." + method.Name + ".");
                 return;
             }
             if (!gameMethod) result.Custom = true;

@@ -10,7 +10,7 @@
   <KRWF_RimKata_CompatImmersiveWarfareCombat>Integrates Immersive Warfare's combat waiting and melee attacks with RimKata combat.</KRWF_RimKata_CompatImmersiveWarfareCombat>
   <!-- Simple sidearms -->
   <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Integrates stowing and restoring both weapons when unarmed combat is forced.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
-  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Adds a separate secondary-slot reserve weapon panel and [RimKata] equip menu, with independent weapon selection, automatic switching and weapon-count limits for each slot. Disabling the secondary weapon feature also drops its reserve weapons.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Adds a separate secondary-slot reserve weapon panel and [RimKata] equip menu, with independent weapon selection, automatic switching and weapon-count limits for each slot. Disabling the secondary weapon feature also drops its reserve weapons. If the primary weapon is not enabled for RimKata, secondary reserve registration and automatic retrieval are blocked, and the equipped secondary weapon and its reserve weapons in the inventory are dropped.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
   <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Preserves the secondary weapon when swapping weapons.</KRWF_RimKata_CompatPocketSandExchange>
   <!-- Melee Animation -->

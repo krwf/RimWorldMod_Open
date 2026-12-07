@@ -10,7 +10,7 @@
   <KRWF_RimKata_CompatImmersiveWarfareCombat>Collega l'attesa in combattimento e gli attacchi in mischia di Immersive Warfare al combattimento di RimKata.</KRWF_RimKata_CompatImmersiveWarfareCombat>
   <!-- Simple sidearms -->
   <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Integra il riporre e il riequipaggiare entrambe le armi quando si forza il combattimento a mani nude.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
-  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Aggiunge un pannello separato per le armi di riserva dello slot secondario e un menu di equipaggiamento [RimKata]. La selezione delle armi, il cambio automatico e i limiti al numero di armi sono gestiti separatamente per ogni slot. Disattivando la funzione dell’arma secondaria, anche le sue armi di riserva vengono lasciate a terra.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Aggiunge un pannello separato per le armi di riserva dello slot secondario e un menu di equipaggiamento [RimKata]. La selezione delle armi, il cambio automatico e i limiti al numero di armi sono gestiti separatamente per ogni slot. Disattivando la funzione dell’arma secondaria, anche le sue armi di riserva vengono lasciate a terra. Se l’arma principale non è abilitata per RimKata, la registrazione e il recupero automatico delle armi di riserva dello slot secondario vengono bloccati, e l’arma secondaria equipaggiata e le sue armi di riserva nell’inventario vengono lasciate a terra.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
   <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Conserva l'arma secondaria durante il cambio d'arma.</KRWF_RimKata_CompatPocketSandExchange>
   <!-- Melee Animation -->

@@ -10,7 +10,7 @@
   <KRWF_RimKata_CompatImmersiveWarfareCombat>Conectează așteptarea în luptă și atacurile corp la corp din Immersive Warfare la lupta RimKata.</KRWF_RimKata_CompatImmersiveWarfareCombat>
   <!-- Simple sidearms -->
   <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Conectează depozitarea și reechiparea ambelor arme când se impune lupta neînarmată.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
-  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Adaugă un panou separat pentru armele de rezervă ale slotului secundar și un meniu de echipare [RimKata]. Selectarea armelor, schimbarea automată și limitele numărului de arme sunt gestionate separat pentru fiecare slot. Dezactivarea funcției de armă secundară lasă pe jos și armele sale de rezervă.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Adaugă un panou separat pentru armele de rezervă ale slotului secundar și un meniu de echipare [RimKata]. Selectarea armelor, schimbarea automată și limitele numărului de arme sunt gestionate separat pentru fiecare slot. Dezactivarea funcției de armă secundară lasă pe jos și armele sale de rezervă. Dacă arma principală nu este permisă în RimKata, înregistrarea și recuperarea automată a armelor de rezervă pentru slotul secundar sunt blocate, iar arma secundară echipată și armele sale de rezervă din inventar sunt lăsate pe jos.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
   <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Păstrează arma secundară la schimbarea armelor.</KRWF_RimKata_CompatPocketSandExchange>
   <!-- Melee Animation -->

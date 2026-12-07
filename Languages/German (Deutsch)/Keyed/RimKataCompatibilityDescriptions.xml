@@ -10,7 +10,7 @@
   <KRWF_RimKata_CompatImmersiveWarfareCombat>Verbindet Immersive Warfares Kampfwartezeiten und Nahkampfangriffe mit RimKatas Kampf.</KRWF_RimKata_CompatImmersiveWarfareCombat>
   <!-- Simple sidearms -->
   <KRWF_RimKata_CompatSimpleSidearmsUnarmed>Verbindet das Verstauen und Wiederanlegen beider Waffen bei erzwungenem unbewaffnetem Kampf.</KRWF_RimKata_CompatSimpleSidearmsUnarmed>
-  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Fügt ein separates Reservewaffenfeld für den Nebenhand-Slot und ein mit [RimKata] gekennzeichnetes Ausrüstungsmenü hinzu. Waffenauswahl, automatischer Waffenwechsel und Begrenzungen der Waffenanzahl werden für jeden Waffenplatz getrennt behandelt. Beim Deaktivieren der Zweitwaffenfunktion werden auch die zugehörigen Reservewaffen abgelegt.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
+  <KRWF_RimKata_CompatSimpleSidearmsSecondary>Fügt ein separates Reservewaffenfeld für den Nebenhand-Slot und ein mit [RimKata] gekennzeichnetes Ausrüstungsmenü hinzu. Waffenauswahl, automatischer Waffenwechsel und Begrenzungen der Waffenanzahl werden für jeden Waffenplatz getrennt behandelt. Beim Deaktivieren der Zweitwaffenfunktion werden auch die zugehörigen Reservewaffen abgelegt. Ist die Hauptwaffe nicht für RimKata freigegeben, werden die Registrierung und das automatische Wiederaufheben von Reservewaffen für den Nebenhand-Slot blockiert; die ausgerüstete Zweitwaffe und ihre Reservewaffen im Inventar werden auf den Boden gelegt.</KRWF_RimKata_CompatSimpleSidearmsSecondary>
   <!-- Pocket Sand -->
   <KRWF_RimKata_CompatPocketSandExchange>Behält die Nebenwaffe beim Waffenwechsel bei.</KRWF_RimKata_CompatPocketSandExchange>
   <!-- Melee Animation -->
