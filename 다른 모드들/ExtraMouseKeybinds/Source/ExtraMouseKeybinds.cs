@@ -11,7 +11,8 @@ using Verse;
 using Verse.Sound;
 using Verse.Steam;
 #if RIMWORLD_1_7
-using Brutal.GlfwApi;
+using Waylith.Windowing;
+using Waylith.Windowing.Backends.Win32;
 #endif
 
 namespace ExtraMouseKeybinds
@@ -27,9 +28,11 @@ namespace ExtraMouseKeybinds
     public static class ExtraBindingModifierState
     {
         public static Dictionary<string, ExtraModifier> WorkingModifiers;
+        internal static KeyPrefsData EditingData;
 
         public static void BeginEditing()
         {
+            EditingData = null;
             ExtraMouseKeybindsSettings settings = ExtraMouseKeybindsMod.Settings;
 
             WorkingModifiers = settings?.bindingModifiers != null
@@ -64,11 +67,21 @@ namespace ExtraMouseKeybinds
             settings.Write();
         }
 
+        internal static void EndEditing()
+        {
+            EditingData = null;
+            WorkingModifiers = null;
+        }
+
         public static ExtraModifier Get(KeyBindingDef keyDef, KeyPrefs.BindingSlot slot)
         {
-            Dictionary<string, ExtraModifier> source = WorkingModifiers ?? ExtraMouseKeybindsMod.Settings?.bindingModifiers;
+            return Read(WorkingModifiers ?? ExtraMouseKeybindsMod.Settings?.bindingModifiers, keyDef, slot);
+        }
 
-            if (source == null)
+        internal static ExtraModifier Read(Dictionary<string, ExtraModifier> source,
+            KeyBindingDef keyDef, KeyPrefs.BindingSlot slot)
+        {
+            if (source == null || source.Count == 0)
             {
                 return ExtraModifier.Default;
             }
@@ -112,6 +125,11 @@ namespace ExtraMouseKeybinds
         public bool dollyMouse4 = true;
         public bool dollyMouse5 = false;
         public bool dollyMouse6 = false;
+
+        internal int DollyButtons =>
+            (dollyMouse0 ? 1 : 0) | (dollyMouse1 ? 2 : 0) | (dollyMouse2 ? 4 : 0) |
+            (dollyMouse3 ? 8 : 0) | (dollyMouse4 ? 16 : 0) |
+            (dollyMouse5 ? 32 : 0) | (dollyMouse6 ? 64 : 0);
 
         public KeyCode dollyKeyA = KeyCode.None;
         public KeyCode dollyKeyB = KeyCode.None;
@@ -176,15 +194,89 @@ namespace ExtraMouseKeybinds
         }
     }
 
+    internal static class ExtraInput
+    {
+        internal const int BasicButtons = 0x07;
+        internal const int SideButtons = 0x18;
+        internal const int NativeButtons = 0x60;
+        internal const int ExtraButtons = SideButtons | NativeButtons;
+        internal const int AllButtons = BasicButtons | ExtraButtons;
+        internal const ExtraModifier Modifiers = ExtraModifier.Ctrl | ExtraModifier.Alt | ExtraModifier.Shift;
+
+        internal static ExtraModifier KeyModifier(KeyCode key)
+        {
+            switch (key)
+            {
+                case KeyCode.LeftControl:
+                case KeyCode.RightControl: return ExtraModifier.Ctrl;
+                case KeyCode.LeftAlt:
+                case KeyCode.RightAlt: return ExtraModifier.Alt;
+                case KeyCode.LeftShift:
+                case KeyCode.RightShift: return ExtraModifier.Shift;
+                default: return ExtraModifier.Default;
+            }
+        }
+
+        internal static ExtraModifier HeldModifiers()
+        {
+            ExtraModifier held = ExtraModifier.Default;
+            if (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)) held |= ExtraModifier.Ctrl;
+            if (Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt)) held |= ExtraModifier.Alt;
+            if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) held |= ExtraModifier.Shift;
+            return held;
+        }
+
+        // A modifier may itself be the main key, for example Shift + LeftControl.
+        internal static bool Matches(KeyCode key, ExtraModifier required, ExtraModifier held)
+        {
+            ExtraModifier mask = Modifiers & ~KeyModifier(key);
+            return (held & mask) == (required & mask);
+        }
+
+        internal static KeyCode MouseKey(int button) =>
+            (uint)button <= 6 ? (KeyCode)((int)KeyCode.Mouse0 + button) : KeyCode.None;
+
+        internal static int MouseMask(KeyCode key)
+        {
+            int button = (int)key - (int)KeyCode.Mouse0;
+            return (uint)button <= 6 ? 1 << button : 0;
+        }
+
+        internal static KeyCode EventKey(Event ev)
+        {
+            if (ev == null) return KeyCode.None;
+            if (ev.type == EventType.KeyDown) return ev.keyCode;
+            return ev.type == EventType.MouseDown ? MouseKey(ev.button) : KeyCode.None;
+        }
+
+        internal static void Connect(int buttons)
+        {
+#if RIMWORLD_1_7
+            if ((buttons & SideButtons) != 0) ExtraMouseClickState17.EnsureConnected();
+            if ((buttons & NativeButtons) != 0) ExtraMouseButtons17.EnsureConnected();
+#endif
+        }
+
+        // Capture dialogs read live edges. Gameplay caches the same sources once per frame.
+        internal static bool Pressed(int button)
+        {
+#if RIMWORLD_1_7
+            if (((ExtraMouseClickState17.DownButtons | ExtraMouseButtons17.DownButtons) & (1 << button)) != 0)
+                return true;
+#endif
+            return Input.GetMouseButtonDown(button);
+        }
+    }
+
     internal static class ExtraMouseInputState
     {
         private static int sampledFrame = -1;
         private static int sampledButtons;
-        private static bool anyKeyActive;
 
         public static int DownButtons { get; private set; }
         public static int HeldButtons { get; private set; }
-        public static bool AnyInput => anyKeyActive || DownButtons != 0 || HeldButtons != 0;
+
+        internal static void Invalidate() => sampledFrame = -1;
 
         public static int Refresh(int mouseButtonMask)
         {
@@ -196,16 +288,11 @@ namespace ExtraMouseKeybinds
                 sampledButtons = 0;
                 DownButtons = 0;
                 HeldButtons = 0;
-                anyKeyActive = Input.anyKey || Input.anyKeyDown;
             }
 
-            int missingButtons = mouseButtonMask & ~sampledButtons & 0x7f;
-#if RIMWORLD_1_7
-            if ((missingButtons & 0x60) != 0)
-            {
-                ExtraMouseButtons17.EnsureConnected();
-            }
-#endif
+            int missingButtons = mouseButtonMask & ~sampledButtons & ExtraInput.AllButtons;
+            if (missingButtons == 0) return frame;
+            ExtraInput.Connect(missingButtons);
 
             for (int button = 0; missingButtons != 0; button++)
             {
@@ -216,12 +303,7 @@ namespace ExtraMouseKeybinds
                     continue;
                 }
 
-                // Keep direct mouse sampling as a fallback for extra buttons and short clicks.
-                if (Input.GetMouseButtonDown(button)
-#if RIMWORLD_1_7
-                    || (ExtraMouseButtons17.DownButtons & bit) != 0
-#endif
-                    )
+                if (ExtraInput.Pressed(button))
                 {
                     DownButtons |= bit;
                 }
@@ -244,90 +326,573 @@ namespace ExtraMouseKeybinds
     }
 
 #if RIMWORLD_1_7
-    // UnityStubs exposes only Mouse0-4. Observe the remaining buttons without consuming input.
-    internal static class ExtraMouseButtons17
+    // Older 1.7 builds cleared edges before GUI dispatch. Keep the fallback for short clicks.
+    internal static class ExtraMouseClickState17
     {
         private static Waylith.EngineApplication application;
-        private static GlfwWindow window;
+        private static bool enabled;
+        private static int pendingDown;
         internal static int DownButtons { get; private set; }
-        internal static int HeldButtons { get; private set; }
+
+        internal static void Initialize(Harmony harmony)
+        {
+            MethodInfo queue = null, focus = null;
+            try
+            {
+                Type runtime = typeof(UnityEngine.InputSystem.InputSystem).Assembly.GetType(
+                    "UnityEngine.InputSystem.InputRuntime", true);
+                queue = AccessTools.DeclaredMethod(runtime, "QueueMouseButton")
+                    ?? throw new MissingMethodException(runtime.FullName, "QueueMouseButton");
+                Type windowBase = typeof(IWindow).Assembly.GetType("Waylith.Windowing.Core.WindowBase", true);
+                focus = AccessTools.DeclaredMethod(windowBase, "ReportFocus")
+                    ?? throw new MissingMethodException(windowBase.FullName, "ReportFocus");
+                harmony.Patch(queue,
+                    prefix: new HarmonyMethod(typeof(ExtraMouseClickState17), nameof(BeforeMouseButton)),
+                    postfix: new HarmonyMethod(typeof(ExtraMouseClickState17), nameof(AfterMouseButton)));
+                harmony.Patch(focus, postfix: new HarmonyMethod(typeof(ExtraMouseClickState17), nameof(OnFocus)));
+                enabled = true;
+                EnsureConnected();
+            }
+            catch (Exception exception)
+            {
+                if (queue != null)
+                {
+                    try
+                    {
+                        harmony.Unpatch(queue, AccessTools.Method(typeof(ExtraMouseClickState17), nameof(BeforeMouseButton)));
+                        harmony.Unpatch(queue, AccessTools.Method(typeof(ExtraMouseClickState17), nameof(AfterMouseButton)));
+                    }
+                    catch { }
+                }
+                if (focus != null)
+                {
+                    try { harmony.Unpatch(focus, AccessTools.Method(typeof(ExtraMouseClickState17), nameof(OnFocus))); }
+                    catch { }
+                }
+                if (application != null) application.PrePollEvents -= BeginFrame;
+                enabled = false;
+                ResetState();
+                Log.Warning("[Extra Mouse Keybinds] Side-button click capture is unavailable: " + exception.Message);
+            }
+        }
 
         internal static void EnsureConnected()
         {
-            Waylith.EngineApplication currentApplication = Waylith.EngineApplication.Instance;
-            GlfwWindow currentWindow = currentApplication?.Window;
-            if (ReferenceEquals(application, currentApplication) && ReferenceEquals(window, currentWindow))
+            if (!enabled) return;
+            Waylith.EngineApplication current = Waylith.EngineApplication.Instance;
+            if (ReferenceEquals(application, current)) return;
+            if (application != null) application.PrePollEvents -= BeginFrame;
+            application = current;
+            if (application != null) application.PrePollEvents += BeginFrame;
+            ResetState();
+        }
+
+        private static void BeforeMouseButton(int buttonIndex, bool isPressed, out bool __state)
+        {
+            __state = (buttonIndex == 3 || buttonIndex == 4) && isPressed &&
+                !Input.GetMouseButton(buttonIndex);
+        }
+
+        private static void AfterMouseButton(int buttonIndex, bool __state)
+        {
+            if (__state && Input.GetMouseButton(buttonIndex)) pendingDown |= 1 << buttonIndex;
+        }
+
+        private static void BeginFrame(Waylith.EngineApplication app)
+        {
+            if (app.Window == null || app.Window.IsDisposed || !app.Window.IsFocused)
+            {
+                ResetState();
+                return;
+            }
+            PublishPending();
+        }
+
+        internal static void PublishPending()
+        {
+            // Platform.PumpEvents runs before PrePollEvents; publish those edges through GUI drawing.
+            DownButtons = pendingDown;
+            pendingDown = 0;
+            ExtraMouseInputState.Invalidate();
+        }
+
+        internal static void ResetState()
+        {
+            pendingDown = DownButtons = 0;
+            ExtraMouseInputState.Invalidate();
+        }
+
+        private static void OnFocus(object __instance, bool isFocused)
+        {
+            if (!isFocused && ReferenceEquals(__instance, application?.Window)) ResetState();
+        }
+    }
+
+    // WindowInputBridge only forwards buttons 0-4 even on builds with seven internal controls.
+    internal static class ExtraMouseButtons17
+    {
+        private static Waylith.EngineApplication application;
+        private static IWindow window;
+        private static IntPtr windowHandle;
+        private static IntPtr ownedWindow;
+        private static object registrationOwner;
+        private static FieldInfo engineOwnsRegistration;
+        private static bool enabled;
+        private static bool requested;
+        private static bool warned;
+        private static bool registrationPending;
+        private static int pendingDown;
+        private static long nextMaintenance;
+        private static readonly Dictionary<IntPtr, int> heldByDevice = new Dictionary<IntPtr, int>();
+        private static readonly List<IntPtr> removedDevices = new List<IntPtr>();
+        internal static int DownButtons { get; private set; }
+        internal static int HeldButtons { get; private set; }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct RawInputDevice
+        {
+            public ushort UsagePage;
+            public ushort Usage;
+            public uint Flags;
+            public IntPtr Target;
+        }
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern uint GetRegisteredRawInputDevices(
+            [Out] RawInputDevice[] devices, ref uint count, uint size);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool RegisterRawInputDevices(ref RawInputDevice device, uint count, uint size);
+
+        [DllImport("user32.dll", EntryPoint = "GetRawInputDeviceInfoW", SetLastError = true)]
+        private static extern uint GetRawInputDeviceInfo(IntPtr device, uint command, IntPtr data, ref uint size);
+
+        internal static void Initialize(Harmony harmony)
+        {
+            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             {
                 return;
             }
 
-            if (application != null)
+            var patched = new List<KeyValuePair<MethodBase, MethodInfo>>();
+            try
             {
-                application.PrePollEvents -= BeginFrame;
+                Assembly backend = typeof(IWindow).Assembly;
+                Type nativeWindow = backend.GetType("Waylith.Windowing.Backends.Win32.Win32Window", true);
+                Type windowBase = backend.GetType("Waylith.Windowing.Core.WindowBase", true);
+                engineOwnsRegistration = AccessTools.Field(nativeWindow, "_rawRegistered")
+                    ?? throw new MissingFieldException(nativeWindow.FullName, "_rawRegistered");
+                Patch(harmony, patched, nativeWindow, "OnRawInput", nameof(TranspileRawInput), true);
+                Patch(harmony, patched, windowBase, "ReportFocus", nameof(OnFocus));
+                Patch(harmony, patched, nativeWindow, "UpdateConstraint", nameof(OnConstraintUpdated));
+                Patch(harmony, patched, nativeWindow, "ReleaseNative", nameof(OnWindowClosing));
+                enabled = true;
+                // Mod construction can run off the platform thread. Native access waits for PrePollEvents.
+                ConnectApplication();
             }
-            if (window != null)
+            catch (Exception exception)
             {
-                window.OnMouseButton -= OnMouseButton;
-                window.OnFocus -= OnFocus;
-            }
-
-            application = currentApplication;
-            window = currentWindow;
-            DownButtons = HeldButtons = 0;
-            if (application == null || window == null)
-            {
-                return;
-            }
-
-            application.PrePollEvents += BeginFrame;
-            window.OnMouseButton += OnMouseButton;
-            window.OnFocus += OnFocus;
-            if (window.IsFocused)
-            {
-                for (int button = 5; button <= 6; button++)
+                foreach (KeyValuePair<MethodBase, MethodInfo> patch in patched)
                 {
-                    if (window.GetMouseButton((GlfwMouseButton)button) == GlfwButtonAction.Press)
-                    {
-                        HeldButtons |= 1 << button;
-                    }
+                    try { harmony.Unpatch(patch.Key, patch.Value); }
+                    catch { /* A native adapter failure must not interrupt the remaining mod. */ }
+                }
+                Disable(exception);
+            }
+        }
+
+        private static void Patch(Harmony harmony, List<KeyValuePair<MethodBase, MethodInfo>> patched, Type type,
+            string target, string patch, bool transpiler = false, bool prefix = false)
+        {
+            MethodInfo method = AccessTools.DeclaredMethod(type, target)
+                ?? throw new MissingMethodException(type.FullName, target);
+            MethodInfo hookMethod = AccessTools.Method(typeof(ExtraMouseButtons17), patch);
+            var hook = new HarmonyMethod(hookMethod);
+            patched.Add(new KeyValuePair<MethodBase, MethodInfo>(method, hookMethod));
+            harmony.Patch(method, prefix: prefix ? hook : null,
+                postfix: !prefix && !transpiler ? hook : null, transpiler: transpiler ? hook : null);
+        }
+
+        internal static void EnsureConnected()
+        {
+            if (!enabled)
+            {
+                return;
+            }
+            requested = true;
+            ConnectApplication();
+        }
+
+        private static void ConnectApplication()
+        {
+            Waylith.EngineApplication current = Waylith.EngineApplication.Instance;
+            if (!ReferenceEquals(application, current))
+            {
+                if (application != null)
+                {
+                    application.PrePollEvents -= BeginFrame;
+                }
+                application = current;
+                if (application != null)
+                {
+                    application.PrePollEvents += BeginFrame;
                 }
             }
         }
 
         private static void BeginFrame(Waylith.EngineApplication app)
         {
-            // Polling precedes Unity's frame counter update; clear edges at the engine boundary.
-            DownButtons = 0;
-            EnsureConnected();
-        }
-
-        private static void OnMouseButton(GlfwWindow source, GlfwMouseButton button,
-            GlfwButtonAction action, GlfwModifier modifiers)
-        {
-            int index = (int)button;
-            if (index < 5 || index > 6 || !ReferenceEquals(source, window) || !source.IsFocused)
+            if (!requested)
             {
                 return;
             }
-
-            int bit = 1 << index;
-            if (action == GlfwButtonAction.Press)
+            PublishPending();
+            try
             {
-                DownButtons |= bit;
-                HeldButtons |= bit;
+                IWindow current = app.Window;
+                if (!ReferenceEquals(window, current))
+                {
+                    ReleaseRegistration();
+                    window = current;
+                    windowHandle = IntPtr.Zero;
+                    ResetState();
+                    registrationPending = true;
+                }
+                if (window == null || window.IsDisposed)
+                {
+                    return;
+                }
+                if (!window.IsFocused)
+                {
+                    ResetState();
+                    return;
+                }
+                if (windowHandle == IntPtr.Zero && window.NativeHandle is Win32WindowHandle native)
+                {
+                    windowHandle = native.Hwnd;
+                }
+                long now = Environment.TickCount64;
+                if (registrationPending || now >= nextMaintenance)
+                {
+                    registrationPending = false;
+                    nextMaintenance = now + 1000;
+                    MaintainRegistration();
+                    RemoveDisconnectedDevices();
+                }
             }
-            else
+            catch (Exception exception)
             {
-                HeldButtons &= ~bit;
+                Disable(exception);
             }
         }
 
-        private static void OnFocus(GlfwWindow source, GlfwFocusEvent focus)
+        private static bool ReadRegistration(out RawInputDevice registration)
         {
-            if (ReferenceEquals(source, window) && focus == GlfwFocusEvent.LostFocus)
+            registration = default;
+            uint size = (uint)Marshal.SizeOf<RawInputDevice>();
+            uint count = 0;
+            if (GetRegisteredRawInputDevices(null, ref count, size) == uint.MaxValue &&
+                Marshal.GetLastWin32Error() != 122)
             {
-                DownButtons = HeldButtons = 0;
+                throw new InvalidOperationException("Could not inspect raw mouse registration.");
             }
+            if (count == 0)
+            {
+                return false;
+            }
+            var devices = new RawInputDevice[count];
+            uint read = GetRegisteredRawInputDevices(devices, ref count, size);
+            if (read == uint.MaxValue)
+            {
+                throw new InvalidOperationException("Raw mouse registration changed while inspecting it.");
+            }
+            for (int i = 0; i < read; i++)
+            {
+                if (devices[i].UsagePage == 1 && devices[i].Usage == 2)
+                {
+                    registration = devices[i];
+                    return true;
+                }
+            }
+            // A whole-page registration also owns mouse reception; do not silently override it.
+            for (int i = 0; i < read; i++)
+            {
+                if (devices[i].UsagePage == 1 && devices[i].Usage == 0 && (devices[i].Flags & 0x20) != 0)
+                {
+                    registration = devices[i];
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static void MaintainRegistration()
+        {
+            // Registration is process-wide: never replace the game's or another mod's receiver/flags.
+            if (ReadRegistration(out RawInputDevice current))
+            {
+                if (ownedWindow != IntPtr.Zero &&
+                    (current.Target != ownedWindow || current.Flags != 0) &&
+                    !(bool)engineOwnsRegistration.GetValue(registrationOwner))
+                {
+                    ownedWindow = IntPtr.Zero;
+                    registrationOwner = null;
+                }
+                if ((current.Target != IntPtr.Zero && current.Target != windowHandle) ||
+                    (current.Flags & 0x30) == 0x10)
+                {
+                    // Releases now go elsewhere; never retain a button whose release we cannot see.
+                    ResetState();
+                }
+                return;
+            }
+            if (windowHandle == IntPtr.Zero)
+            {
+                return;
+            }
+            // A missing receiver may have lost a release before we could reconnect.
+            ResetState();
+            var device = new RawInputDevice { UsagePage = 1, Usage = 2, Target = windowHandle };
+            if (!RegisterRawInputDevices(ref device, 1, (uint)Marshal.SizeOf<RawInputDevice>()))
+            {
+                throw new InvalidOperationException("Could not register foreground raw mouse input.");
+            }
+            ownedWindow = windowHandle;
+            registrationOwner = window;
+        }
+
+        private static void ReleaseRegistration()
+        {
+            if (ownedWindow == IntPtr.Zero)
+            {
+                return;
+            }
+            // A locked cursor temporarily borrows/replaces our registration. Let the engine restore it first.
+            if (registrationOwner != null && (bool)engineOwnsRegistration.GetValue(registrationOwner))
+            {
+                return;
+            }
+            if (ReadRegistration(out RawInputDevice current) &&
+                current.Target == ownedWindow && current.Flags == 0)
+            {
+                var remove = new RawInputDevice { UsagePage = 1, Usage = 2, Flags = 1 };
+                RegisterRawInputDevices(ref remove, 1, (uint)Marshal.SizeOf<RawInputDevice>());
+            }
+            ownedWindow = IntPtr.Zero;
+            registrationOwner = null;
+        }
+
+        internal static void ObserveRawMouse(object source, IntPtr device, uint flags, uint rawButtons)
+        {
+            if (enabled && ReferenceEquals(source, window) && window.IsFocused)
+            {
+                ApplyRawButtons(device, flags, rawButtons);
+            }
+        }
+
+        internal static void ApplyRawButtons(IntPtr device, uint flags, uint rawButtons)
+        {
+            // Attribute-change packets contain no button state. ulButtons is NOT a button bitmap.
+            if ((flags & 4) != 0)
+            {
+                return;
+            }
+            int next = (int)rawButtons & ExtraInput.NativeButtons;
+            if (next == 0 && HeldButtons == 0)
+            {
+                return;
+            }
+            heldByDevice.TryGetValue(device, out int previous);
+            if (next == previous)
+            {
+                return;
+            }
+            pendingDown |= next & ~HeldButtons;
+            if (next == 0)
+            {
+                heldByDevice.Remove(device);
+            }
+            else
+            {
+                heldByDevice[device] = next;
+            }
+            RecalculateHeld();
+            ExtraMouseInputState.Invalidate();
+        }
+
+        private static void RecalculateHeld()
+        {
+            HeldButtons = 0;
+            foreach (int buttons in heldByDevice.Values)
+            {
+                HeldButtons |= buttons;
+            }
+        }
+
+        private static void RemoveDisconnectedDevices()
+        {
+            removedDevices.Clear();
+            foreach (IntPtr device in heldByDevice.Keys)
+            {
+                uint size = 0;
+                if (device != IntPtr.Zero &&
+                    GetRawInputDeviceInfo(device, 0x20000007, IntPtr.Zero, ref size) == uint.MaxValue)
+                {
+                    removedDevices.Add(device);
+                }
+            }
+            foreach (IntPtr device in removedDevices)
+            {
+                heldByDevice.Remove(device);
+            }
+            if (removedDevices.Count != 0)
+            {
+                RecalculateHeld();
+                ExtraMouseInputState.Invalidate();
+            }
+        }
+
+        internal static void ResetState()
+        {
+            heldByDevice.Clear();
+            pendingDown = 0;
+            DownButtons = HeldButtons = 0;
+            ExtraMouseInputState.Invalidate();
+        }
+
+        internal static void PublishPending()
+        {
+            DownButtons = pendingDown;
+            pendingDown = 0;
+            ExtraMouseInputState.Invalidate();
+        }
+
+        private static void OnFocus(object __instance, bool isFocused)
+        {
+            if (ReferenceEquals(__instance, window))
+            {
+                if (!isFocused)
+                {
+                    ResetState();
+                }
+                registrationPending = true;
+            }
+        }
+
+        private static void OnConstraintUpdated(object __instance)
+        {
+            if (!enabled && ReferenceEquals(__instance, registrationOwner))
+            {
+                try { ReleaseRegistration(); }
+                catch (Exception exception) { Disable(exception); }
+            }
+            if (ReferenceEquals(__instance, window))
+            {
+                registrationPending = true;
+            }
+        }
+
+        private static void OnWindowClosing(object __instance)
+        {
+            if (ReferenceEquals(__instance, registrationOwner))
+            {
+                try
+                {
+                    ReleaseRegistration();
+                }
+                catch (Exception exception)
+                {
+                    Disable(exception);
+                }
+            }
+            if (ReferenceEquals(__instance, window))
+            {
+                window = null;
+                windowHandle = IntPtr.Zero;
+                ResetState();
+            }
+        }
+
+        private static void Disable(Exception exception)
+        {
+            enabled = false;
+            if (application != null)
+            {
+                application.PrePollEvents -= BeginFrame;
+            }
+            try { ReleaseRegistration(); }
+            catch { /* Keep the original failure; never replace someone else's registration. */ }
+            ResetState();
+            if (!warned)
+            {
+                warned = true;
+                Log.Warning("[Extra Mouse Keybinds] Native Mouse5/6 input is unavailable: " + exception.Message);
+            }
+        }
+
+        private static IEnumerable<CodeInstruction> TranspileRawInput(
+            IEnumerable<CodeInstruction> instructions, MethodBase __originalMethod)
+        {
+            var code = new List<CodeInstruction>(instructions);
+            IList<LocalVariableInfo> locals = __originalMethod.GetMethodBody().LocalVariables;
+            int raw = -1, mouse = -1;
+            for (int i = 0; i < locals.Count; i++)
+            {
+                Type type = locals[i].LocalType;
+                if (type.FullName == "Waylith.Windowing.Backends.Win32.Interop.RAWINPUT") raw = i;
+                if (type.IsByRef && type.GetElementType().FullName ==
+                    "Waylith.Windowing.Backends.Win32.Interop.RAWMOUSE") mouse = i;
+            }
+            if (raw < 0 || mouse < 0)
+            {
+                throw new InvalidOperationException("The game's raw mouse input layout has changed.");
+            }
+            FieldInfo header = AccessTools.Field(locals[raw].LocalType, "header");
+            FieldInfo device = AccessTools.Field(header.FieldType, "hDevice");
+            FieldInfo value = AccessTools.Field(device.FieldType, "Value");
+            Type mouseType = locals[mouse].LocalType.GetElementType();
+            FieldInfo flags = AccessTools.Field(mouseType, "usFlags");
+            FieldInfo buttons = AccessTools.Field(mouseType, "ulRawButtons");
+            if (value == null || flags == null || buttons == null)
+            {
+                throw new InvalidOperationException("The game's raw mouse fields have changed.");
+            }
+            int index = -1;
+            for (int i = 0; i < code.Count; i++)
+            {
+                if (StoredLocal(code[i]) != mouse) continue;
+                if (index >= 0) throw new InvalidOperationException("Ambiguous raw mouse input entry.");
+                index = i;
+            }
+            if (index < 0) throw new InvalidOperationException("Raw mouse input entry was not found.");
+            // Copy numeric fields from the existing successful read, before zero movement can return.
+            code.InsertRange(index + 1, new[]
+            {
+                new CodeInstruction(OpCodes.Ldarg_0),
+                new CodeInstruction(OpCodes.Ldloca, (short)raw),
+                new CodeInstruction(OpCodes.Ldflda, header),
+                new CodeInstruction(OpCodes.Ldflda, device),
+                new CodeInstruction(OpCodes.Ldfld, value),
+                new CodeInstruction(OpCodes.Conv_I),
+                new CodeInstruction(OpCodes.Ldloc, (short)mouse),
+                new CodeInstruction(OpCodes.Ldfld, flags),
+                new CodeInstruction(OpCodes.Ldloc, (short)mouse),
+                new CodeInstruction(OpCodes.Ldfld, buttons),
+                new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(ExtraMouseButtons17), nameof(ObserveRawMouse)))
+            });
+            return code;
+        }
+
+        private static int StoredLocal(CodeInstruction instruction)
+        {
+            if (instruction.opcode == OpCodes.Stloc_0) return 0;
+            if (instruction.opcode == OpCodes.Stloc_1) return 1;
+            if (instruction.opcode == OpCodes.Stloc_2) return 2;
+            if (instruction.opcode == OpCodes.Stloc_3) return 3;
+            if (instruction.opcode != OpCodes.Stloc && instruction.opcode != OpCodes.Stloc_S) return -1;
+            if (instruction.operand is LocalBuilder local) return local.LocalIndex;
+            return Convert.ToInt32(instruction.operand);
         }
     }
 #endif
@@ -393,20 +958,26 @@ namespace ExtraMouseKeybinds
         {
             Settings = GetSettings<ExtraMouseKeybindsSettings>();
             RefreshKeyboardRepeatSettings();
-            new Harmony("KRWF.extramousekeybinds").PatchAll();
+            var harmony = new Harmony("KRWF.extramousekeybinds");
+            harmony.PatchAll(typeof(ExtraMouseKeybindsMod).Assembly);
+#if RIMWORLD_1_7
+            ExtraMouseClickState17.Initialize(harmony);
+            ExtraMouseButtons17.Initialize(harmony);
+#endif
         }
 
-        private void CheckboxLeft(Listing_Standard listing, string label, ref bool value)
+        private static void CheckboxLeft(Listing_Standard listing, int button, ref bool value)
         {
-            float rowHeight = Mathf.Max(24f, Text.CalcHeight(label, Mathf.Max(1f, listing.ColumnWidth - 30f)));
+            string label = ExtraMouseSettingsLayout.ButtonLabel(button);
+            float rowHeight = ExtraMouseSettingsLayout.CheckboxRowHeight(label, listing.ColumnWidth);
             Rect row = listing.GetRect(rowHeight);
 
-            Rect checkboxRect = new Rect(row.x, row.y, 24f, 24f);
-            Rect labelRect = new Rect(row.x + 30f, row.y, row.width - 30f, row.height);
+            const float offset = ExtraMouseSettingsLayout.CheckboxLabelOffset;
+            Rect labelRect = new Rect(row.x + offset, row.y, row.width - offset, row.height);
 
             Widgets.CheckboxDraw(
-                checkboxRect.x,
-                checkboxRect.y,
+                row.x,
+                row.y,
                 value,
                 disabled: false
             );
@@ -422,6 +993,14 @@ namespace ExtraMouseKeybinds
                 else
                     SoundDefOf.Checkbox_TurnedOff.PlayOneShotOnCamera();
             }
+        }
+
+        private bool ResetButton(Listing_Standard listing)
+        {
+            listing.Gap(ExtraMouseSettingsLayout.ResetSpacing);
+            Rect rect = listing.GetRect(ExtraMouseSettingsLayout.ResetHeight);
+            rect.width = settingsResetWidth;
+            return Widgets.ButtonText(rect, "Reset".Translate());
         }
 
         public static bool ShouldIgnoreTabClose(int button)
@@ -557,22 +1136,15 @@ namespace ExtraMouseKeybinds
 
             listing.Label("KRWF_EMK_CameraDollyButtons".Translate());
 
-            //listing.Gap(6f);
-            //listing.Label("KRWF_EMK_DollyDescription".Translate());
+            CheckboxLeft(listing, 0, ref Settings.dollyMouse0);
+            CheckboxLeft(listing, 1, ref Settings.dollyMouse1);
+            CheckboxLeft(listing, 2, ref Settings.dollyMouse2);
+            CheckboxLeft(listing, 3, ref Settings.dollyMouse3);
+            CheckboxLeft(listing, 4, ref Settings.dollyMouse4);
+            CheckboxLeft(listing, 5, ref Settings.dollyMouse5);
+            CheckboxLeft(listing, 6, ref Settings.dollyMouse6);
 
-            //listing.Gap(6f);
-            CheckboxLeft(listing, "KRWF_EMK_m0Click".Translate(), ref Settings.dollyMouse0);
-            CheckboxLeft(listing, "KRWF_EMK_m1Click".Translate(), ref Settings.dollyMouse1);
-            CheckboxLeft(listing, "KRWF_EMK_m2Click".Translate(), ref Settings.dollyMouse2);
-            CheckboxLeft(listing, "KRWF_EMK_m3Click".Translate(), ref Settings.dollyMouse3);
-            CheckboxLeft(listing, "KRWF_EMK_m4Click".Translate(), ref Settings.dollyMouse4);
-            CheckboxLeft(listing, "KRWF_EMK_m5Click".Translate(), ref Settings.dollyMouse5);
-            CheckboxLeft(listing, "KRWF_EMK_m6Click".Translate(), ref Settings.dollyMouse6);
-
-            listing.Gap(2f);
-            Rect resetDollyRect = listing.GetRect(28f);
-            resetDollyRect.width = settingsResetWidth;
-            if (Widgets.ButtonText(resetDollyRect, "Reset".Translate()))
+            if (ResetButton(listing))
             {
                 Settings.dollyMouse0 = false;
                 Settings.dollyMouse1 = false;
@@ -597,10 +1169,7 @@ namespace ExtraMouseKeybinds
             DrawDollyKeyButton(keyA, true);
             DrawDollyKeyButton(keyB, false);
 
-            listing.Gap(2f);
-            Rect resetKeysRect = listing.GetRect(ExtraMouseSettingsLayout.ResetHeight);
-            resetKeysRect.width = settingsResetWidth;
-            if (Widgets.ButtonText(resetKeysRect, "Reset".Translate()))
+            if (ResetButton(listing))
             {
                 Settings.dollyKeyA = KeyCode.None;
                 Settings.dollyKeyB = KeyCode.None;
@@ -614,16 +1183,12 @@ namespace ExtraMouseKeybinds
 
             listing.Label("KRWF_EMK_DisableTabClosing".Translate());
 
-            //listing.Gap(6f);
-            CheckboxLeft(listing, "KRWF_EMK_m3Click".Translate(), ref Settings.closeTabMouse3);
-            CheckboxLeft(listing, "KRWF_EMK_m4Click".Translate(), ref Settings.closeTabMouse4);
-            CheckboxLeft(listing, "KRWF_EMK_m5Click".Translate(), ref Settings.closeTabMouse5);
-            CheckboxLeft(listing, "KRWF_EMK_m6Click".Translate(), ref Settings.closeTabMouse6);
+            CheckboxLeft(listing, 3, ref Settings.closeTabMouse3);
+            CheckboxLeft(listing, 4, ref Settings.closeTabMouse4);
+            CheckboxLeft(listing, 5, ref Settings.closeTabMouse5);
+            CheckboxLeft(listing, 6, ref Settings.closeTabMouse6);
 
-            listing.Gap(2f);
-            Rect resetCloseTabRect = listing.GetRect(28f);
-            resetCloseTabRect.width = settingsResetWidth;
-            if (Widgets.ButtonText(resetCloseTabRect, "Reset".Translate()))
+            if (ResetButton(listing))
             {
                 Settings.closeTabMouse3 = false;
                 Settings.closeTabMouse4 = false;
@@ -637,16 +1202,12 @@ namespace ExtraMouseKeybinds
 
             listing.Label("KRWF_EMK_HoldInputMode".Translate());
 
-            //listing.Gap(6f);
-            CheckboxLeft(listing, "KRWF_EMK_m3Click".Translate(), ref Settings.holdMouse3);
-            CheckboxLeft(listing, "KRWF_EMK_m4Click".Translate(), ref Settings.holdMouse4);
-            CheckboxLeft(listing, "KRWF_EMK_m5Click".Translate(), ref Settings.holdMouse5);
-            CheckboxLeft(listing, "KRWF_EMK_m6Click".Translate(), ref Settings.holdMouse6);
+            CheckboxLeft(listing, 3, ref Settings.holdMouse3);
+            CheckboxLeft(listing, 4, ref Settings.holdMouse4);
+            CheckboxLeft(listing, 5, ref Settings.holdMouse5);
+            CheckboxLeft(listing, 6, ref Settings.holdMouse6);
 
-            listing.Gap(2f);
-            Rect resetHoldRect = listing.GetRect(28f);
-            resetHoldRect.width = settingsResetWidth;
-            if (Widgets.ButtonText(resetHoldRect, "Reset".Translate()))
+            if (ResetButton(listing))
             {
                 Settings.holdMouse3 = false;
                 Settings.holdMouse4 = false;
@@ -717,8 +1278,8 @@ namespace ExtraMouseKeybinds
         private void SetDollyKey(bool primary, KeyCode key, ExtraModifier modifier = ExtraModifier.Default)
         {
             modifier = key == KeyCode.None ? ExtraModifier.Default :
-                modifier & (ExtraModifier.Ctrl | ExtraModifier.Alt | ExtraModifier.Shift) &
-                ~ExtraCameraKeyboardInput.KeyModifier(key);
+                modifier & ExtraInput.Modifiers &
+                ~ExtraInput.KeyModifier(key);
             if (primary)
             {
                 Settings.dollyKeyA = key;
@@ -736,7 +1297,8 @@ namespace ExtraMouseKeybinds
     }
 
     [HarmonyPatch(typeof(Dialog_DefineBinding), nameof(Dialog_DefineBinding.DoWindowContents))]
-    public static class Patch_DialogDefineBinding_DoWindowContents    {
+    public static class Patch_DialogDefineBinding_DoWindowContents
+    {
 
         private static readonly AccessTools.FieldRef<Dialog_DefineBinding, KeyPrefsData> KeyPrefsDataRef =
             AccessTools.FieldRefAccess<Dialog_DefineBinding, KeyPrefsData>("keyPrefsData");
@@ -747,6 +1309,16 @@ namespace ExtraMouseKeybinds
         private static readonly AccessTools.FieldRef<Dialog_DefineBinding, KeyPrefs.BindingSlot> SlotRef =
             AccessTools.FieldRefAccess<Dialog_DefineBinding, KeyPrefs.BindingSlot>("slot");
 
+#if RIMWORLD_1_7
+        private static readonly AccessTools.FieldRef<Dialog_DefineBinding, int> OpenFrameRef =
+            AccessTools.DeclaredField(typeof(Dialog_DefineBinding), "openFrame")?.FieldType == typeof(int)
+                ? AccessTools.FieldRefAccess<Dialog_DefineBinding, int>("openFrame") : null;
+#endif
+        private static readonly Func<KeyPrefsData, KeyBindingDef, KeyCode, IEnumerable<KeyBindingDef>> Conflicts =
+            AccessTools.MethodDelegate<Func<KeyPrefsData, KeyBindingDef, KeyCode, IEnumerable<KeyBindingDef>>>(
+                AccessTools.Method(typeof(KeyPrefsData), "ConflictingBindings",
+                    new[] { typeof(KeyBindingDef), typeof(KeyCode) }));
+
         private static void EraseConflictingBinding(
             KeyPrefsData keyPrefsData,
             KeyBindingDef newDef,
@@ -754,27 +1326,23 @@ namespace ExtraMouseKeybinds
             KeyCode newKey,
             ExtraModifier newModifier)
         {
-            foreach (KeyBindingDef oldDef in DefDatabase<KeyBindingDef>.AllDefs)
+            // Vanilla excludes the current definition, so also check its opposite slot.
+            KeyPrefs.BindingSlot other = newSlot == KeyPrefs.BindingSlot.A ? KeyPrefs.BindingSlot.B : KeyPrefs.BindingSlot.A;
+            EraseConflictingSlot(keyPrefsData, newDef, other, newKey, newModifier);
+            foreach (KeyBindingDef oldDef in Conflicts(keyPrefsData, newDef, newKey))
             {
-                EraseConflictingSlot(keyPrefsData, newDef, newSlot, oldDef, KeyPrefs.BindingSlot.A, newKey, newModifier);
-                EraseConflictingSlot(keyPrefsData, newDef, newSlot, oldDef, KeyPrefs.BindingSlot.B, newKey, newModifier);
+                EraseConflictingSlot(keyPrefsData, oldDef, KeyPrefs.BindingSlot.A, newKey, newModifier);
+                EraseConflictingSlot(keyPrefsData, oldDef, KeyPrefs.BindingSlot.B, newKey, newModifier);
             }
         }
                 
         private static void EraseConflictingSlot(
             KeyPrefsData keyPrefsData,
-            KeyBindingDef newDef,
-            KeyPrefs.BindingSlot newSlot,
             KeyBindingDef oldDef,
             KeyPrefs.BindingSlot oldSlot,
             KeyCode newKey,
             ExtraModifier newModifier)
         {
-            if (oldDef == newDef && oldSlot == newSlot)
-            {
-                return;
-            }
-
             KeyCode oldKey = keyPrefsData.GetBoundKeyCode(oldDef, oldSlot);
 
             if (oldKey != newKey)
@@ -789,8 +1357,9 @@ namespace ExtraMouseKeybinds
                 return;
             }
 
-            keyPrefsData.SetBinding(oldDef, oldSlot, KeyCode.None);
-            ExtraBindingModifierState.Set(oldDef, oldSlot, ExtraModifier.Default);
+            if (!keyPrefsData.SetBinding(oldDef, oldSlot, KeyCode.None)) return;
+            if (!ReferenceEquals(keyPrefsData, ExtraBindingModifierState.EditingData))
+                ExtraBindingModifierState.Set(oldDef, oldSlot, ExtraModifier.Default);
 
             Messages.Message(
                 "KeyBindingOverwritten".Translate(oldDef.LabelCap),
@@ -800,78 +1369,110 @@ namespace ExtraMouseKeybinds
         }
 
         private static int lastBindingHandledFrame = -1;
-        private static ExtraModifier selectedModifier = ExtraModifier.Default;
+        private static int selectorClickFrame = -1;
+        private static ExtraModifier selectedModifier;
         private static Dialog_DefineBinding currentDialog;
 
         public static bool Prefix(Dialog_DefineBinding __instance, Rect inRect)
         {
             Event ev = Event.current;
-
+            int frame = Time.frameCount;
             if (!ReferenceEquals(currentDialog, __instance))
             {
                 currentDialog = __instance;
                 selectedModifier = ExtraModifier.Default;
-                lastBindingHandledFrame = -1;
+                selectorClickFrame = lastBindingHandledFrame = -1;
+                ExtraInput.Connect(ExtraInput.ExtraButtons);
             }
 
-            if (lastBindingHandledFrame == Time.frameCount)
-            {
-                if (ev != null)
-                {
-                    ev.Use();
-                }
+            if (lastBindingHandledFrame == frame) return false;
+            if (ev == null) return true;
+            if (ev.type == EventType.KeyDown && ev.keyCode == KeyCode.Escape) return true;
 
+            bool overSelector = GetModifierRect(inRect).Contains(ev.mousePosition);
+            if (overSelector && ev.type == EventType.MouseDown)
+            {
+                // Let the selector in Postfix receive the unconsumed press and release.
+                selectorClickFrame = frame;
                 return false;
             }
 
-            if (ev != null && ev.type == EventType.KeyDown && ev.keyCode == KeyCode.Escape)
-            {
-                selectedModifier = ExtraModifier.Default;
-                return true;
-            }
+#if RIMWORLD_1_7
+            // The game's dialog also polls mouse buttons on Repaint, even after Event.Use().
+            if (overSelector && ev.type == EventType.Repaint && Input.GetMouseButtonDown(0))
+                selectorClickFrame = frame;
 
-            KeyBindingDef keyDef = KeyDefRef(__instance);
-            KeyPrefs.BindingSlot slot = SlotRef(__instance);
+            // Earlier 1.7 builds lack the vanilla capture helper and need the direct input path.
+            if (Patch_DialogDefineBinding_Apply.ApplyMethod != null &&
+                (ev.type == EventType.KeyDown || ev.type == EventType.MouseDown)) return true;
+            if (OpenFrameRef != null && frame <= OpenFrameRef(__instance)) return true;
+#endif
+            if (selectorClickFrame == frame) return true;
 
-            Rect modifierRect = GetModifierRect(inRect);
+            KeyCode key = DetectInputKey(ev);
+            if (key == KeyCode.None) return true;
 
-            if (ev != null && ev.type == EventType.MouseDown && modifierRect.Contains(ev.mousePosition))
-            {
-                return true;
-            }
-
-            KeyCode keyCode = DetectInputKey(ev);
-
-            if (keyCode == KeyCode.None)
-            {
-                return true;
-            }
-
-            KeyPrefsData keyPrefsData = KeyPrefsDataRef(__instance);
-
-            ExtraModifier modifierToSave = selectedModifier;
-
-            EraseConflictingBinding(keyPrefsData, keyDef, slot, keyCode, modifierToSave);
-
-            if (!keyPrefsData.SetBinding(keyDef, slot, keyCode))
-            {
-                return true;
-            }
-
-            SaveModifier(keyDef, slot, modifierToSave);
-
-            lastBindingHandledFrame = Time.frameCount;
-
-            if (ev != null)
-            {
-                ev.Use();
-            }
-
-            __instance.Close();
-
-            selectedModifier = ExtraModifier.Default;
-
+            // Extra hardware edges may have no corresponding GUI event. Never consume an unrelated event.
+            Bind(__instance, key);
+            if (ExtraInput.EventKey(ev) == key) ev.Use();
             return false;
+        }
+
+#if RIMWORLD_1_7
+        internal static bool AllowVanillaBinding(Dialog_DefineBinding dialog, KeyCode key)
+        {
+            if (key == KeyCode.Escape || key == KeyCode.None) return true;
+            int frame = Time.frameCount;
+            if (ReferenceEquals(currentDialog, dialog) &&
+                (lastBindingHandledFrame == frame || (selectorClickFrame == frame && ExtraInput.MouseMask(key) != 0)))
+                return false;
+
+            KeyPrefsData data = KeyPrefsDataRef(dialog);
+            KeyBindingDef def = KeyDefRef(dialog);
+            KeyPrefs.BindingSlot other = SlotRef(dialog) == KeyPrefs.BindingSlot.A
+                ? KeyPrefs.BindingSlot.B : KeyPrefs.BindingSlot.A;
+
+            // Leave unrelated plain keys to vanilla, even if other shortcuts use modifiers.
+            if (selectedModifier == ExtraModifier.Default &&
+                data.GetBoundKeyCode(def, other) != key && !HasModifiedConflict(data, def, key))
+            {
+                lastBindingHandledFrame = frame;
+                return true;
+            }
+
+            Bind(dialog, key);
+            return false;
+        }
+
+        private static bool HasModifiedConflict(KeyPrefsData data, KeyBindingDef def, KeyCode key)
+        {
+            if (!(ExtraBindingModifierState.WorkingModifiers?.Count > 0)) return false;
+            foreach (KeyBindingDef conflict in Conflicts(data, def, key))
+            {
+                if ((data.GetBoundKeyCode(conflict, KeyPrefs.BindingSlot.A) == key &&
+                     ExtraBindingModifierState.Get(conflict, KeyPrefs.BindingSlot.A) != ExtraModifier.Default) ||
+                    (data.GetBoundKeyCode(conflict, KeyPrefs.BindingSlot.B) == key &&
+                     ExtraBindingModifierState.Get(conflict, KeyPrefs.BindingSlot.B) != ExtraModifier.Default))
+                    return true;
+            }
+            return false;
+        }
+#endif
+
+        private static void Bind(Dialog_DefineBinding dialog, KeyCode key)
+        {
+            KeyPrefsData data = KeyPrefsDataRef(dialog);
+            KeyBindingDef def = KeyDefRef(dialog);
+            KeyPrefs.BindingSlot slot = SlotRef(dialog);
+            ExtraModifier modifier = selectedModifier & ~ExtraInput.KeyModifier(key);
+            if (!data.keyPrefs.ContainsKey(def)) return;
+
+            EraseConflictingBinding(data, def, slot, key, modifier);
+            if (!data.SetBinding(def, slot, key)) return;
+            ExtraBindingModifierState.Set(def, slot, modifier);
+            lastBindingHandledFrame = Time.frameCount;
+            selectedModifier = ExtraModifier.Default;
+            dialog.Close();
         }
 
         public static void Postfix(Rect inRect)
@@ -923,11 +1524,6 @@ namespace ExtraMouseKeybinds
             }
         }
 
-        private static void SaveModifier(KeyBindingDef keyDef, KeyPrefs.BindingSlot slot, ExtraModifier modifier)
-        {
-            ExtraBindingModifierState.Set(keyDef, slot, modifier);
-        }
-
         public static string MakeBindingId(KeyBindingDef keyDef, KeyPrefs.BindingSlot slot)
         {
             return keyDef.defName + "|" + slot.ToString();
@@ -935,90 +1531,49 @@ namespace ExtraMouseKeybinds
 
         private static KeyCode DetectInputKey(Event ev)
         {
-            if (ev != null)
+            KeyCode key = ExtraInput.EventKey(ev);
+            if (key != KeyCode.None)
             {
-                if (ev.type == EventType.KeyDown && ev.keyCode != KeyCode.None)
-                {
-                    if (ev.keyCode == KeyCode.Escape)
-                    {
-                        return KeyCode.None;
-                    }
-
-                    if (IsPureModifier(ev.keyCode))
-                    {
-                        return KeyCode.None;
-                    }
-
-                    return ev.keyCode;
-                }
-
-                if (ev.type == EventType.MouseDown)
-                {
-                    return MouseButtonToKeyCode(ev.button);
-                }
+                return key == KeyCode.Escape || ExtraInput.KeyModifier(key) != ExtraModifier.Default
+                    ? KeyCode.None : key;
             }
 
-            return DetectMouseKeyGlobal();
-        }
-
-        private static KeyCode DetectMouseKeyGlobal()
-        {
-#if RIMWORLD_1_7
-            ExtraMouseButtons17.EnsureConnected();
-#endif
+            // Do not capture the left click that opened the dialog or selected a modifier.
+            ExtraInput.Connect(ExtraInput.ExtraButtons);
             for (int i = 1; i <= 6; i++)
             {
-                if (Input.GetMouseButtonDown(i)
-#if RIMWORLD_1_7
-                    || (ExtraMouseButtons17.DownButtons & (1 << i)) != 0
-#endif
-                    )
-                {
-                    return MouseButtonToKeyCode(i);
-                }
+                if (ExtraInput.Pressed(i)) return ExtraInput.MouseKey(i);
             }
-
             return KeyCode.None;
         }
+    }
 
-        private static bool IsPureModifier(KeyCode keyCode)
-        {
-            return keyCode == KeyCode.LeftControl ||
-                   keyCode == KeyCode.RightControl ||
-                   keyCode == KeyCode.LeftAlt ||
-                   keyCode == KeyCode.RightAlt ||
-                   keyCode == KeyCode.LeftShift ||
-                   keyCode == KeyCode.RightShift;
-        }
+#if RIMWORLD_1_7
+    [HarmonyPatch]
+    internal static class Patch_DialogDefineBinding_Apply
+    {
+        internal static readonly MethodInfo ApplyMethod = AccessTools.DeclaredMethod(
+            typeof(Dialog_DefineBinding), "ApplyBindingAndClose", new[] { typeof(KeyCode) });
 
-        private static KeyCode MouseButtonToKeyCode(int button)
+        private static bool Prepare() => ApplyMethod != null;
+        private static MethodBase TargetMethod() => ApplyMethod;
+
+        private static bool Prefix(Dialog_DefineBinding __instance, KeyCode __0)
         {
-            switch (button)
-            {
-                case 0: return KeyCode.Mouse0;
-                case 1: return KeyCode.Mouse1;
-                case 2: return KeyCode.Mouse2;
-                case 3: return KeyCode.Mouse3;
-                case 4: return KeyCode.Mouse4;
-                case 5: return KeyCode.Mouse5;
-                case 6: return KeyCode.Mouse6;
-                default: return KeyCode.None;
-            }
+            return Patch_DialogDefineBinding_DoWindowContents.AllowVanillaBinding(__instance, __0);
         }
     }
+#endif
 
     [HarmonyPatch(typeof(KeyBindingDef), "get_KeyDownEvent")]
     public static class Patch_KeyBindingDef_KeyDownEvent
     {
-        private const ExtraModifier SupportedModifiers =
-            ExtraModifier.Ctrl | ExtraModifier.Alt | ExtraModifier.Shift;
-
         private static int handledFrame = -1;
         private static readonly HashSet<KeyBindingDef> handledBindings = new HashSet<KeyBindingDef>();
 
         private static int cachedInputFrame = -1;
         private static bool mouseInputSampled;
-        private static readonly HashSet<KeyCode> cachedKeys = new HashSet<KeyCode>();
+        private static int sharedMouseInputs;
 
         private static bool managedKeyCacheValid;
         private static KeyPrefsData cachedKeyPrefsData;
@@ -1058,42 +1613,11 @@ namespace ExtraMouseKeybinds
             return !handledBindings.Add(keyDef);
         }
 
-        private static KeyCode MouseButtonToKeyCode(int button)
-        {
-            switch (button)
-            {
-                case 0: return KeyCode.Mouse0;
-                case 1: return KeyCode.Mouse1;
-                case 2: return KeyCode.Mouse2;
-                case 3: return KeyCode.Mouse3;
-                case 4: return KeyCode.Mouse4;
-                case 5: return KeyCode.Mouse5;
-                case 6: return KeyCode.Mouse6;
-                default: return KeyCode.None;
-            }
-        }
-        private static bool IsMouseKey(KeyCode keyCode)
-        {
-            return
-                   keyCode == KeyCode.Mouse0 ||
-                   keyCode == KeyCode.Mouse1 ||
-                   keyCode == KeyCode.Mouse2 ||
-                   keyCode == KeyCode.Mouse3 ||
-                   keyCode == KeyCode.Mouse4 ||
-                   keyCode == KeyCode.Mouse5 ||
-                   keyCode == KeyCode.Mouse6;
-        }
-
-        private static int MouseKeyToButtonMask(KeyCode keyCode)
-        {
-            return IsMouseKey(keyCode) ? 1 << ((int)keyCode - (int)KeyCode.Mouse0) : 0;
-        }
-
         private static bool IsRelevantInputKey(KeyCode keyCode)
         {
             // A base key must be checked even without its modifier, to suppress vanilla's false match.
             return modifierManagedKeys.Contains(keyCode) ||
-                   (managedMouseButtonsMask & MouseKeyToButtonMask(keyCode)) != 0;
+                   (managedMouseButtonsMask & ExtraInput.MouseMask(keyCode)) != 0;
         }
 
         public static void Postfix(KeyBindingDef __instance, ref bool __result)
@@ -1110,7 +1634,7 @@ namespace ExtraMouseKeybinds
             Event ev = Event.current;
 
             // No relevant input: do not look up every individual key binding.
-            if (!HasRelevantInput(ev) ||
+            if (!HasRelevantInput(ev, out KeyCode eventKey) ||
                 !managedBindings.TryGetValue(__instance, out RuntimeBinding binding))
             {
                 return;
@@ -1119,23 +1643,26 @@ namespace ExtraMouseKeybinds
             KeyCode keyA = binding.keyA;
             KeyCode keyB = binding.keyB;
 
-            // Keep keyboard event collection in its original order; mouse chords also use raw input.
-            HashSet<KeyCode> currentKeys = DetectCurrentKeys(ev);
-
-            bool matchedCustomA = binding.customA && currentKeys.Contains(keyA);
-            bool matchedCustomB = binding.customB && currentKeys.Contains(keyB);
+            // A GUI key is valid only for the current event. An unrelated lookup must not
+            // keep it alive across Event.Use(). Only physical mouse input is shared.
+            int mouse = DetectCurrentKeys();
+            bool matchedCustomA = binding.customA &&
+                (keyA == eventKey || (mouse & ExtraInput.MouseMask(keyA)) != 0);
+            bool matchedCustomB = binding.customB &&
+                (keyB == eventKey || (mouse & ExtraInput.MouseMask(keyB)) != 0);
 
             if (!matchedCustomA && !matchedCustomB)
             {
                 return;
             }
 
-            bool customInputBlocked = CustomInputBlocked(ev, keyA, keyB);
-
-            bool customResult =
-                !customInputBlocked &&
-                ((matchedCustomA && ModifierMatches(binding.modifierA)) ||
-                 (matchedCustomB && ModifierMatches(binding.modifierB)));
+            bool customResult = false;
+            if (!CustomInputBlocked(ev, keyA, keyB))
+            {
+                ExtraModifier held = ExtraInput.HeldModifiers();
+                customResult = (matchedCustomA && ExtraInput.Matches(keyA, binding.modifierA, held)) ||
+                               (matchedCustomB && ExtraInput.Matches(keyB, binding.modifierB, held));
+            }
 
             bool unmanagedVanillaResult =
                 __result &&
@@ -1198,25 +1725,19 @@ namespace ExtraMouseKeybinds
             {
                 RuntimeBinding binding = pair.Value;
 
-                binding.customA =
-                    IsMouseKey(binding.keyA) ||
-                    binding.modifierA != ExtraModifier.Default ||
-                    modifierManagedKeys.Contains(binding.keyA);
-
-                binding.customB =
-                    IsMouseKey(binding.keyB) ||
-                    binding.modifierB != ExtraModifier.Default ||
-                    modifierManagedKeys.Contains(binding.keyB);
+                binding.customA = ExtraInput.MouseMask(binding.keyA) != 0 || modifierManagedKeys.Contains(binding.keyA);
+                binding.customB = ExtraInput.MouseMask(binding.keyB) != 0 || modifierManagedKeys.Contains(binding.keyB);
 
                 if (binding.customA || binding.customB)
                 {
                     managedBindings[pair.Key] = binding;
-                    managedMouseButtonsMask |= MouseKeyToButtonMask(binding.keyA) |
-                                               MouseKeyToButtonMask(binding.keyB);
+                    managedMouseButtonsMask |= ExtraInput.MouseMask(binding.keyA) |
+                                               ExtraInput.MouseMask(binding.keyB);
                 }
             }
 
             ExtraMouseKeybindsMod.PruneMouseRepeatState(managedMouseButtonsMask);
+            sharedMouseInputs = 0;
             mouseInputSampled = false;
             managedKeyCacheValid = true;
         }
@@ -1234,8 +1755,8 @@ namespace ExtraMouseKeybinds
         private static void AddSharedMouseChord(KeyCode keyCode, ExtraModifier modifier)
         {
             // Extra buttons already have raw-input polling. Only registered chords extend it to Mouse0-2.
-            int buttonMask = MouseKeyToButtonMask(keyCode) & 0x07;
-            int modifierIndex = (int)(modifier & SupportedModifiers);
+            int buttonMask = ExtraInput.MouseMask(keyCode) & ExtraInput.BasicButtons;
+            int modifierIndex = (int)(modifier & ExtraInput.Modifiers);
 
             if (buttonMask == 0 || modifierIndex == 0)
             {
@@ -1246,127 +1767,60 @@ namespace ExtraMouseKeybinds
             sharedMouseChordButtonsByModifier[modifierIndex] |= buttonMask;
         }
 
-        private static bool HasRelevantInput(Event ev)
+        private static bool HasRelevantInput(Event ev, out KeyCode eventKey)
         {
             int frame = ExtraMouseInputState.Refresh(managedMouseButtonsMask);
-
             if (cachedInputFrame != frame)
             {
                 cachedInputFrame = frame;
                 mouseInputSampled = false;
-                cachedKeys.Clear();
+                sharedMouseInputs = 0;
             }
 
-            EventType eventType = ev != null ? ev.type : EventType.Ignore;
+            eventKey = ExtraInput.EventKey(ev);
+            if (eventKey != KeyCode.None && !IsRelevantInputKey(eventKey))
+                eventKey = KeyCode.None;
+            if (eventKey != KeyCode.None || sharedMouseInputs != 0) return true;
 
-            // GUI events and already-collected input can outlive a physical press in this frame.
-            if (!ExtraMouseInputState.AnyInput &&
-                eventType != EventType.KeyDown && eventType != EventType.MouseDown &&
-                cachedKeys.Count == 0)
-            {
-                if (!mouseInputSampled)
-                {
-                    ExtraMouseKeybindsMod.ClearMouseRepeatState();
-                    mouseInputSampled = true;
-                }
+            // A held button may not repeat this frame. Do not reopen the gate for each getter.
+            if (mouseInputSampled) return false;
 
-                return false;
-            }
-
-            if (cachedKeys.Count != 0)
+            int down = ExtraMouseInputState.DownButtons;
+            if ((down & sharedMouseChordButtonsMask) != 0 ||
+                ((down | ExtraMouseInputState.HeldButtons) & managedMouseButtonsMask & ExtraInput.ExtraButtons) != 0)
             {
                 return true;
             }
 
-            if (eventType == EventType.KeyDown &&
-                ev.keyCode != KeyCode.None && IsRelevantInputKey(ev.keyCode))
-            {
-                return true;
-            }
-
-            if (eventType == EventType.MouseDown &&
-                IsRelevantInputKey(MouseButtonToKeyCode(ev.button)))
-            {
-                return true;
-            }
-
-            // A registered mouse chord can share a click even after another UI consumes the GUI event.
-            if ((ExtraMouseInputState.DownButtons & sharedMouseChordButtonsMask) != 0 ||
-                ((ExtraMouseInputState.DownButtons | ExtraMouseInputState.HeldButtons) &
-                 managedMouseButtonsMask & 0x78) != 0)
-            {
-                return true;
-            }
-
-            if (!mouseInputSampled)
-            {
-                ExtraMouseKeybindsMod.ClearMouseRepeatState();
-                mouseInputSampled = true;
-            }
-
+            ExtraMouseKeybindsMod.ClearMouseRepeatState();
+            mouseInputSampled = true;
             return false;
         }
 
-        private static HashSet<KeyCode> DetectCurrentKeys(Event ev)
+        private static int DetectCurrentKeys()
         {
-            // HasRelevantInput prepared the frame, but deliberately did not collect GUI events.
-            EventType eventType = ev != null ? ev.type : EventType.Ignore;
+            if (mouseInputSampled) return sharedMouseInputs;
+            mouseInputSampled = true;
 
-            if (eventType == EventType.KeyDown)
+            int down = ExtraMouseInputState.DownButtons;
+            int shared = down & sharedMouseChordButtonsMask;
+            if (shared != 0)
             {
-                KeyCode keyCode = ev.keyCode;
-
-                if (keyCode != KeyCode.None && IsRelevantInputKey(keyCode))
-                {
-                    cachedKeys.Add(keyCode);
-                }
-            }
-            else if (eventType == EventType.MouseDown)
-            {
-                KeyCode mouseKey = MouseButtonToKeyCode(ev.button);
-
-                if (mouseKey != KeyCode.None && IsRelevantInputKey(mouseKey))
-                {
-                    cachedKeys.Add(mouseKey);
-                }
+                // Basic clicks pass through Used only for the exact registered chord.
+                shared &= sharedMouseChordButtonsByModifier[(int)ExtraInput.HeldModifiers()];
             }
 
-            if (!mouseInputSampled)
+            for (int button = 3; button <= 6; button++)
             {
-                mouseInputSampled = true;
-
-                int sharedClicks = ExtraMouseInputState.DownButtons & sharedMouseChordButtonsMask;
-
-                if (sharedClicks != 0)
+                int bit = 1 << button;
+                if ((managedMouseButtonsMask & bit) != 0 &&
+                    ExtraMouseKeybindsMod.MouseButtonInputActive(button, (down & bit) != 0,
+                        (ExtraMouseInputState.HeldButtons & bit) != 0))
                 {
-                    // Exact registered modifiers only: do not revive plain clicks or unrelated chords.
-                    sharedClicks &= sharedMouseChordButtonsByModifier[(int)GetHeldModifiers()];
-
-                    for (int i = 0; i <= 2; i++)
-                    {
-                        if ((sharedClicks & (1 << i)) != 0)
-                        {
-                            cachedKeys.Add(MouseButtonToKeyCode(i));
-                        }
-                    }
-                }
-
-                for (int i = 3; i <= 6; i++)
-                {
-                    int bit = 1 << i;
-
-                    if ((managedMouseButtonsMask & bit) != 0 &&
-                        ExtraMouseKeybindsMod.MouseButtonInputActive(
-                            i,
-                            (ExtraMouseInputState.DownButtons & bit) != 0,
-                            (ExtraMouseInputState.HeldButtons & bit) != 0))
-                    {
-                        cachedKeys.Add(MouseButtonToKeyCode(i));
-                    }
+                    shared |= bit;
                 }
             }
-
-            return cachedKeys;
+            return sharedMouseInputs = shared;
         }
 
         private static bool CustomInputBlocked(Event ev, KeyCode keyA, KeyCode keyB)
@@ -1407,71 +1861,26 @@ namespace ExtraMouseKeybinds
                 (!customB && ev.keyCode == keyB);
         }
 
-        private static bool ModifierMatches(ExtraModifier savedModifier)
+        private static ExtraModifier GetSavedModifierUncached(KeyBindingDef keyDef, KeyPrefs.BindingSlot slot)
         {
-            ExtraModifier saved = savedModifier & SupportedModifiers;
-            return saved == GetHeldModifiers();
+            return ExtraBindingModifierState.Read(ExtraMouseKeybindsMod.Settings?.bindingModifiers, keyDef, slot);
         }
 
-        private static ExtraModifier GetSavedModifierUncached(
-            KeyBindingDef keyDef,
-            KeyPrefs.BindingSlot slot)
+    }
+
+    [HarmonyPatch(typeof(KeyPrefsData), nameof(KeyPrefsData.SetBinding))]
+    internal static class Patch_KeyPrefs_EditingSlot
+    {
+        private static void Postfix(KeyPrefsData __instance, KeyBindingDef __0, KeyPrefs.BindingSlot __1, bool __result)
         {
-            ExtraMouseKeybindsSettings settings = ExtraMouseKeybindsMod.Settings;
-
-            if (settings?.bindingModifiers == null || settings.bindingModifiers.Count == 0)
+            if (!__result) return;
+            // Right-click reset/clear also call SetBinding. Only touch the editor's private copy.
+            if (ReferenceEquals(__instance, ExtraBindingModifierState.EditingData))
             {
-                return ExtraModifier.Default;
+                ExtraBindingModifierState.Set(__0, __1, ExtraModifier.Default);
+                return;
             }
-
-            string id = Patch_DialogDefineBinding_DoWindowContents.MakeBindingId(keyDef, slot);
-
-            if (settings.bindingModifiers.TryGetValue(id, out ExtraModifier modifier))
-            {
-                return modifier;
-            }
-
-            return ExtraModifier.Default;
-        }
-
-        internal static ExtraModifier GetHeldModifiers()
-        {
-            ExtraModifier result = ExtraModifier.Default;
-
-            if (CtrlHeld())
-            {
-                result |= ExtraModifier.Ctrl;
-            }
-
-            if (AltHeld())
-            {
-                result |= ExtraModifier.Alt;
-            }
-
-            if (ShiftHeld())
-            {
-                result |= ExtraModifier.Shift;
-            }
-
-            return result;
-        }
-
-        private static bool CtrlHeld()
-        {
-            return Input.GetKey(KeyCode.LeftControl) ||
-                   Input.GetKey(KeyCode.RightControl);
-        }
-
-        private static bool AltHeld()
-        {
-            return Input.GetKey(KeyCode.LeftAlt) ||
-                   Input.GetKey(KeyCode.RightAlt);
-        }
-
-        private static bool ShiftHeld()
-        {
-            return Input.GetKey(KeyCode.LeftShift) ||
-                   Input.GetKey(KeyCode.RightShift);
+            Patch_KeyBindingDef_KeyDownEvent.InvalidateManagedKeyCache();
         }
     }
 
@@ -1480,7 +1889,6 @@ namespace ExtraMouseKeybinds
     {
         public static IEnumerable<MethodBase> TargetMethods()
         {
-            yield return AccessTools.Method(typeof(KeyPrefsData), nameof(KeyPrefsData.SetBinding));
             yield return AccessTools.Method(typeof(KeyPrefsData), nameof(KeyPrefsData.ResetToDefaults));
             yield return AccessTools.Method(
                 typeof(KeyPrefsData),
@@ -1499,26 +1907,33 @@ namespace ExtraMouseKeybinds
         }
     }
 
-    [HarmonyPatch(typeof(CameraDriver), "CameraDriverOnGUI")]
+    [HarmonyPatch]
     public static class Patch_CameraDriver_CameraDriverOnGUI
     {
-        private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+        private static IEnumerable<MethodBase> TargetMethods()
         {
-            MethodInfo mouseDragMethod = AccessTools.Method(typeof(UnityGUIBugsFixer), "MouseDrag");
-            MethodInfo extraMouseDragMethod =
-                AccessTools.Method(typeof(Patch_CameraDriver_CameraDriverOnGUI), nameof(ExtraMouseDrag));
+            yield return AccessTools.Method(typeof(CameraDriver), "CameraDriverOnGUI");
+            yield return AccessTools.Method(typeof(WorldCameraDriver), "WorldCameraDriverOnGUI");
+        }
 
-            foreach (CodeInstruction instruction in instructions)
+        // Leave MouseDrag(2) in place so later transpilers can still wrap the vanilla call.
+        private static IEnumerable<CodeInstruction> Transpiler(
+            IEnumerable<CodeInstruction> instructions, MethodBase __originalMethod)
+        {
+            var codes = new List<CodeInstruction>(instructions);
+            MethodInfo mouseDrag = AccessTools.Method(typeof(UnityGUIBugsFixer), "MouseDrag", new[] { typeof(int) });
+            int index = codes.FindIndex(c => c.Calls(mouseDrag));
+            if (index < 1 || index != codes.FindLastIndex(c => c.Calls(mouseDrag)) ||
+                !codes[index - 1].LoadsConstant(2))
             {
-                if (instruction.opcode == OpCodes.Call && Equals(instruction.operand, mouseDragMethod))
-                {
-                    yield return new CodeInstruction(OpCodes.Call, extraMouseDragMethod);
-                }
-                else
-                {
-                    yield return instruction;
-                }
+                Log.Warning("[Extra Mouse Keybinds] Camera drag unchanged in " + __originalMethod.Name +
+                            ". Expected one middle-button drag check.");
+                return codes;
             }
+
+            codes.Insert(index + 1, new CodeInstruction(OpCodes.Call,
+                AccessTools.Method(typeof(Patch_CameraDriver_CameraDriverOnGUI), nameof(ResolveCameraDrag))));
+            return codes;
         }
 
         private static Vector2 lastMousePosition;
@@ -1526,51 +1941,43 @@ namespace ExtraMouseKeybinds
 
         public static bool ExtraMouseDrag(int button)
         {
-            ExtraMouseKeybindsSettings s = ExtraMouseKeybindsMod.Settings;
+            return ResolveCameraDrag(UnityGUIBugsFixer.MouseDrag(button));
+        }
 
+        internal static bool ResolveCameraDrag(bool vanillaDrag)
+        {
+            ExtraMouseKeybindsSettings s = ExtraMouseKeybindsMod.Settings;
             if (s == null)
             {
-                if (Find.WindowStack.WindowOfType<Dialog_DefineBinding>() != null)
-                {
-                    return false;
-                }
-
-                return UnityGUIBugsFixer.MouseDrag(button);
+                return vanillaDrag && !CapturingBinding();
             }
 
-            int dollyButtons =
-                (s.dollyMouse0 ? 1 << 0 : 0) |
-                (s.dollyMouse1 ? 1 << 1 : 0) |
-                (s.dollyMouse2 ? 1 << 2 : 0) |
-                (s.dollyMouse3 ? 1 << 3 : 0) |
-                (s.dollyMouse4 ? 1 << 4 : 0) |
-                (s.dollyMouse5 ? 1 << 5 : 0) |
-                (s.dollyMouse6 ? 1 << 6 : 0);
-
-            ExtraMouseInputState.Refresh(dollyButtons);
-            bool held = (ExtraMouseInputState.HeldButtons & dollyButtons) != 0 ||
-                        ExtraCameraKeyboardInput.IsHeld(s.dollyKeyA, s.dollyKeyB, s.dollyModifierA, s.dollyModifierB);
-
-            if (held && Find.WindowStack.WindowOfType<Dialog_DefineBinding>() != null)
-            {
-                return false;
-            }
-
-            // Keep the idle position current so the next press cannot look like a stale drag.
+            // Track movement even if the original check succeeded or a dialog blocks this event.
             Vector2 current = Event.current != null
                 ? Event.current.mousePosition
                 : (Vector2)Input.mousePosition;
-
-            if (!initialized)
-            {
-                lastMousePosition = current;
-                initialized = true;
-            }
-
-            bool moved = held && current != lastMousePosition;
+            bool moved = initialized && current != lastMousePosition;
             lastMousePosition = current;
+            initialized = true;
 
-            return moved;
+            if (vanillaDrag && s.dollyMouse2)
+            {
+                return !CapturingBinding();
+            }
+            if (!moved) return false;
+
+            int dollyButtons = s.DollyButtons;
+            ExtraMouseInputState.Refresh(dollyButtons);
+            bool held = (ExtraMouseInputState.HeldButtons & dollyButtons) != 0 ||
+                        ExtraCameraKeyboardInput.IsHeld(s.dollyKeyA, s.dollyKeyB, s.dollyModifierA, s.dollyModifierB);
+            return held && !CapturingBinding();
+        }
+
+        private static bool CapturingBinding()
+        {
+            WindowStack windows = Find.WindowStack;
+            return windows != null && (windows.WindowOfType<Dialog_DefineBinding>() != null ||
+                                       windows.WindowOfType<Dialog_CameraDollyKey>() != null);
         }
     }
 
@@ -1607,7 +2014,7 @@ namespace ExtraMouseKeybinds
 
         public static string FormatBindingLabel(string baseText, KeyBindingDef keyDef, KeyPrefs.BindingSlot slot)
         {
-            return FormatWithModifier(baseText, GetSavedModifier(keyDef, slot));
+            return FormatWithModifier(baseText, ExtraBindingModifierState.Get(keyDef, slot));
         }
 
         internal static string FormatWithModifier(string baseText, ExtraModifier modifier)
@@ -1632,47 +2039,17 @@ namespace ExtraMouseKeybinds
             return prefix + baseText;
         }
 
-        private static ExtraModifier GetSavedModifier(KeyBindingDef keyDef, KeyPrefs.BindingSlot slot)
-        {
-            return ExtraBindingModifierState.Get(keyDef, slot);
-        }
     }
 
     [HarmonyPatch(typeof(GenText), nameof(GenText.ToStringReadable))]
     public static class Patch_GenText_ToStringReadable
     {
+        private static readonly string[] MouseNames = { "[m0]", "[m1]", "[m2]", "[m3]", "[m4]", "[m5]", "[m6]" };
+
         public static void Postfix(KeyCode k, ref string __result)
         {
-            switch (k)
-            {
-                case KeyCode.Mouse0:
-                    __result = "[m0]";
-                    break;
-
-                case KeyCode.Mouse1:
-                    __result = "[m1]";
-                    break;
-
-                case KeyCode.Mouse2:
-                    __result = "[m2]";
-                    break;
-
-                case KeyCode.Mouse3:
-                    __result = "[m3]";
-                    break;
-
-                case KeyCode.Mouse4:
-                    __result = "[m4]";
-                    break;
-
-                case KeyCode.Mouse5:
-                    __result = "[m5]";
-                    break;
-
-                case KeyCode.Mouse6:
-                    __result = "[m6]";
-                    break;
-            }
+            int button = (int)k - (int)KeyCode.Mouse0;
+            if ((uint)button < MouseNames.Length) __result = MouseNames[button];
         }
     }
 
@@ -1691,6 +2068,12 @@ namespace ExtraMouseKeybinds
         private static readonly MethodInfo CommitMethod =
             AccessTools.Method(typeof(ExtraBindingModifierState), nameof(ExtraBindingModifierState.Commit));
 
+        private static readonly MethodInfo CloseMethod =
+            AccessTools.Method(typeof(Window), nameof(Window.Close), new[] { typeof(bool) });
+
+        private static readonly MethodInfo EndEditingMethod =
+            AccessTools.Method(typeof(ExtraBindingModifierState), nameof(ExtraBindingModifierState.EndEditing));
+
         public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
         {
             foreach (CodeInstruction instruction in instructions)
@@ -1706,6 +2089,10 @@ namespace ExtraMouseKeybinds
                 {
                     yield return new CodeInstruction(OpCodes.Call, CommitMethod);
                 }
+                if (instruction.Calls(CloseMethod))
+                {
+                    yield return new CodeInstruction(OpCodes.Call, EndEditingMethod);
+                }
             }
         }
     }
@@ -1713,47 +2100,10 @@ namespace ExtraMouseKeybinds
     [HarmonyPatch(typeof(Dialog_KeyBindings), MethodType.Constructor)]
     public static class Patch_Dialog_KeyBindings_Constructor
     {
-        public static void Postfix()
+        public static void Postfix(KeyPrefsData ___keyPrefsData)
         {
             ExtraBindingModifierState.BeginEditing();
-        }
-    }
-
-    [HarmonyPatch(typeof(ModMetaData), nameof(ModMetaData.ModIconPath), MethodType.Getter)]
-    public static class Patch_ModMetaData_ModIconPath
-    {
-        public static bool Prefix(ModMetaData __instance, ref string __result)
-        {
-            if (__instance.PackageId != "KRWF.ExtraMouseKeybinds")
-            {
-                return true;
-            }
-
-            __result = "Icon.png";
-            return false;
-        }
-    }
-
-    [HarmonyPatch(typeof(WorldCameraDriver), "WorldCameraDriverOnGUI")]
-    public static class Patch_WorldCameraDriver_WorldCameraDriverOnGUI
-    {
-        private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
-        {
-            MethodInfo mouseDragMethod = AccessTools.Method(typeof(UnityGUIBugsFixer), "MouseDrag");
-            MethodInfo extraMouseDragMethod =
-                AccessTools.Method(typeof(Patch_CameraDriver_CameraDriverOnGUI), nameof(Patch_CameraDriver_CameraDriverOnGUI.ExtraMouseDrag));
-
-            foreach (CodeInstruction instruction in instructions)
-            {
-                if (instruction.opcode == OpCodes.Call && Equals(instruction.operand, mouseDragMethod))
-                {
-                    yield return new CodeInstruction(OpCodes.Call, extraMouseDragMethod);
-                }
-                else
-                {
-                    yield return instruction;
-                }
-            }
+            ExtraBindingModifierState.EditingData = ___keyPrefsData;
         }
     }
 
@@ -1769,7 +2119,7 @@ namespace ExtraMouseKeybinds
         public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
         {
             List<CodeInstruction> codes = new List<CodeInstruction>(instructions);
-            int replacementCount = 0;
+            int branch = -1;
 
             for (int i = 0; i < codes.Count - 2; i++)
             {
@@ -1783,25 +2133,28 @@ namespace ExtraMouseKeybinds
                     continue;
                 }
 
-                codes[i + 1].opcode = OpCodes.Call;
-                codes[i + 1].operand = ShouldIgnoreTabCloseMethod;
-
-                codes[i + 2].opcode =
-                    codes[i + 2].opcode == OpCodes.Beq_S
-                        ? OpCodes.Brtrue_S
-                        : OpCodes.Brtrue;
-
-                replacementCount++;
+                if (branch != -1)
+                {
+                    Log.Warning("[Extra Mouse Keybinds] Multiple tab-close checks. Leaving them unchanged.");
+                    return codes;
+                }
+                branch = i + 2;
             }
 
-            if (replacementCount != 1)
+            if (branch < 0)
             {
-                Log.Error(
-                    "[ExtraMouseKeybinds] Expected one tab-close button check, found " +
-                    replacementCount + "."
-                );
+                Log.Warning("[Extra Mouse Keybinds] Tab-close check not found. Leaving shortcuts unchanged.");
+                return codes;
             }
 
+            // Only test extra exemptions after vanilla has handled the middle button.
+            codes.InsertRange(branch + 1, new[]
+            {
+                new CodeInstruction(OpCodes.Call, AccessTools.PropertyGetter(typeof(Event), nameof(Event.current))),
+                new CodeInstruction(OpCodes.Callvirt, EventButtonGetter),
+                new CodeInstruction(OpCodes.Call, ShouldIgnoreTabCloseMethod),
+                new CodeInstruction(OpCodes.Brtrue, codes[branch].operand)
+            });
             return codes;
         }
     }
@@ -1821,7 +2174,6 @@ namespace ExtraMouseKeybinds
         private static ExtraModifier sampledModifierB;
         private static bool sampledHeld;
 
-        // The caller refreshes ExtraMouseInputState before checking keyboard input.
         internal static bool IsHeld(KeyCode keyA, KeyCode keyB,
             ExtraModifier modifierA = ExtraModifier.Default, ExtraModifier modifierB = ExtraModifier.Default)
         {
@@ -1844,7 +2196,8 @@ namespace ExtraMouseKeybinds
             sampledModifierA = modifierA;
             sampledModifierB = modifierB;
             sampledHeld = false;
-            if (!ExtraMouseInputState.AnyInput)
+            // Only query global keyboard state for configured camera keys, once per frame.
+            if (!Input.anyKey && !Input.anyKeyDown)
             {
                 return false;
             }
@@ -1865,12 +2218,10 @@ namespace ExtraMouseKeybinds
 
             if (heldA || heldB)
             {
-                ExtraModifier heldModifiers = Patch_KeyBindingDef_KeyDownEvent.GetHeldModifiers();
-                ExtraModifier baseA = KeyModifier(keyA);
-                ExtraModifier baseB = KeyModifier(keyB);
+                ExtraModifier heldModifiers = ExtraInput.HeldModifiers();
                 sampledHeld =
-                    (heldA && (heldModifiers & ~baseA) == (modifierA & ~baseA)) ||
-                    (heldB && (heldModifiers & ~baseB) == (modifierB & ~baseB));
+                    (heldA && ExtraInput.Matches(keyA, modifierA, heldModifiers)) ||
+                    (heldB && ExtraInput.Matches(keyB, modifierB, heldModifiers));
             }
 
             return sampledHeld;
@@ -1885,19 +2236,6 @@ namespace ExtraMouseKeybinds
 #endif
         }
 
-        internal static ExtraModifier KeyModifier(KeyCode key)
-        {
-            switch (key)
-            {
-                case KeyCode.LeftControl:
-                case KeyCode.RightControl: return ExtraModifier.Ctrl;
-                case KeyCode.LeftAlt:
-                case KeyCode.RightAlt: return ExtraModifier.Alt;
-                case KeyCode.LeftShift:
-                case KeyCode.RightShift: return ExtraModifier.Shift;
-                default: return ExtraModifier.Default;
-            }
-        }
     }
 
     internal sealed class Dialog_CameraDollyKey : Window
@@ -1986,11 +2324,16 @@ namespace ExtraMouseKeybinds
         private const float ScreenEdgeGap = 20f;
         private const float TitleRightPadding = 12f;
         private const float WidthRoundingPadding = 4f;
-        private const float CheckboxLabelOffset = 30f;
+        internal const float CheckboxLabelOffset = 30f;
         private const float CheckboxHeight = 24f;
         private const float LabelSpacing = 2f;
-        private const float ResetSpacing = 2f;
+        internal const float ResetSpacing = 2f;
         private const float DividerHeight = 9f;
+
+        internal static string ButtonLabel(int button) => CheckboxLabelKeys[button].Translate();
+
+        internal static float CheckboxRowHeight(string label, float width) =>
+            Mathf.Max(CheckboxHeight, Text.CalcHeight(label, Mathf.Max(1f, width - CheckboxLabelOffset)));
 
         private static readonly string[] SectionLabelKeys =
         {
@@ -2083,7 +2426,6 @@ namespace ExtraMouseKeybinds
                 Text.Font = GameFont.Small;
                 Text.WordWrap = true;
                 float labelWidth = Mathf.Max(1f, width);
-                float checkboxLabelWidth = Mathf.Max(1f, width - CheckboxLabelOffset);
                 float height = BindingRowHeight + SectionLabelKeys.Length * (ResetSpacing + ResetHeight)
                     + (SectionLabelKeys.Length - 1) * DividerHeight;
 
@@ -2094,9 +2436,7 @@ namespace ExtraMouseKeybinds
 
                 for (int i = 0; i < CheckboxLabelKeys.Length; i++)
                 {
-                    float rowHeight = Mathf.Max(
-                        CheckboxHeight,
-                        Text.CalcHeight(CheckboxLabelKeys[i].Translate(), checkboxLabelWidth));
+                    float rowHeight = CheckboxRowHeight(ButtonLabel(i), width);
                     // Mouse 0-2 occur once; Mouse 3-6 occur in all three mouse sections.
                     height += rowHeight * (i < 3 ? 1 : 3);
                 }

@@ -55,8 +55,8 @@
       <HintPath>$(RimWorldManagedDir)/Waylith.dll</HintPath>
       <Private>false</Private>
     </Reference>
-    <Reference Include="Brutal.Glfw">
-      <HintPath>$(RimWorldManagedDir)/Brutal.Glfw.dll</HintPath>
+    <Reference Include="Waylith.Windowing">
+      <HintPath>$(RimWorldManagedDir)/Waylith.Windowing.dll</HintPath>
       <Private>false</Private>
     </Reference>
   </ItemGroup>
