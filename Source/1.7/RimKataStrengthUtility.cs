@@ -110,9 +110,18 @@ namespace KRWF.RimKata
                 for (int i = 0; i < qualified.Count; i++) pawns.Add(qualified[i]);
             }
             if (Find.WorldObjects != null) foreach (Caravan caravan in Find.WorldObjects.Caravans)
+            {
+                if (!RimKataCaravanEquipment.IsManaged(caravan)) continue;
                 foreach (Pawn pawn in caravan.PawnsListForReading) pawns.Add(pawn);
+            }
             foreach (Pawn pawn in pawns)
             {
+                // entries.Keys also contains old owners. Only retire their snapshots.
+                if (!pawn.Spawned && !RimKataCaravanEquipment.IsManagedMember(pawn))
+                {
+                    ClearCaravanState(pawn);
+                    continue;
+                }
                 // Publish caravan feature conditions before their old loadout can be
                 // normalized. Off-map refresh reads no map watch or weapon execution.
                 if (!pawn.Spawned) RimKataFeatureAccess.RefreshPawn(pawn);
@@ -125,11 +134,21 @@ namespace KRWF.RimKata
         {
             if (Current.Game == null || Find.WorldObjects == null) return;
             foreach (Caravan caravan in Find.WorldObjects.Caravans)
+            {
+                if (!RimKataCaravanEquipment.IsManaged(caravan)) continue;
                 foreach (Pawn pawn in caravan.PawnsListForReading)
                 {
                     RimKataFeatureAccess.RefreshPawn(pawn);
                     Refresh(pawn);
                 }
+            }
+        }
+
+        internal static void ClearCaravanState(Pawn pawn)
+        {
+            RimKataFeatureAccess.Forget(pawn);
+            if (entries.ContainsKey(pawn)) Refresh(pawn, false, false);
+            RimKataColonistBarWeaponCache.Refresh(pawn);
         }
 
         internal static void NotifyQualificationChanged(Pawn pawn, bool qualified)
@@ -137,7 +156,14 @@ namespace KRWF.RimKata
 
         internal static void Refresh(Pawn pawn, bool? qualified = null, bool notifyLoadout = true)
         {
-            if (pawn?.health?.hediffSet == null || pawn.RaceProps?.body?.AllParts == null
+            if (pawn == null) return;
+            if (qualified != false && !pawn.Spawned && !RimKataCaravanEquipment.IsManagedMember(pawn))
+            {
+                if (!entries.ContainsKey(pawn)) return;
+                qualified = false;
+                notifyLoadout = false;
+            }
+            if (pawn.health?.hediffSet == null || pawn.RaceProps?.body?.AllParts == null
                 || installing.Contains(pawn) || !refreshing.Add(pawn)) return;
             try
             {
@@ -145,8 +171,7 @@ namespace KRWF.RimKata
                 entries.TryGetValue(pawn, out Entry previous);
                 if (previous == null && apparelRules.Count == 0 && implantRules.Count == 0) return;
                 Entry current = null;
-                bool allowed = !pawn.Dead && RimKataEligibility.HasRimKataAccess(pawn)
-                    && qualified != false;
+                bool allowed = qualified != false && !pawn.Dead && RimKataEligibility.HasRimKataAccess(pawn);
                 if (allowed && (apparelRules.Count != 0 || implantRules.Count != 0))
                 {
                     bool enhancedGrip = false;
@@ -324,16 +349,29 @@ namespace KRWF.RimKata
         }
     }
 
-    [HarmonyPatch(typeof(Caravan), nameof(Caravan.AddPawn))]
+    // ThingOwner also sends these notifications for direct caravan transfers.
+    // Initial save restoration is handled once by InitializeCaravans.
+    [HarmonyPatch(typeof(Caravan), nameof(Caravan.Notify_PawnAdded))]
     internal static class Patch_CaravanAddPawn_RimKataStrength
     {
-        private static void Postfix(Pawn p) => RimKataStrengthUtility.Refresh(p);
+        private static void Postfix(Caravan __instance, Pawn p)
+        {
+            if (Scribe.mode != LoadSaveMode.Inactive || !RimKataCaravanEquipment.IsManaged(__instance)
+                || p?.health == null || p.Spawned || p.Dead) return;
+            RimKataFeatureAccess.RefreshPawn(p);
+            RimKataStrengthUtility.Refresh(p);
+            RimKataColonistBarWeaponCache.Refresh(p);
+        }
     }
 
-    [HarmonyPatch(typeof(Caravan), nameof(Caravan.RemovePawn))]
+    [HarmonyPatch(typeof(Caravan), nameof(Caravan.Notify_PawnRemoved))]
     internal static class Patch_CaravanRemovePawn_RimKataStrength
     {
-        private static void Postfix(Pawn p) => RimKataStrengthUtility.Refresh(p, false, false);
+        private static void Postfix(Pawn p)
+        {
+            if (p != null && !p.Spawned && p.GetCaravan() == null)
+                RimKataStrengthUtility.ClearCaravanState(p);
+        }
     }
 
     [HarmonyPatch(typeof(Recipe_InstallArtificialBodyPart), nameof(Recipe_InstallArtificialBodyPart.ApplyOnPawn))]

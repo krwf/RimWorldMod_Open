@@ -1,3 +1,4 @@
+using System;
 using RimWorld;
 using Verse;
 
@@ -5,6 +6,40 @@ namespace KRWF.RimKata
 {
     public static class RimKataEligibility
     {
+        // A relation is reusable only during this pawn's refresh, including nested
+        // stat/profile queries. Preserve the Together override on the actual read.
+        [ThreadStatic] private static Pawn refreshing;
+        [ThreadStatic] private static bool? hostile;
+
+        internal readonly struct RelationScope : IDisposable
+        {
+            private readonly Pawn previous;
+            private readonly bool? previousHostile;
+
+            internal RelationScope(Pawn pawn)
+            {
+                previous = refreshing;
+                previousHostile = hostile;
+                if (previous != pawn) { refreshing = pawn; hostile = null; }
+            }
+
+            public void Dispose()
+            {
+                if (previous == refreshing) return;
+                refreshing = previous;
+                hostile = previousHostile;
+            }
+        }
+
+        internal static bool HostileFor(Pawn pawn) => pawn != null && pawn == refreshing
+            ? hostile ??= IsHostileToPlayerFaction(pawn)
+            : IsHostileToPlayerFaction(pawn);
+
+        // World creation and PostLoadInit may precede the player faction or even its manager.
+        internal static Faction PlayerFaction =>
+            (Current.ProgramState != ProgramState.Playing ? Find.GameInitData?.playerFaction : null)
+            ?? Find.World?.factionManager?.OfPlayer;
+
         public static bool HasRimKataAccess(Pawn pawn)
         {
             if (pawn?.health == null)
@@ -74,7 +109,7 @@ namespace KRWF.RimKata
                 return settings.enableFriendlyPawnEffects;
             }
 
-            bool hostileToPlayer = IsHostileToPlayerFaction(pawn);
+            bool hostileToPlayer = HostileFor(pawn);
             return hostileToPlayer
                 ? settings.enableHostilePawnEffects
                 : settings.enableFriendlyPawnEffects;
@@ -82,7 +117,7 @@ namespace KRWF.RimKata
 
         public static bool IsHostileToPlayerFaction(Pawn pawn)
         {
-            Faction playerFaction = Faction.OfPlayer;
+            Faction playerFaction = PlayerFaction;
             return pawn != null
                 && playerFaction != null
                 && pawn.Faction?.HostileTo(playerFaction) == true;
@@ -119,8 +154,8 @@ namespace KRWF.RimKata
             out bool workMovementDefenseException)
         {
             workMovementDefenseException = false;
-            if (!HasActiveAnyRimKataAccess(pawn)
-                || !IsConsciousAndMobile(pawn))
+            if (!IsLiveOnMap(pawn) || !HasActiveAnyRimKataAccess(pawn)
+                || pawn.Downed || !pawn.Awake())
             {
                 return false;
             }
@@ -141,7 +176,7 @@ namespace KRWF.RimKata
 
         public static bool CanRollRangedDodge(Pawn pawn, bool shieldAbsorbed)
         {
-            return CanRollRangedDodgeVerified(pawn, shieldAbsorbed)
+            return IsLiveOnMap(pawn) && CanRollRangedDodgeVerified(pawn, shieldAbsorbed)
                 && CanUseDefense(pawn);
         }
 
@@ -156,7 +191,7 @@ namespace KRWF.RimKata
 
         public static bool CanRollMeleeDodge(Pawn pawn)
         {
-            return HasActiveRimKataAccess(pawn) && CanUseDefense(pawn);
+            return IsLiveOnMap(pawn) && HasActiveRimKataAccess(pawn) && CanUseDefense(pawn);
         }
 
         internal static bool CanTryRangedAvoidance(Pawn pawn, bool shieldAbsorbed)
@@ -188,8 +223,8 @@ namespace KRWF.RimKata
 
         internal static bool CanOperateCombatWeapon(Pawn pawn)
         {
-            return RimKataFeatureAccess.CanOperateCombatWeapons(pawn)
-                && IsConsciousAndMobile(pawn)
+            return IsLiveOnMap(pawn) && RimKataFeatureAccess.CanOperateCombatWeapons(pawn)
+                && !pawn.Downed && pawn.Awake()
                 && !pawn.WorkTagIsDisabled(WorkTags.Violent);
         }
 
@@ -234,13 +269,11 @@ namespace KRWF.RimKata
             }
         }
 
-        private static bool IsConsciousAndMobile(Pawn pawn)
-        {
-            return pawn != null
-                && pawn.Spawned
-                && !pawn.Dead
-                && !pawn.Downed
-                && pawn.Awake();
-        }
+        // Combat only. Ownership, cleanup and the character card also need off-map pawns.
+        internal static bool IsCachedQualifiedDefender(Pawn pawn)
+            => IsLiveOnMap(pawn) && RimKataEligibilityCache.IsCachedQualifiedPawn(pawn);
+
+        internal static bool IsLiveOnMap(Pawn pawn)
+            => pawn?.Spawned == true && pawn.health != null && !pawn.Dead;
     }
 }

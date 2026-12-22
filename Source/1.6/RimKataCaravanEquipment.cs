@@ -7,6 +7,15 @@ namespace KRWF.RimKata
 {
     internal static class RimKataCaravanEquipment
     {
+        // The caravan owns the trip. Prisoners and other passengers need not
+        // belong to its faction. Do not use the local player's view in multiplayer.
+        internal static bool IsManaged(Caravan caravan)
+            => caravan != null && (caravan.Faction?.def?.isPlayer == true
+                || RimKataMultiplayerCompat.KeepAllCaravans);
+
+        internal static bool IsManagedMember(Pawn pawn)
+            => pawn?.health != null && !pawn.Dead && IsManaged(pawn.GetCaravan());
+
         internal static ThingWithComps HeldSecondary(Pawn pawn)
         {
             ThingWithComps secondary = RimKataSecondaryWeaponRegistry.CurrentRegistry?.GetRegistered(pawn);
@@ -20,7 +29,7 @@ namespace KRWF.RimKata
         internal static bool CanUseSlot(Pawn pawn)
         {
             return pawn?.health?.hediffSet != null && !pawn.Spawned && !pawn.Dead && !pawn.Downed
-                && pawn.equipment != null && pawn.GetCaravan() != null
+                && pawn.equipment != null && IsManaged(pawn.GetCaravan())
                 && RimKataSecondaryHandRequirement.HasEnoughManipulationLimbs(pawn)
                 && RimKataWeaponSlotUtility.CanUseSecondarySlot(pawn);
         }
@@ -158,9 +167,11 @@ namespace KRWF.RimKata
 
         internal static void NotifyEquipmentChanged(Pawn pawn)
         {
-            if (pawn == null || pawn.Spawned || pawn.GetCaravan() == null)
-                return;
-            RimKataFeatureAccess.RefreshPawn(pawn);
+            if (pawn == null || pawn.Spawned) return;
+            Caravan caravan = pawn.GetCaravan();
+            if (caravan == null) return;
+            if (IsManaged(caravan)) RimKataFeatureAccess.RefreshPawn(pawn);
+            // A transferred weapon must lose its old registration in any caravan.
             RimKataSecondaryWeaponRegistry registry = RimKataSecondaryWeaponRegistry.CurrentRegistry;
             if (registry == null)
                 return;
@@ -172,7 +183,7 @@ namespace KRWF.RimKata
 
         internal static void NormalizeStrengthLoadout(Pawn pawn)
         {
-            if (pawn == null || pawn.Spawned || pawn.GetCaravan() == null) return;
+            if (pawn == null || pawn.Spawned || !IsManagedMember(pawn)) return;
             ThingWithComps secondary = HeldSecondary(pawn);
             if (secondary == null || (CanUseSlot(pawn)
                 && RimKataEquipmentUtility.IsWeaponEnabled(secondary.def)

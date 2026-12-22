@@ -51,14 +51,14 @@ namespace KRWF.RimKata
             internal RimKataStoredProfile hostileProfile;
 
             internal bool EnabledFor(Pawn pawn) => enabledFriendly == enabledHostile
-                ? enabledFriendly : RimKataEligibility.IsHostileToPlayerFaction(pawn)
+                ? enabledFriendly : RimKataEligibility.HostileFor(pawn)
                     ? enabledHostile : enabledFriendly;
 
             internal RimKataStoredProfile ProfileFor(Pawn pawn)
             {
                 if (enabledFriendly && enabledHostile && ReferenceEquals(friendlyProfile, hostileProfile))
                     return friendlyProfile;
-                return RimKataEligibility.IsHostileToPlayerFaction(pawn)
+                return RimKataEligibility.HostileFor(pawn)
                     ? enabledHostile ? hostileProfile : null
                     : enabledFriendly ? friendlyProfile : null;
             }

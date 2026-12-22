@@ -12,6 +12,8 @@ namespace KRWF.RimKata
 {
     internal static class RimKataMeleeAnimationCompat
     {
+        // MA idle renderers can have an empty Pawns list. Cache the part, never its current owner.
+        private static readonly ConditionalWeakTable<object, object> idleItems = new ConditionalWeakTable<object, object>();
         private static readonly ConditionalWeakTable<object, Frame> frames =
             new ConditionalWeakTable<object, Frame>();
         private static readonly ConditionalWeakTable<Pawn, EquipmentFrame> equipmentFrames =
@@ -192,8 +194,18 @@ namespace KRWF.RimKata
                 || Find.CurrentMap == null) return;
             try
             {
+                object item = IdleItem(__instance);
+                if (item == null) return;
+                object itemOverride = getOverride(__instance, partIndex(item));
+                if (itemOverride == null) return;
+                Pawn owner = RimKataVisualUtility.FindPawnOwner(weapon(itemOverride));
+                if (owner == null) return;
+                var entry = RimKataWorldRenderContext.BodyFor(owner);
+                if (entry?.equipmentRawSecondary == null && entry?.breach.HasValue != true
+                    && entry?.reactive.HasValue != true && !RimKataBreachWeaponRender.Active
+                    && !RimKataReactiveRender.Active) return;
                 Frame frame = frames.GetValue(__instance, value => new Frame(value));
-                if (!frame.Prepare(out bool breachOwned, allowBreach: true)) return;
+                if (!frame.Prepare(out bool breachOwned, owner)) return;
                 if (breachOwned)
                 {
                     breachOwnedFrame = frame;
@@ -273,6 +285,8 @@ namespace KRWF.RimKata
 
         private static bool PairPrefix(Thing equipment, ref bool __result)
         {
+            ref readonly var context = ref RimKataGunReadyDrawUtility.Current;
+            if (context.scoped && !context.active) return true;
             Pawn pawn = RimKataVisualUtility.FindPawnOwner(equipment);
             if (!OwnsRender(pawn)) return true;
             __result = false;
@@ -470,6 +484,10 @@ namespace KRWF.RimKata
             internal Frame previous, previousBreach;
         }
 
+        private static object IdleItem(object renderer)
+            => animationType(definition(renderer)) == idleType
+                ? idleItems.GetValue(renderer, value => getPart(value, "ItemA")) : null;
+
         internal sealed class Frame
         {
             internal readonly object Renderer, ItemOverride;
@@ -496,9 +514,9 @@ namespace KRWF.RimKata
             internal Frame(object renderer, bool secondaryOnly = false)
             {
                 Renderer = renderer;
-                if (animationType(definition(renderer)) != idleType) return;
-                object item = getPart(renderer, "ItemA"), hand = getPart(renderer, "HandA"), other = getPart(renderer, "HandB");
+                object item = IdleItem(renderer);
                 if (item == null) return;
+                object hand = getPart(renderer, "HandA"), other = getPart(renderer, "HandB");
                 Item = partIndex(item); MainHand = hand == null ? -1 : partIndex(hand);
                 OtherHand = other == null ? -1 : partIndex(other);
                 ItemOverride = getOverride(renderer, Item);
@@ -511,17 +529,17 @@ namespace KRWF.RimKata
             }
 
             internal bool Prepare()
-                => Prepare(out _, allowBreach: false);
+                => Prepare(out _, null);
 
-            internal bool Prepare(out bool breachOwned, bool allowBreach)
+            internal bool Prepare(out bool breachOwned, Pawn owner)
             {
                 breachOwned = false;
                 if (ItemOverride == null) return false;
                 var primary = weapon(ItemOverride) as ThingWithComps;
-                Pawn = RimKataVisualUtility.FindPawnOwner(primary);
+                Pawn = owner ?? RimKataVisualUtility.FindPawnOwner(primary);
                 if (Pawn?.Spawned != true || Pawn.Dead || Pawn.Downed || Pawn.carryTracker?.CarriedThing != null)
                     return false;
-                if (allowBreach && (RimKataBreachWeaponRender.Owns(Pawn) || RimKataReactiveRender.Owns(Pawn))
+                if (owner != null && (RimKataBreachWeaponRender.Owns(Pawn) || RimKataReactiveRender.Owns(Pawn))
                     && primary == Pawn.equipment?.Primary)
                 {
                     breachOwned = true;

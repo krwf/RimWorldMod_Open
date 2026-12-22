@@ -77,6 +77,7 @@ namespace KRWF.RimKata
             ThingWithComps heldPairPrimary = null)
         {
             Hide(pair);
+            if (!pawn.Spawned && !RimKataCaravanEquipment.IsManagedMember(pawn)) return;
             ThingWithComps primary = heldPairPrimary ?? pawn.equipment?.Primary;
             ThingWithComps secondary = pair.secondary;
             if (primary == null || secondary == null
@@ -138,13 +139,14 @@ namespace KRWF.RimKata
     {
         private static void Postfix(Faction __instance, Faction other)
         {
+            if (Current.Game == null || Find.Maps.Count == 0) return;
             RimKataNeutralTargetInvalidation.InvalidateAll();
-            if (other == Faction.OfPlayer)
-            {
-                RimKataEligibilityCache.RefreshFaction(__instance);
-                RimKataColonistBarWeaponCache.RefreshFaction(__instance);
-                RimKataCrawlFireUtility.NotifyFactionRelationsChanged(__instance);
-            }
+            // Vanilla notifies both factions, updating each side before its own
+            // notification. Read the non-player side only once it has changed.
+            if (other?.def?.isPlayer != true || other != RimKataEligibility.PlayerFaction) return;
+            RimKataEligibilityCache.RefreshFaction(__instance);
+            RimKataColonistBarWeaponCache.RefreshFaction(__instance);
+            RimKataCrawlFireUtility.NotifyFactionRelationsChanged(__instance);
         }
     }
 

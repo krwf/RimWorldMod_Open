@@ -13,6 +13,11 @@ namespace KRWF.RimKata
         private static bool initialized, ready;
 
         internal static bool Active => provider != Provider.None;
+
+        // RWMT player factions retain their player Def even when OfPlayer changes.
+        // The other providers do not expose a reliable world-wide ownership list.
+        internal static bool KeepAllCaravans => Active && provider != Provider.Rwmt;
+
         internal static bool IsAuthorizedRemoteCommand(Pawn pawn) => provider == Provider.Together
             && RimKataMultiplayerTogetherCompat.IsAuthorizedRemoteCommand(pawn);
         internal static bool IsRemoteParticipant(Pawn pawn) => provider == Provider.Together

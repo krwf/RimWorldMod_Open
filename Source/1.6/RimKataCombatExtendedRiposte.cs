@@ -105,7 +105,7 @@ namespace KRWF.RimKata
         private static DamageResult ApplyMeleeRiposte(Verb_MeleeAttack verb, LocalTargetInfo target)
         {
             Pawn defender = target.Pawn;
-            if (!RimKataEligibilityCache.IsCachedQualifiedPawn(defender))
+            if (!RimKataEligibility.IsCachedQualifiedDefender(defender))
                 return applyMeleeDamage(verb, target);
 
             bool avoided = RimKataDefenseUtility.TryResolveDirectMeleeDefense(
@@ -131,7 +131,7 @@ namespace KRWF.RimKata
 
         private static DamageResult ApplyShieldRiposte(Thing target, DamageInfo info, Pawn attacker, Thing shield)
         {
-            if (!(target is Pawn defender) || !RimKataEligibilityCache.IsCachedQualifiedPawn(defender))
+            if (!(target is Pawn defender) || !RimKataEligibility.IsCachedQualifiedDefender(defender))
                 return target.TakeDamage(info);
 
             bool avoided = RimKataDefenseUtility.TryResolveDirectMeleeDefense(

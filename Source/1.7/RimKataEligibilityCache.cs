@@ -145,9 +145,22 @@ namespace KRWF.RimKata
             for (int i = 0; i < pawns.Count; i++) NotifyPawnSpawned(pawns[i], refreshPersonal: true);
         }
 
+        // A mod can spawn a pawn while the world's factions are still being built.
+        // Leave the last result unpublished/unchanged and use the existing map retry.
+        private static bool WaitingForInitialFaction(Pawn pawn)
+        {
+            if (Current.ProgramState == ProgramState.Playing || RimKataEligibility.PlayerFaction != null) return false;
+            Entry entry = entries.GetValue(pawn, CreateEntry);
+            entry.sourcesPending = true;
+            entry.traitsKnown = entry.skillsKnown = false;
+            RimKataStatActivation.ScheduleQualificationRefresh(pawn);
+            return true;
+        }
+
         internal static void NotifyPawnSpawned(Pawn pawn, bool refreshPersonal = false)
         {
-            if (pawn?.Spawned != true || pawn.health == null || pawn.Dead) return;
+            if (pawn?.health == null || !pawn.Spawned || pawn.Map == null || pawn.Dead || WaitingForInitialFaction(pawn)) return;
+            using var relation = new RimKataEligibility.RelationScope(pawn);
             RimKataSecondaryHandRequirement.Forget(pawn);
             bool wasQualified = IsCachedQualifiedPawn(pawn);
             Entry entry = entries.GetValue(pawn, CreateEntry);
@@ -189,25 +202,47 @@ namespace KRWF.RimKata
                 RimKataDormantHostileMovementRegistry.NotifyDespawned(pawn, entry.publishedMap);
                 RemovePublishedAccess(pawn, entry);
             }
+            ForgetAccess(pawn);
+        }
+
+        // Off-map events only invalidate snapshots. The actual equipment belongs to
+        // the secondary registry and stays there until a valid user can inspect it.
+        private static void ForgetAccess(Pawn pawn)
+        {
+            if (pawn == null) return;
+            bool hadFeatures = RimKataFeatureAccess.Forget(pawn);
+            registeredUsers.Remove(pawn);
+            if (!TryGetEntry(pawn, out Entry entry)) return;
+            lock (entry)
+            {
+                entry.featuresChanged |= hadFeatures || entry.unrestricted || entry.accessState == AccessGranted;
+                entry.accessState = AccessUnknown;
+                entry.traitsKnown = entry.skillsKnown = entry.statsKnown = false;
+                entry.qualifyingTraits = Array.Empty<Trait>();
+                entry.skillsQualified = entry.statsQualified = false;
+                entry.statsTooltipTick = -1;
+                entry.qualificationTooltip = null;
+            }
+        }
+
+        private static void InvalidateOffMap(Pawn pawn)
+        {
+            ForgetAccess(pawn);
+            if (pawn?.health == null || !RimKataCaravanEquipment.IsManagedMember(pawn)) return;
+            RimKataStrengthUtility.Refresh(pawn);
+            RimKataColonistBarWeaponCache.Refresh(pawn);
         }
 
         internal static void NotifyTargetChanged(Pawn pawn)
         {
             if (pawn == null) return;
-            if (TryGetEntry(pawn, out Entry entry)) entry.qualificationTooltip = null;
             if (!pawn.Spawned)
             {
-                if (pawn.health == null || pawn.Dead) return;
-                entry = entries.GetValue(pawn, CreateEntry);
-                bool hasSource;
-                lock (entry)
-                {
-                    entry.traitsKnown = false;
-                    hasSource = RefreshAccessSources(pawn, entry, refreshStats: true);
-                }
-                UpdateRegisteredUser(pawn, hasSource);
+                InvalidateOffMap(pawn);
                 return;
             }
+            if (pawn.health == null || pawn.Dead || WaitingForInitialFaction(pawn)) return;
+            using var relation = new RimKataEligibility.RelationScope(pawn);
             NotifyPawnSpawned(pawn, refreshPersonal: true);
             RimKataWeaponSlotUtility.NotifyTargetProfileChanged(pawn);
         }
@@ -230,6 +265,7 @@ namespace KRWF.RimKata
                     entry.qualified = false;
                     RimKataStrengthUtility.NotifyQualificationChanged(pawn, false);
                     RimKataResponseVisualParticipantCache.NotifyQualificationChanged(pawn, false);
+                    ForgetAccess(pawn);
                 }
             }
             mapUsers.Remove(map);
@@ -684,7 +720,8 @@ namespace KRWF.RimKata
             }
 
             FinishAccessInvalidation(pawn, registeredSecondary);
-            RimKataWeaponSlotUtility.NotifyTargetProfileChanged(pawn);
+            if (pawn?.health != null && pawn.Spawned && !pawn.Dead && !WaitingForInitialFaction(pawn))
+                RimKataWeaponSlotUtility.NotifyTargetProfileChanged(pawn);
         }
 
         public static void InvalidatePsycast(Pawn pawn)
@@ -726,22 +763,13 @@ namespace KRWF.RimKata
             }
             if (pawn.Spawned)
             {
+                if (pawn.Dead || WaitingForInitialFaction(pawn)) return;
                 NotifyPawnSpawned(pawn, refreshPersonal: true);
-                if (secondary != null && !IsCachedQualifiedPawn(pawn))
+                if (StillEquippedSecondary(pawn, secondary) && !IsCachedQualifiedPawn(pawn))
                     RimKataWeaponSlotUtility.RemoveInvalidSecondary(pawn, secondary);
                 RimKataColonistBarWeaponCache.Refresh(pawn);
             }
-            else
-            {
-                if (entry != null)
-                {
-                    bool hasSource;
-                    lock (entry) hasSource = RefreshAccessSources(pawn, entry, refreshStats: true);
-                    UpdateRegisteredUser(pawn, hasSource);
-                }
-                RimKataStrengthUtility.Refresh(pawn);
-                RimKataColonistBarWeaponCache.Refresh(pawn);
-            }
+            else InvalidateOffMap(pawn);
         }
 
         public static void InvalidateRole(Pawn pawn)
@@ -811,11 +839,11 @@ namespace KRWF.RimKata
 
         private static ThingWithComps BeginAccessInvalidation(Pawn pawn)
         {
+            if (pawn?.health == null || !pawn.Spawned) return null;
             if (TryGetEntry(pawn, out Entry entry)) entry.qualificationTooltip = null;
             RimKataDualWeaponController.InvalidateWeaponBindings(pawn);
             ThingWithComps registeredSecondary = null;
-            if (pawn?.Spawned == true
-                && !TryGetRegisteredSecondaryWeapon(pawn, out registeredSecondary)
+            if (!TryGetRegisteredSecondaryWeapon(pawn, out registeredSecondary)
                 && IsCachedQualifiedPawn(pawn))
             {
                 registeredSecondary = RimKataSecondaryWeaponRegistry.CurrentRegistry?.GetRegistered(pawn);
@@ -823,27 +851,26 @@ namespace KRWF.RimKata
             return registeredSecondary;
         }
 
+        // Refresh can already drop the weapon or return it to another mod.
+        // The pre-refresh snapshot must still belong to this pawn's RimKata slot.
+        private static bool StillEquippedSecondary(Pawn pawn, ThingWithComps secondary)
+            => secondary != null && pawn.equipment?.AllEquipmentListForReading.Contains(secondary) == true
+                && RimKataSecondaryWeaponRegistry.CurrentRegistry?.GetRegistered(pawn) == secondary;
+
         private static void FinishAccessInvalidation(
             Pawn pawn,
             ThingWithComps registeredSecondary)
         {
             if (pawn?.Spawned != true)
             {
-                if (pawn?.health != null && !pawn.Dead)
-                {
-                    Entry entry = entries.GetValue(pawn, CreateEntry);
-                    bool hasSource;
-                    lock (entry) hasSource = RefreshAccessSources(pawn, entry);
-                    UpdateRegisteredUser(pawn, hasSource);
-                }
-                RimKataStrengthUtility.Refresh(pawn);
-                RimKataColonistBarWeaponCache.Refresh(pawn);
+                InvalidateOffMap(pawn);
                 return;
             }
-
+            if (pawn.health == null || pawn.Dead || WaitingForInitialFaction(pawn)) return;
+            using var relation = new RimKataEligibility.RelationScope(pawn);
             NotifyPawnSpawned(pawn);
             bool hasAccess = IsCachedQualifiedPawn(pawn);
-            if (registeredSecondary == null)
+            if (!StillEquippedSecondary(pawn, registeredSecondary))
             {
                 RimKataColonistBarWeaponCache.Refresh(pawn);
             }
@@ -968,9 +995,16 @@ namespace KRWF.RimKata
             // Modded PostMake can assign skills/traits before health exists.
             // SpawnSetup refreshes both sources once the pawn is initialized.
             if ((!traits && !skills) || pawn?.health == null || pawn.Dead) return;
+            if (!pawn.Spawned)
+            {
+                InvalidateOffMap(pawn);
+                return;
+            }
+            if (WaitingForInitialFaction(pawn)) return;
+            using var relation = new RimKataEligibility.RelationScope(pawn);
             if (!TryGetEntry(pawn, out Entry entry))
             {
-                if (pawn.Spawned) NotifyPawnSpawned(pawn);
+                NotifyPawnSpawned(pawn);
                 return;
             }
             bool changed;
@@ -992,6 +1026,13 @@ namespace KRWF.RimKata
         internal static void RefreshStatSource(Pawn pawn)
         {
             if (pawn?.health == null || pawn.Dead || !TryGetEntry(pawn, out Entry entry)) return;
+            if (!pawn.Spawned)
+            {
+                InvalidateOffMap(pawn);
+                return;
+            }
+            if (WaitingForInitialFaction(pawn)) return;
+            using var relation = new RimKataEligibility.RelationScope(pawn);
             bool changed;
             lock (entry)
             {
@@ -1018,6 +1059,8 @@ namespace KRWF.RimKata
             }
             // Character cards also show caravan/world pawns. Resolve only the opened card,
             // using the same cached access sources; never create map combat/render registration.
+            if (RimKataEligibility.PlayerFaction == null) return false;
+            using var relation = new RimKataEligibility.RelationScope(pawn);
             unrestricted = RimKataTargetAccess.IsEnabled(pawn);
             return RimKataEligibility.FactionEffectsEnabled(pawn)
                 && (unrestricted || HasAnyAccessSource(pawn));

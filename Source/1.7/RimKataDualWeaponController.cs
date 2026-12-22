@@ -1318,11 +1318,17 @@ namespace KRWF.RimKata
                 return;
             }
 
-            RimKataPawnCombatState state = StateFor(pawn, false);
-            RimKataWeaponCycleState cycle = CycleForWeapon(state, weapon);
-            Verb verb = RimKataWeaponSlotUtility.CombatVerb(pawn, weapon);
+            ReadWeaponState(pawn, weapon, StateFor(pawn, false), RimKataWeaponSlotUtility.CombatVerb(pawn, weapon),
+                out debugState, out vanillaOpeningState);
+        }
+
+        internal static void ReadWeaponState(Pawn pawn, ThingWithComps weapon, RimKataPawnCombatState state,
+            Verb verb, out char debugState, out bool vanillaOpeningState)
+        {
             if (verb == null)
             {
+                debugState = 'W';
+                vanillaOpeningState = false;
                 return;
             }
 
@@ -1349,6 +1355,7 @@ namespace KRWF.RimKata
                 return;
             }
 
+            RimKataWeaponCycleState cycle = CycleForWeapon(state, weapon);
             debugState = cycle?.DebugState ?? 'W';
             vanillaOpeningState = cycle?.openingWarmupPending == true
                 || (cycle?.cooldownFromVanillaOpening == true
@@ -2156,10 +2163,13 @@ namespace KRWF.RimKata
                 return;
             }
 
+            if (!RimKataCombatStatePresenceCache.TryGetOwner(pawn, out var owner)
+                && !RimKataEligibilityCache.IsCachedQualifiedPawn(pawn)) return;
+
             bool allowed = AutomaticRangedFireAllowed(pawn);
             bool combatJobAllowed = pawn.CurJobDef == RimKataDefOf.RimKata_Attack
                 || RimKataDraftedFireController.IsAutomaticFireJob(pawn.CurJobDef);
-            RimKataPawnCombatState state = StateFor(pawn, false);
+            RimKataPawnCombatState state = owner?.GetState(pawn, false);
             if (state == null)
             {
                 if (!allowed || !combatJobAllowed
@@ -3779,7 +3789,8 @@ namespace KRWF.RimKata
             RimKataGroundPoseUtility.NotifyAimCancelled(pawn);
             RimKataDormantHostileMovementRegistry.NotifyDraftStatusChanged(
                 pawn);
-            RimKataPawnCombatState state = StateFor(pawn, false);
+            if (!RimKataCombatStatePresenceCache.TryGetOwner(pawn, out var owner)) return;
+            RimKataPawnCombatState state = owner.GetState(pawn, false);
             if (state == null)
             {
                 return;
@@ -4046,18 +4057,17 @@ namespace KRWF.RimKata
             Verb sourceVerb,
             LocalTargetInfo sourceTarget)
         {
-            if (pawn?.InMentalState == true)
+            if (sourceVerb == null || !sourceTarget.HasThing || pawn?.InMentalState == true
+                || !RimKataCombatStatePresenceCache.TryGetOwner(pawn, out var owner))
             {
                 return;
             }
 
-            RimKataPawnCombatState state = StateFor(pawn, false);
+            RimKataPawnCombatState state = owner.GetState(pawn, false);
             if (state?.dedicatedFollowupJobPending != true
                 || state.dedicatedFollowupJobStartInProgress
-                || sourceVerb == null
-                || !sourceTarget.HasThing
                 || state.dedicatedFollowupJobTarget != sourceTarget.Thing
-                || !IsDedicatedFollowupActive(pawn)
+                || !HasCombatContinuity(pawn, state)
                 || pawn?.stances?.FullBodyBusy == true)
             {
                 return;

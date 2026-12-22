@@ -57,6 +57,7 @@ namespace KRWF.RimKata
     {
         internal struct Scope
         {
+            internal bool hasVisual;
             internal Patch_PawnRenderTree_RimKataTumbleRotation.RenderScope tumble;
             internal RimKataBreachRender.BodyScope breach;
         }
@@ -64,11 +65,15 @@ namespace KRWF.RimKata
         private static void Begin(ref PawnDrawParms parms, List<PawnGraphicDrawRequest> requests, ref Scope scope)
         {
             Patch_PawnRenderTree_RimKataTumbleRotation.Prefix(ref parms, requests, out scope.tumble);
+            // Always restore old head requests and mask a nested parent, even after a pose ended.
+            scope.hasVisual = RimKataWorldRenderContext.HasBodyVisual;
+            if (!scope.hasVisual) return;
             Patch_PawnRenderTree_RimKataBreach.Prefix(ref parms, out scope.breach);
         }
 
         private static void Prepared(PawnDrawParms parms, List<PawnGraphicDrawRequest> requests, Scope scope)
         {
+            if (!scope.hasVisual) return;
             Patch_PawnRenderTree_RimKataTumbleRotation.Postfix(parms, requests, scope.tumble);
             Patch_PawnRenderTree_RimKataBreach.Postfix(parms, requests, scope.breach);
         }

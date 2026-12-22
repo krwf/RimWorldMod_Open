@@ -150,6 +150,7 @@ namespace KRWF.RimKata
                 }
 
                 Label native = generator.DefineLabel();
+                Label inactive = generator.DefineLabel();
                 Label absent = generator.DefineLabel();
                 Label finished = generator.DefineLabel();
                 Label prepare = generator.DefineLabel();
@@ -180,7 +181,7 @@ namespace KRWF.RimKata
                 yield return new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(
                     typeof(RimKataResponseVisualParticipantCache.BodyVisualEntry), "equipmentNeeded"));
                 yield return new CodeInstruction(OpCodes.Brtrue, prepare);
-                yield return new CodeInstruction(OpCodes.Call, unmodified);
+                yield return new CodeInstruction(OpCodes.Call, unmodified).WithLabels(inactive);
                 yield return new CodeInstruction(OpCodes.Br, finished);
                 yield return new CodeInstruction(OpCodes.Ldloc, entry).WithLabels(prepare);
                 foreach (var code in LoadBodyAltitude(cached, results)) yield return code;
@@ -188,7 +189,7 @@ namespace KRWF.RimKata
                 yield return new CodeInstruction(OpCodes.Br, finished);
                 yield return new CodeInstruction(OpCodes.Ldsfld,
                     AccessTools.Field(typeof(RimKataEquipmentRenderHooks), nameof(equipmentDepth))).WithLabels(absent);
-                yield return new CodeInstruction(OpCodes.Brfalse, native);
+                yield return new CodeInstruction(OpCodes.Brfalse, inactive);
                 yield return new CodeInstruction(OpCodes.Ldnull);
                 foreach (var code in LoadBodyAltitude(cached, results)) yield return code;
                 yield return new CodeInstruction(OpCodes.Call, registered);

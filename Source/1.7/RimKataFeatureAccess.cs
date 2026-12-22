@@ -105,18 +105,18 @@ namespace KRWF.RimKata
             }
         }
 
-        private static Prepared For(Pawn pawn)
-        {
-            RimKataSettings settings = RimKataTargetAccess.SettingsFor(pawn);
-            return settings != null && prepared.TryGetValue(settings, out Prepared value) ? value : null;
-        }
+        private static Prepared For(Pawn pawn) =>
+            HasRules ? ForSettings(RimKataTargetAccess.SettingsFor(pawn)) : null;
+
+        private static Prepared ForSettings(RimKataSettings settings) =>
+            settings != null && prepared.TryGetValue(settings, out Prepared value) && value.hasRules ? value : null;
 
         internal static bool NeedsStats(Pawn pawn) => For(pawn)?.stats.Count > 0
             && !RimKataTargetAccess.IsEnabled(pawn);
         internal static bool NeedsStat(Pawn pawn, string key) => For(pawn)?.stats.Contains(key) == true;
         internal static bool HasAnyFeatureAccess(Pawn pawn)
         {
-            if (pawn == null) return false;
+            if (!HasRules || pawn == null) return false;
             // Like the existing world-pawn source snapshot: no watch registration,
             // participant publication or weapon preparation from an off-map query.
             if (!pawn.Spawned && !results.TryGetValue(pawn, out _)) RefreshPawn(pawn);
@@ -128,7 +128,7 @@ namespace KRWF.RimKata
             if (pawn?.health == null || pawn.Dead || !RimKataEligibility.FactionEffectsEnabled(pawn)) return false;
             if (feature == RimKataCombatFeature.AutoSubdue && !Enabled(pawn, RimKataCombatFeature.Subdue)) return false;
             RimKataSettings settings = RimKataTargetAccess.SettingsFor(pawn);
-            RimKataFeatureActivationRule rule = For(pawn)?.rules[(int)feature];
+            RimKataFeatureActivationRule rule = HasRules ? ForSettings(settings)?.rules[(int)feature] : null;
             // Restriction release bypasses a configured condition, including its hidden
             // old checkbox. With no conditions, the visible feature OFF still applies.
             if (RimKataTargetAccess.IsEnabled(pawn)) return rule != null || RawEnabled(settings, feature);
@@ -187,18 +187,27 @@ namespace KRWF.RimKata
                 || Enabled(pawn, RimKataCombatFeature.DirectionalFire)
                 || Enabled(pawn, RimKataCombatFeature.TargetRush);
 
+        internal static bool Forget(Pawn pawn)
+        {
+            if (pawn == null || !results.TryGetValue(pawn, out Result previous)) return false;
+            results.Remove(pawn);
+            return previous.mask != 0;
+        }
+
         // Called by the existing source/stat/settings lifecycle, before participant
         // publication. Each enabled source is read at most once in this refresh.
         internal static bool RefreshPawn(Pawn pawn)
         {
             if (pawn?.health == null || pawn.Dead) return false;
+            if (!HasRules) return Forget(pawn);
+            if (!pawn.Spawned && RimKataEligibility.PlayerFaction == null) return false;
+            using var relation = new RimKataEligibility.RelationScope(pawn);
             Prepared config = For(pawn);
-            if (config?.hasRules != true && !results.TryGetValue(pawn, out _)) return false;
+            if (config == null) return Forget(pawn);
             Result result = results.GetValue(pawn, _ => new Result());
             if (result.reading) return false;
             uint previous = result.mask;
-            if (config?.hasRules != true || !RimKataEligibility.FactionEffectsEnabled(pawn)
-                || RimKataTargetAccess.IsEnabled(pawn))
+            if (!RimKataEligibility.FactionEffectsEnabled(pawn) || RimKataTargetAccess.IsEnabled(pawn))
             { result.mask = 0; return previous != 0; }
             result.reading = true;
             Dictionary<int, bool> sourceValues = null;
@@ -243,10 +252,10 @@ namespace KRWF.RimKata
                             if (value == int.MinValue) known = false;
                             else match &= value >= Math.Max(0, skill.requiredLevel);
                         }
-                        bool hostile = RimKataEligibility.IsHostileToPlayerFaction(pawn);
                         foreach (RimKataTraitActivationRule trait in rule.traitActivationRules)
                         {
-                            if (!(hostile ? trait.hostile : trait.friendly)) continue;
+                            if (!(trait.friendly == trait.hostile ? trait.friendly
+                                : RimKataEligibility.HostileFor(pawn) ? trait.hostile : trait.friendly)) continue;
                             applicable = true;
                             if (!traitsRead) { traitValues = pawn.story?.traits?.allTraits; traitsRead = true; }
                             if (traitValues == null && pawn.RaceProps?.Humanlike == true) known = false;

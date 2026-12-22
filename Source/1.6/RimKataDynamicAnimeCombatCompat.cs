@@ -310,7 +310,7 @@ namespace KRWF.RimKata
         private static DamageResult ApplyDirectMeleeDamage(Thing target, DamageInfo info, Pawn parryingPawn)
         {
             if (!(target is Pawn defender) || !(info.Instigator is Pawn)
-                || !RimKataEligibilityCache.IsCachedQualifiedPawn(defender)) return target.TakeDamage(info);
+                || !RimKataEligibility.IsCachedQualifiedDefender(defender)) return target.TakeDamage(info);
             // DAC reuses incoming DamageInfo for counterblows, leaving the victim as instigator.
             if (parryingPawn != null && defender != parryingPawn && info.Instigator == defender)
                 damageInstigator(ref info) = parryingPawn;
@@ -350,7 +350,7 @@ namespace KRWF.RimKata
 
         private static DamageResult ApplyRangedDamage(Thing target, DamageInfo info)
         {
-            if (!(target is Pawn defender) || !RimKataEligibilityCache.IsCachedQualifiedPawn(defender))
+            if (!(target is Pawn defender) || !RimKataEligibility.IsCachedQualifiedDefender(defender))
                 return target.TakeDamage(info);
             DamageResult result = target.TakeDamage(info);
             bool avoided = RimKataDefenseUtility.TryGetResolvedProjectileDefense(defender, out bool resolvedAvoided)

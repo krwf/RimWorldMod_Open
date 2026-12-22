@@ -104,6 +104,7 @@ namespace KRWF.RimKata
         {
             RimKataCrawlFireHits.ClearRuntime();
             foreach (RimKataCrawlFireEntry entry in Moving.Values) entry.removed = true;
+            foreach (var record in Retained.Values) record.fireOverrideMap = null;
             Retained.Clear();
             Moving.Clear();
             Verbs.Clear();
@@ -184,13 +185,11 @@ namespace KRWF.RimKata
         internal static void NotifyReleased(Pawn pawn)
         {
             if (pawn == null) return;
-            NotifyPathStopped(pawn);
-            if (Retained.TryGetValue(pawn, out RimKataDownedWeaponState record))
-            {
-                Weapons.Remove(record.weapon);
-                Retained.Remove(pawn);
-            }
-            foreach (HashSet<Pawn> pawns in FireOverrides.Values) pawns.Remove(pawn);
+            if (Moving.Count != 0) NotifyPathStopped(pawn);
+            if (Retained.Count == 0 || !Retained.TryGetValue(pawn, out var record)) return;
+            Weapons.Remove(record.weapon);
+            Retained.Remove(pawn);
+            RemoveFireOverride(record);
         }
 
         internal static void NotifySettingsChanged()
@@ -472,10 +471,16 @@ namespace KRWF.RimKata
 
         internal static IEnumerable<Gizmo> AddGizmos(Pawn pawn, IEnumerable<Gizmo> original)
         {
-            foreach (Gizmo gizmo in original) yield return gizmo;
             if (Retained.Count == 0 || !Retained.TryGetValue(pawn, out var record)
                 || !pawn.Downed || pawn.Faction != Faction.OfPlayer || pawn.IsPrisoner)
-                yield break;
+                return original;
+            return AppendFireAtWill(pawn, record, original);
+        }
+
+        private static IEnumerable<Gizmo> AppendFireAtWill(
+            Pawn pawn, RimKataDownedWeaponState record, IEnumerable<Gizmo> original)
+        {
+            foreach (Gizmo gizmo in original) yield return gizmo;
             yield return new Command_Toggle
             {
                 defaultLabel = "CommandFireAtWillLabel".Translate(),
@@ -508,28 +513,41 @@ namespace KRWF.RimKata
                 if (record.pawn.Faction == faction) TrackFireOverride(record);
         }
 
+        private static void RemoveFireOverride(RimKataDownedWeaponState record)
+        {
+            Map owner = record.fireOverrideMap;
+            if (owner == null) return;
+            record.fireOverrideMap = null;
+            if (FireOverrides.TryGetValue(owner, out var pawns) && pawns.Remove(record.pawn) && pawns.Count == 0)
+                FireOverrides.Remove(owner);
+        }
+
         private static void TrackFireOverride(RimKataDownedWeaponState record)
         {
             Map map = record.pawn.Map;
-            if (map == null) return;
-            bool overridden = record.fireAllowed != (RimKataTargetAccess.SettingsFor(record.pawn)
+            bool overridden = map != null && record.fireAllowed != (RimKataTargetAccess.SettingsFor(record.pawn)
                 ?.crawlFireDefaultAllowed ?? RimKataSettings.DefaultCrawlFireDefaultAllowed);
-            if (!FireOverrides.TryGetValue(map, out HashSet<Pawn> pawns))
-            {
-                if (!overridden) return;
+            if (overridden && map == record.fireOverrideMap) return;
+            RemoveFireOverride(record);
+            if (!overridden) return;
+            if (!FireOverrides.TryGetValue(map, out var pawns))
                 FireOverrides[map] = pawns = new HashSet<Pawn>();
-            }
-            if (overridden) pawns.Add(record.pawn);
-            else pawns.Remove(record.pawn);
+            pawns.Add(record.pawn);
+            record.fireOverrideMap = map;
         }
 
-        internal static void NotifyCombatEnded(Map map)
+        internal static void NotifyCombatEnded(Map map) => ClearFireOverrides(map, reset: true);
+        internal static void ForgetMap(Map map) => ClearFireOverrides(map, reset: false);
+
+        private static void ClearFireOverrides(Map map, bool reset)
         {
             if (!FireOverrides.TryGetValue(map, out HashSet<Pawn> pawns)) return;
             FireOverrides.Remove(map);
             foreach (Pawn pawn in pawns)
-                if (Retained.TryGetValue(pawn, out var record))
+                if (Retained.TryGetValue(pawn, out var record) && record.fireOverrideMap == map)
                 {
+                    record.fireOverrideMap = null;
+                    if (!reset) continue;
                     record.fireAllowed = RimKataTargetAccess.SettingsFor(pawn)?.crawlFireDefaultAllowed
                         ?? RimKataSettings.DefaultCrawlFireDefaultAllowed;
                     if (record.fireAllowed) NotifyPathStarted(pawn);
@@ -537,7 +555,6 @@ namespace KRWF.RimKata
                 }
         }
 
-        internal static void ForgetMap(Map map) => FireOverrides.Remove(map);
     }
 
     [HarmonyPatch(typeof(Verb), "TryCastNextBurstShot")]

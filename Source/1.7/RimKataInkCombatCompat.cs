@@ -218,7 +218,7 @@ namespace KRWF.RimKata
             ref bool parried, ref bool __result)
         {
             if (melee.resolving || !IsCurrentAttack(attackingVerb)
-                || !RimKataEligibilityCache.IsCachedQualifiedPawn(melee.defender)
+                || !RimKataEligibility.IsCachedQualifiedDefender(melee.defender)
                 || !RimKataEligibility.CanUseDefense(melee.defender)) return true;
             // CE's own dodge/parry stays in place. Only RimKata's defense waits for Ink's damage decision.
             melee.defenseOwned = melee.ceDefenseDeferred = true;

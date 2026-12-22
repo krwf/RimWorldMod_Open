@@ -232,10 +232,9 @@ namespace KRWF.RimKata
             Component(__instance.Map)?.Register(__instance, true);
         }
 
-        internal static RimKataCloseProjectileState CaptureCloseShot(Thing shot)
+        internal static RimKataCloseProjectileState CaptureCloseShot(Thing shot, Pawn defender)
         {
             Thing launcher = Launcher(shot);
-            Pawn defender = IntendedTarget(shot).Pawn;
             bool owned = launcher == RimKataFireContext.Shooter
                 && equipment(shot) == RimKataFireContext.ActiveVerb?.EquipmentSource;
             if (owned && RimKataFireContext.CloseShot && !RimKataFireContext.SuppressCloseLaunch
@@ -251,7 +250,7 @@ namespace KRWF.RimKata
                 };
             }
             Pawn attacker = launcher as Pawn;
-            if (IsDirectBullet(shot) && attacker != null && defender != null
+            if (defender != null && attacker != null && IsDirectBullet(shot)
                 && RimKataEligibilityCache.IsCachedQualifiedPawn(defender)
                 && attacker.Map == defender.Map && attacker.Position.AdjacentTo8WayOrInside(defender.Position)
                 && RimKataTargeting.IsAutomaticEnemy(defender, attacker)
@@ -385,7 +384,7 @@ namespace KRWF.RimKata
         {
             Thing shot = record.projectile;
             Pawn defender = record.target;
-            if (defender?.Map == null || shot?.Spawned != true || shot.Destroyed
+            if (!RimKataEligibility.IsLiveOnMap(defender) || shot?.Spawned != true || shot.Destroyed
                 || shot.Map != defender.Map || !IsExplosive(shot)
                 || (!RimKataEligibility.CanTryRangedAvoidance(defender, false)
                     && !RimKataGroundPoseUtility.IsProne(defender))) return false;
@@ -430,9 +429,10 @@ namespace KRWF.RimKata
         private List<RimKataCEProjectileState> records = new List<RimKataCEProjectileState>();
         private readonly Dictionary<Thing, RimKataCEProjectileState> byProjectile = new Dictionary<Thing, RimKataCEProjectileState>();
         private int activeExplosiveCount;
+        private bool refreshExplosives;
         public RimKataCEProjectileMapComponent(Map map) : base(map) { }
         internal bool HasExplosives => activeExplosiveCount > 0;
-        internal RimKataCEProjectileState Find(Thing projectile) => projectile != null
+        internal RimKataCEProjectileState Find(Thing projectile) => byProjectile.Count != 0 && projectile != null
             && byProjectile.TryGetValue(projectile, out var record) ? record : null;
 
         internal void Register(Thing shot, bool capture)
@@ -442,19 +442,30 @@ namespace KRWF.RimKata
             bool explosive = RimKataCombatExtendedProjectiles.IsExplosive(shot);
             bool interceptor = capture && RimKataFireContext.InterceptionShot
                 && RimKataCombatExtendedProjectiles.IsOwnedShot(shot);
-            RimKataCloseProjectileState close = capture ? RimKataCombatExtendedProjectiles.CaptureCloseShot(shot) : null;
+            // Keep the original target on explosive and interception records.
+            Pawn defender = !explosive && RimKataEligibility.IsLiveOnMap(target) ? target : null;
+            RimKataCloseProjectileState close = capture
+                ? RimKataCombatExtendedProjectiles.CaptureCloseShot(shot, defender) : null;
             if (!explosive && !interceptor && close == null
-                && (target == null || !RimKataEligibility.HasAnyRimKataAccess(target))) return;
+                && (defender == null || !RimKataEligibility.HasAnyRimKataAccess(defender))) return;
+            bool track = explosive && RimKataMapComponent.CanTrackExplosives(map);
+            // Only discard interception candidates the map's projectile group can restore.
+            // A targeted shot can still carry a one-tick dodge or a later impact decision.
+            if (explosive && !track && target == null && !interceptor && close == null && shot.def?.projectile != null)
+            {
+                refreshExplosives = true;
+                return;
+            }
             var record = new RimKataCEProjectileState { projectile = shot, target = target,
                 closeShot = close, lastCell = shot.Position,
-                explosive = explosive, activeExplosive = explosive && !RimKataCombatExtendedProjectiles.Landed(shot),
+                explosive = explosive, activeExplosive = track && !RimKataCombatExtendedProjectiles.Landed(shot),
                 interceptionTarget = interceptor ? RimKataFireContext.InterceptionTarget : null,
                 pendingDodge = capture && explosive && target != null,
                 dodgeTick = (Verse.Find.TickManager?.TicksGame ?? 0) + 1 };
             records.Add(record);
             byProjectile.Add(shot, record);
             if (record.activeExplosive) activeExplosiveCount++;
-            if (explosive) map.GetComponent<RimKataMapComponent>()?.NotifyCEProjectileChanged();
+            if (record.activeExplosive && capture) map.GetComponent<RimKataMapComponent>()?.NotifyCEProjectileChanged();
         }
 
         internal bool MarkAvoided(Pawn pawn)
@@ -478,7 +489,8 @@ namespace KRWF.RimKata
             {
                 record = new RimKataCEProjectileState { projectile = shot, lastCell = shot.Position,
                     explosive = RimKataCombatExtendedProjectiles.IsExplosive(shot) };
-                record.activeExplosive = record.explosive && !RimKataCombatExtendedProjectiles.Landed(shot);
+                record.activeExplosive = record.explosive && RimKataMapComponent.CanTrackExplosives(map)
+                    && !RimKataCombatExtendedProjectiles.Landed(shot);
                 if (record.activeExplosive) activeExplosiveCount++;
                 records.Add(record);
                 byProjectile.Add(shot, record);
@@ -528,23 +540,38 @@ namespace KRWF.RimKata
 
         public override void MapComponentTick()
         {
+            if (records.Count == 0 && !refreshExplosives) return;
+            bool track = RimKataMapComponent.CanTrackExplosives(map);
             bool moved = false;
+            if (track && refreshExplosives)
+            {
+                refreshExplosives = false;
+                List<Thing> shots = map.listerThings.ThingsInGroup(ThingRequestGroup.Projectile);
+                for (int i = 0; i < shots.Count; i++)
+                    if (RimKataCombatExtendedProjectiles.IsExplosive(shots[i])) Register(shots[i], false);
+                moved = activeExplosiveCount > 0;
+            }
             for (int i = records.Count - 1; i >= 0; i--)
             {
                 var record = records[i];
                 Thing shot = record.projectile;
-                if (shot == null || shot.Destroyed || !shot.Spawned || shot.Map != map)
+                bool discard = !track && record.explosive && shot?.def?.projectile != null
+                    && record.target == null && record.interceptionTarget == null && record.closeShot == null
+                    && record.missedTarget == null && !record.pendingDodge && !record.avoided && !record.suppressJobNotification;
+                if (discard || shot == null || shot.Destroyed || !shot.Spawned || shot.Map != map)
                 {
+                    if (discard) refreshExplosives = true;
                     if (record.activeExplosive) activeExplosiveCount--;
                     if (shot != null) byProjectile.Remove(shot);
                     records.RemoveAt(i);
                     continue;
                 }
-                bool active = record.explosive && !RimKataCombatExtendedProjectiles.Landed(shot);
+                bool active = track && record.explosive && !RimKataCombatExtendedProjectiles.Landed(shot);
                 if (active != record.activeExplosive)
                 {
                     activeExplosiveCount += active ? 1 : -1;
                     record.activeExplosive = active;
+                    if (active) moved = true;
                 }
                 if (record.pendingDodge && record.dodgeTick <= Verse.Find.TickManager.TicksGame
                     && !RimKataGroundPoseUtility.IsProne(record.target))
@@ -552,8 +579,11 @@ namespace KRWF.RimKata
                     record.pendingDodge = false;
                     RimKataCombatExtendedProjectiles.TryExplosiveDodge(record);
                 }
-                if (record.lastCell != shot.Position && RimKataCombatExtendedProjectiles.IsActiveExplosive(shot)) moved = true;
-                record.lastCell = shot.Position;
+                if (active && record.lastCell != shot.Position)
+                {
+                    moved = true;
+                    record.lastCell = shot.Position;
+                }
             }
             if (moved) map.GetComponent<RimKataMapComponent>()?.NotifyCEProjectileChanged();
         }
@@ -574,7 +604,7 @@ namespace KRWF.RimKata
                     {
                         byProjectile.Add(record.projectile, record);
                         record.explosive = RimKataCombatExtendedProjectiles.IsExplosive(record.projectile);
-                        record.activeExplosive = record.explosive
+                        record.activeExplosive = record.explosive && RimKataMapComponent.CanTrackExplosives(map)
                             && RimKataCombatExtendedProjectiles.IsActiveExplosive(record.projectile);
                         if (record.activeExplosive) activeExplosiveCount++;
                     }
@@ -588,6 +618,7 @@ namespace KRWF.RimKata
             if (!RimKataCombatExtendedProjectiles.Enabled) return;
             List<Thing> projectiles = map.listerThings.ThingsInGroup(ThingRequestGroup.Projectile);
             for (int i = 0; i < projectiles.Count; i++) Register(projectiles[i], false);
+            if (HasExplosives) map.GetComponent<RimKataMapComponent>()?.NotifyCEProjectileChanged();
         }
     }
 }

@@ -1334,7 +1334,12 @@ namespace KRWF.RimKata
                 return true;
             }
 
-            if (!RimKataDualWeaponController.IsDedicatedFollowupActive(___pawn))
+            // Only queued player attacks need followup conversion. Keep incoming
+            // threat notifications and AI job handling above this filter.
+            if (!fromQueue || newJob?.playerForced != true
+                || (newJob.def != JobDefOf.AttackStatic && newJob.def != RimKataDefOf.RimKata_Attack)
+                || !RimKataCombatStatePresenceCache.TryGetOwner(___pawn, out var owner)
+                || !RimKataDualWeaponController.HasCombatContinuity(___pawn, owner.GetState(___pawn, false)))
             {
                 return true;
             }

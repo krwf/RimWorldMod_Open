@@ -471,8 +471,7 @@ namespace KRWF.RimKata
             }
 
             Pawn defender = projectile?.intendedTarget.Pawn;
-            if (defender == null
-                || !RimKataEligibilityCache.IsCachedQualifiedPawn(defender)
+            if (!RimKataEligibility.IsCachedQualifiedDefender(defender)
                 || (!RimKataEligibility.CanTryRangedAvoidanceVerified(defender, false)
                     && !RimKataGroundPoseUtility.IsProne(defender))
                 || projectile.Destroyed || !projectile.Spawned
@@ -716,6 +715,7 @@ namespace KRWF.RimKata
                 bool avoided;
                 if (!closeAttack || !TryGetCloseAttackResolution(defender, out avoided))
                 {
+                    if (!RimKataEligibility.IsLiveOnMap(defender)) return false;
                     float chance = RimKataTargetAccess.SettingsFor(defender)?.FallenFriendlyFireAvoidChance ?? 0.5f;
                     avoided = chance > 0f
                         && RimKataEligibility.TryGetDefenseEligibility(defender, out _)
@@ -1269,10 +1269,11 @@ namespace KRWF.RimKata
                 RimKataDefenseUtility.RecordCloseAttackResolution(__instance, false);
             }
 
-            if (absorbed
+            if (absorbed && RimKataProjectileImpactContext.CurrentProjectile != null
                 && !RimKataDefenseUtility.TryGetResolvedProjectileDefense(__instance, out _)
                 && (closeMeleeTarget
-                    || RimKataEligibility.HasRimKataAccess(__instance)))
+                    || (RimKataEligibility.IsLiveOnMap(__instance)
+                        && RimKataEligibility.HasRimKataAccess(__instance))))
             {
                 RimKataDefenseUtility.RecordProjectileDefense(__instance, false);
             }
@@ -1566,10 +1567,9 @@ namespace KRWF.RimKata
         public static void Postfix(Verb_MeleeAttack __instance)
         {
             Pawn defender = __instance?.CurrentTarget.Pawn;
-            if (defender == null
-                || defender.Drafted != true
-                || !RimKataEligibility.HasRimKataAccess(defender)
-                || defender.mindState?.meleeThreat == null)
+            if (!RimKataEligibility.IsLiveOnMap(defender)
+                || !defender.Drafted || defender.mindState?.meleeThreat == null
+                || !RimKataEligibility.HasRimKataAccess(defender))
             {
                 return;
             }

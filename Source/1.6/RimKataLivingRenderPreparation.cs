@@ -21,6 +21,9 @@ namespace KRWF.RimKata
             {
                 Patch_PawnRenderer_RimKataDodgeOffset.Prefix(pawn, DrawPhase.ParallelPreDraw,
                     ref adjustedDrawLoc, ref rotOverride, out scope);
+                // The offset hook opened the scope. A moving aim can also adjust lean without a snapshot.
+                if (!RimKataWorldRenderContext.HasBodyVisual && !(pawn?.stances?.curStance is Stance_RimKataAim))
+                    return;
                 Patch_PawnRenderer_RimKataBreachFacing.Prefix(pawn, DrawPhase.ParallelPreDraw,
                     ref adjustedDrawLoc, ref rotOverride);
 
@@ -77,6 +80,7 @@ namespace KRWF.RimKata
                     Rot4? facing = null;
                     Patch_PawnRenderer_RimKataDodgeOffset.Prefix(pawn, DrawPhase.Draw,
                         ref drawLoc, ref facing, out scope);
+                    if (!RimKataWorldRenderContext.HasBodyVisual) return;
                     Patch_PawnRenderer_RimKataBreachFacing.Prefix(pawn, DrawPhase.Draw,
                         ref drawLoc, ref facing);
                 }

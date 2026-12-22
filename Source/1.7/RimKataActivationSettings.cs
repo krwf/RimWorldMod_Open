@@ -118,6 +118,7 @@ namespace KRWF.RimKata
                         if (pawn.Spawned && !IsRecipeEnabled(pawn.CurJob?.bill?.recipe))
                             pawn.jobs.EndCurrentJob(JobCondition.InterruptForced);
                         RimKataEligibilityCache.InvalidateActivationSources(pawn);
+                        if (!pawn.Spawned) continue;
                         RimKataWeaponSlotUtility.NotifyTargetProfileChanged(pawn);
                         StopUnavailableCombat(pawn);
                     }

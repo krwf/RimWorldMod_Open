@@ -7,11 +7,14 @@ using Verse;
 
 namespace KRWF.RimKata
 {
-    public sealed class RimKataBreachDoorSnapshot : IExposable
+    public sealed partial class RimKataBreachDoorSnapshot : IExposable
     {
+        internal const string FrontRotationSource = "breach-direction-from-north";
         private string metadataXml;
         private string renderXml;
         private Rot4 rotation;
+        private bool frontOnly;
+        private Rot4 SourceRotation => frontOnly ? Rot4.North : rotation;
         private Material material;
         private Vector3 scale;
         private PanelLayer[] layers;
@@ -20,47 +23,41 @@ namespace KRWF.RimKata
         private sealed class PanelLayer
         {
             internal Material material;
+            internal RimKataDoorGeometry geometry;
+            internal RimKataDoorCache.MaterialState appearance;
             internal Vector3 scale;
             internal float offset, altitude;
         }
 
         public RimKataBreachDoorSnapshot() { }
 
-        internal static bool TryCapture(Building_Door door, out RimKataBreachDoorSnapshot snapshot)
+        internal static bool TryCapture(Building_Door door, Rot4 direction, out RimKataBreachDoorSnapshot snapshot)
         {
             snapshot = null;
             if (door?.Spawned != true || door.Open) return false;
-            // DoorPreDraw normally refreshes this value from adjoining walls.
-            Rot4 direction = door.def.size == IntVec2.One
-                ? DoorUtility.DoorRotationAt(door.Position, door.Map, door.def.building.preferConnectingToFences)
-                : door.Rotation;
             return RimKataDoorCache.Current?.TryCapturePrepared(door, direction, out snapshot) == true;
         }
 
-        internal static RimKataBreachDoorSnapshot[] Prepare(RimKataDoorCacheRecord recipe, Action<Exception> failed)
+        internal static RimKataBreachDoorSnapshot Prepare(RimKataDoorCacheRecord recipe)
         {
-            var result = recipe.Snapshots ?? new RimKataBreachDoorSnapshot[4];
-            for (int i = 0; i < result.Length; i++)
+            if (recipe.Snapshot != null) return recipe.Snapshot;
+            var value = new RimKataBreachDoorSnapshot
             {
-                if (result[i] != null) continue;
-                var value = new RimKataBreachDoorSnapshot
-                {
-                    metadataXml = recipe.MetadataXml,
-                    renderXml = recipe.RenderXml,
-                    rotation = new Rot4(i)
-                };
-                try
-                {
-                    if (value.Resolve()) result[i] = value;
-                }
-                catch (Exception exception) { failed(exception); }
-            }
-            recipe.Snapshots = result;
-            return result;
+                metadataXml = recipe.MetadataXml,
+                renderXml = recipe.RenderXml,
+                rotation = Rot4.North
+            };
+            if (value.Resolve()) recipe.Snapshot = value;
+            return recipe.Snapshot;
         }
 
-        // Prepared layers are immutable and shared; every accepted breach owns its saved snapshot.
-        internal RimKataBreachDoorSnapshot Copy() => (RimKataBreachDoorSnapshot)MemberwiseClone();
+        // Share the closed front panels. Only the accepted breach owns the direction of travel.
+        internal RimKataBreachDoorSnapshot CopyFor(Rot4 direction)
+        {
+            var copy = (RimKataBreachDoorSnapshot)MemberwiseClone();
+            copy.rotation = direction;
+            return copy;
+        }
 
         public void ExposeData()
         {
@@ -81,7 +78,9 @@ namespace KRWF.RimKata
                 XmlDocument metadata = Read(metadataXml, "RimKataDoorMetadata");
                 XmlDocument render = Read(renderXml, "RimKataDoorRender");
                 if (render.DocumentElement["supported"]?.InnerText != "true") return false;
+                frontOnly = render.DocumentElement["rotationSource"]?.InnerText == FrontRotationSource;
                 string renderer = render.DocumentElement["renderer"]?.InnerText;
+                if (renderer == "door-panels-v3") return ResolveGeometry(render);
                 if (renderer == "door-panels-v2") return ResolveLayers(render);
                 // Older saved debris contains only a single-layer recipe.
                 if (renderer != "vanilla-door-movers-v1") return false;
@@ -132,7 +131,7 @@ namespace KRWF.RimKata
             {
                 var layer = (XmlElement)nodes[i];
                 XmlElement sample = layer.SelectSingleNode("material[@rotation='"
-                    + rotation.AsInt.ToString(CultureInfo.InvariantCulture) + "']") as XmlElement;
+                    + SourceRotation.AsInt.ToString(CultureInfo.InvariantCulture) + "']") as XmlElement;
                 if (sample == null) return false;
                 Material selected = ResolveMaterial(sample);
                 if (selected == null) return false;
@@ -227,15 +226,23 @@ namespace KRWF.RimKata
             location.y = AltitudeLayer.Filth.AltitudeFor() + 0.001f;
             if (layers != null)
             {
+                // Older custom panels were saved in world orientation, including their offsets.
+                Quaternion turn = frontOnly || layers[0].geometry == null ? rotation.AsQuat : Quaternion.identity;
                 foreach (PanelLayer layer in layers)
                 {
+                    if (layer.geometry != null)
+                    {
+                        Graphics.DrawMesh(layer.geometry.mesh, location + turn * layer.geometry.offset,
+                            turn, layer.material, 0);
+                        continue;
+                    }
                     Vector3 center = location + new Vector3(0f, layer.altitude, 0f);
                     // DrawMovers rotates its local Z offsets clockwise first.
-                    Vector3 displacement = rotation.AsQuat * new Vector3(layer.offset, 0f, 0f);
+                    Vector3 displacement = turn * new Vector3(layer.offset, 0f, 0f);
                     Graphics.DrawMesh(MeshPool.plane10,
-                        Matrix4x4.TRS(center - displacement, rotation.AsQuat, layer.scale), layer.material, 0);
+                        Matrix4x4.TRS(center - displacement, turn, layer.scale), layer.material, 0);
                     Graphics.DrawMesh(MeshPool.plane10Flip,
-                        Matrix4x4.TRS(center + displacement, rotation.AsQuat, layer.scale), layer.material, 0);
+                        Matrix4x4.TRS(center + displacement, turn, layer.scale), layer.material, 0);
                 }
                 return;
             }

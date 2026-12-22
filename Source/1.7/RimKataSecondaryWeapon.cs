@@ -109,8 +109,7 @@ namespace KRWF.RimKata
         {
             base.FinalizeInit();
             for (int i = 0; i < pawns.Count; i++)
-                RimKataStrengthUtility.Refresh(pawns[i],
-                    RimKataEligibility.HasAnyRimKataAccess(pawns[i]), notifyLoadout: false);
+                RimKataStrengthUtility.Refresh(pawns[i], notifyLoadout: false);
             CleanupSpawnedRegistrations();
             CleanupRecoveries();
             NormalizeSpawnedLoadouts();
@@ -1620,11 +1619,10 @@ namespace KRWF.RimKata
         {
             RimKataGeneProbability.NotifySpawned(__instance, respawningAfterLoad, __state);
             RimKataEligibilityCache.NotifyPawnSpawned(__instance, refreshPersonal: true);
-            RimKataSettings settings = RimKataTargetAccess.SettingsFor(__instance);
             if (respawningAfterLoad
                 || __state
-                || !RimKataFeatureAccess.Enabled(__instance, RimKataCombatFeature.SecondaryWeapon)
-                || RimKataMod.Settings?.aiSecondaryWeaponChancePercent <= 0f)
+                || !(RimKataMod.Settings?.aiSecondaryWeaponChancePercent > 0f)
+                || !RimKataFeatureAccess.Enabled(__instance, RimKataCombatFeature.SecondaryWeapon))
             {
                 return;
             }
@@ -1648,13 +1646,11 @@ namespace KRWF.RimKata
                 return;
             }
 
-            RimKataSettings settings = RimKataTargetAccess.SettingsFor(pawn);
             RimKataSettings sharedSettings = RimKataMod.Settings;
-            if (settings == null
-                || sharedSettings == null
-                || !RimKataFeatureAccess.Enabled(pawn, RimKataCombatFeature.SecondaryWeapon)
+            if (sharedSettings == null
                 || sharedSettings.aiSecondaryWeaponChancePercent <= 0f
-                || !RimKataEligibility.HasAnyRimKataAccess(pawn)
+                || RimKataTargetAccess.SettingsFor(pawn) == null
+                // Recheck the current feature and qualification inside the slot check.
                 || !RimKataWeaponSlotUtility.CanUseSecondarySlot(pawn)
                 || RimKataWeaponSlotUtility.SecondaryWeapon(pawn) != null
                 || HasUnregisteredPrimaryEquipment(pawn)

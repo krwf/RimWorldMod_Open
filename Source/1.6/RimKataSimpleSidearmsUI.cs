@@ -155,7 +155,8 @@ namespace KRWF.RimKata
 
         private static void AddCompanions(Pawn __1, ref IEnumerable<Gizmo> __result)
         {
-            if (installed && __result != null) __result = WithCompanions(__1, __result);
+            if (installed && __result != null && RimKataSimpleSidearmsSecondary.Available(__1))
+                __result = WithCompanions(__1, __result);
         }
 
         private static IEnumerable<Gizmo> WithCompanions(Pawn pawn, IEnumerable<Gizmo> source)
@@ -163,7 +164,7 @@ namespace KRWF.RimKata
             bool added = false;
             foreach (Gizmo gizmo in source)
             {
-                bool nativePanel = gizmo?.GetType() == gizmoType && RimKataSimpleSidearmsSecondary.Available(pawn);
+                bool nativePanel = gizmo?.GetType() == gizmoType;
                 if (nativePanel)
                 {
                     // These three lists belong to this freshly built native panel.

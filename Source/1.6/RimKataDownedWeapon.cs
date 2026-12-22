@@ -21,6 +21,7 @@ namespace KRWF.RimKata
         internal bool recoveryJobIssued;
         internal bool restoring;
         internal bool firePreparationFailed;
+        internal Map fireOverrideMap; // Runtime only. A release may arrive after pawn.Map is cleared.
 
         public void ExposeData()
         {
@@ -321,9 +322,9 @@ namespace KRWF.RimKata
 
         internal static bool IsRecoveryJob(Pawn pawn, Job job)
         {
-            return RimKataDownedWeaponRegistry.Current?.TryGet(pawn, out RimKataDownedWeaponState state) == true
+            return job != null && job.def == JobDefOf.Equip && !job.playerForced
+                && RimKataDownedWeaponRegistry.Current?.TryGet(pawn, out RimKataDownedWeaponState state) == true
                 && state.recoveryJobIssued && state.originalPrimary != null
-                && job?.def == JobDefOf.Equip && !job.playerForced
                 && job.targetA.Thing == state.originalPrimary;
         }
 

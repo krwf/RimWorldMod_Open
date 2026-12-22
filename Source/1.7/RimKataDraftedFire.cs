@@ -118,10 +118,11 @@ namespace KRWF.RimKata
             if (target == null
                 || attacker == null
                 || target == attacker
-                || !target.Spawned
+                || !target.Spawned || target.Dead
                 || !attacker.Spawned
                 || target.Map != attacker.Map
                 || target.Drafted != true
+                || !RimKataEligibilityCache.IsCachedQualifiedPawn(target)
                 || !RimKataTargeting.IsAutomaticEnemy(target, attacker)
                 || !RimKataTargeting.IsPawnTargetStateValid(attacker)
                 || !CanControllerPrerequisites(target))

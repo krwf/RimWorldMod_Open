@@ -45,6 +45,16 @@ namespace KRWF.RimKata
 
         // Already selected by the living render entry; never rediscover a pawn from a mesh callback.
         internal static bool HasEquipmentParticipant => current.scoped && !current.portrait && current.body != null;
+        internal static bool HasBodyVisual
+        {
+            get
+            {
+                var body = current.body;
+                return body != null && (body.body || body.response || body.groundPose || body.push != null
+                    || body.breach.HasValue || body.reactive.HasValue || body.subdue.HasValue
+                    || body.kick.HasValue || body.flyingKick.HasValue || body.crawlWeapon != null);
+            }
+        }
 
         internal static Scope Begin(Pawn pawn, bool portrait = false)
         {

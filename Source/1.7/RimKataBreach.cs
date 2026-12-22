@@ -355,7 +355,9 @@ namespace KRWF.RimKata
                 direction = delta;
                 entry = edge;
             }
-            if (!chosen.IsValid || !RimKataBreachDoorSnapshot.TryCapture(door, out var snapshot)) return false;
+            if (!chosen.IsValid) return false;
+            Rot4 facing = Rot4.FromIntVec3(direction);
+            if (!RimKataBreachDoorSnapshot.TryCapture(door, facing, out var snapshot)) return false;
             replacement = JobMaker.MakeJob(RimKataDefOf.RimKata_Breach, door);
             replacement.playerForced = player;
             replacement.locomotionUrgency = LocomotionUrgency.Sprint;
@@ -364,7 +366,7 @@ namespace KRWF.RimKata
             var state = new RimKataBreachState
             {
                 pawn = pawn, target = door, doorCell = entry, doorOrigin = door.DrawPos, runup = chosen,
-                direction = direction, facing = Rot4.FromIntVec3(direction),
+                direction = direction, facing = facing,
                 ownerJobId = replacement.loadID, player = player, door = snapshot,
                 slideTicks = Math.Max(0, settings.breachSlideDurationTicks),
                 waitTicks = player ? Math.Max(0, settings.breachWaitDurationTicks) : 0

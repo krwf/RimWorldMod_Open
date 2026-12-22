@@ -8,6 +8,18 @@ namespace KRWF.RimKata
 {
     internal static class RimKataInspectUtility
     {
+        // Only the most recent display. Do not retain pawns, targets, weapons or combat state.
+        [ThreadStatic] private static EquipmentText lastEquipment;
+        private sealed class EquipmentText
+        {
+            internal string equipped, prefix, lineStart, primary, secondary, replacement, input, output;
+            internal int index;
+        }
+
+        private static int lastFrame, lastPawn;
+        private static (string native, string special, int targetId, string label) lastPrimary, lastSecondary;
+        private static string lastReport;
+
         public static void ReplaceEquipmentLine(Pawn pawn, ref string inspectString)
         {
             if (!RimKataEligibilityCache.IsCachedQualifiedPawn(pawn))
@@ -26,12 +38,31 @@ namespace KRWF.RimKata
                 return;
             }
 
-            string prefix = "Equipped".TranslateSimple() + ": ";
-            int index = inspectString.StartsWith(prefix, StringComparison.Ordinal)
-                ? 0
-                : inspectString.IndexOf("\n" + prefix, StringComparison.Ordinal);
+            string equipped = "Equipped".TranslateSimple();
+            EquipmentText equipment = lastEquipment;
+            if (equipment == null || equipment.equipped != equipped)
+                lastEquipment = equipment = new EquipmentText
+                    { equipped = equipped, prefix = equipped + ": ", lineStart = "\n" + equipped + ": " };
+            bool sameText = equipment.input == inspectString;
+            int index = sameText ? equipment.index
+                : inspectString.StartsWith(equipment.prefix, StringComparison.Ordinal) ? 0
+                : inspectString.IndexOf(equipment.lineStart, StringComparison.Ordinal);
             if (index < 0)
             {
+                return;
+            }
+            // Modded labels can change on the same weapon, even while paused.
+            string first = primary.Label;
+            string second = secondary.Label;
+            if (equipment.replacement == null || first != equipment.primary || second != equipment.secondary)
+            {
+                equipment.replacement = equipment.prefix + first.CapitalizeFirst() + ", " + second.CapitalizeFirst();
+                equipment.primary = first;
+                equipment.secondary = second;
+            }
+            else if (sameText)
+            {
+                inspectString = equipment.output;
                 return;
             }
             if (inspectString[index] == '\n') index++;
@@ -39,11 +70,11 @@ namespace KRWF.RimKata
             if (end < 0) end = inspectString.Length;
             if (end > index && inspectString[end - 1] == '\r') end--;
 
-            string replacement = prefix + primary.Label.CapitalizeFirst()
-                + ", " + secondary.Label.CapitalizeFirst();
-            inspectString = inspectString.Substring(0, index)
-                + replacement
-                + inspectString.Substring(end);
+            string result = inspectString.Substring(0, index) + equipment.replacement + inspectString.Substring(end);
+            equipment.index = index;
+            equipment.input = inspectString;
+            equipment.output = result;
+            inspectString = result;
         }
 
         public static bool TryGetCombatReport(Pawn pawn, out string report)
@@ -82,19 +113,29 @@ namespace KRWF.RimKata
                 return false;
             }
 
-            string primaryLine = SlotReport(
-                pawn,
-                "KRWF_RimKata_InspectSlotPrimary".Translate(),
-                primary,
-                state.primaryWeaponCycle,
-                state.sharedTargetSearch?.scanActive == true);
-            string secondaryLine = SlotReport(
-                pawn,
-                "KRWF_RimKata_InspectSlotSecondary".Translate(),
-                secondary,
-                state.secondaryWeaponCycle,
-                state.sharedTargetSearch?.scanActive == true);
+            var first = ReadSlot(pawn, state, primary, state.primaryWeaponCycle, out Thing firstTarget);
+            var second = ReadSlot(pawn, state, secondary, state.secondaryWeaponCycle, out Thing secondTarget);
+            // Other UI consumers can ask again while drawing this same inspect pane.
+            // Always derive both slots from live state before reusing formatted text.
+            bool cache = UnityData.IsInMainThread;
+            int frame = cache ? UnityEngine.Time.frameCount : -1;
+            if (cache && lastReport != null && lastFrame == frame && lastPawn == pawn.thingIDNumber
+                && lastPrimary == first && lastSecondary == second)
+            {
+                report = lastReport;
+                return true;
+            }
+            string primaryLine = SlotReport("KRWF_RimKata_InspectSlotPrimary".Translate(), first, firstTarget);
+            string secondaryLine = SlotReport("KRWF_RimKata_InspectSlotSecondary".Translate(), second, secondTarget);
             report = primaryLine.EndWithPeriod() + "\n" + secondaryLine;
+            if (cache)
+            {
+                lastFrame = frame;
+                lastPawn = pawn.thingIDNumber;
+                lastPrimary = first;
+                lastSecondary = second;
+                lastReport = report;
+            }
             return true;
         }
 
@@ -104,62 +145,38 @@ namespace KRWF.RimKata
                 || cycle?.DedicatedActive == true;
         }
 
-        private static string SlotReport(
-            Pawn pawn,
-            string slot,
-            ThingWithComps weapon,
-            RimKataWeaponCycleState cycle,
-            bool sharedSearchActive)
+        private static (string native, string special, int targetId, string label) ReadSlot(
+            Pawn pawn, RimKataPawnCombatState state, ThingWithComps weapon,
+            RimKataWeaponCycleState cycle, out Thing target)
         {
             Verb verb = RimKataWeaponSlotUtility.CombatVerb(pawn, weapon);
-            RimKataDualWeaponController.GetDebugWeaponState(
-                pawn,
-                weapon,
-                out char weaponState,
-                out bool _);
-
-            Thing target = CurrentTarget(pawn, verb, cycle);
+            target = CurrentTarget(pawn, verb, cycle);
             if (target != null)
             {
-                string targetLabel = target.LabelCap;
                 if (cycle?.plannedInterception == true || RimKataTargeting.IsProjectile(target))
-                {
-                    return "KRWF_RimKata_InspectIntercepting".Translate(
-                        slot,
-                        targetLabel);
-                }
-
-                return NativeSlotReport(slot,
-                    verb?.IsMeleeAttack == true ? JobDefOf.AttackMelee : JobDefOf.AttackStatic,
-                    target);
+                    return (null, "KRWF_RimKata_InspectIntercepting", target.thingIDNumber, target.LabelCap);
+                var job = verb?.IsMeleeAttack == true ? JobDefOf.AttackMelee : JobDefOf.AttackStatic;
+                return (job.reportString, null, target.thingIDNumber, target.LabelShort);
             }
 
             Thing cached = LiveTarget(pawn, cycle?.cachedCandidateTarget);
             if (cached != null)
-            {
-                return "KRWF_RimKata_InspectCachedTarget".Translate(
-                    slot,
-                    cached.LabelCap);
-            }
+                return (null, "KRWF_RimKata_InspectCachedTarget", cached.thingIDNumber, cached.LabelCap);
 
+            RimKataDualWeaponController.ReadWeaponState(pawn, weapon, state, verb, out char weaponState, out _);
             if (weaponState == 'C' || cycle?.cooldownTicksRemaining > 0)
-            {
-                return "KRWF_RimKata_InspectCooldown".Translate(slot);
-            }
+                return (null, "KRWF_RimKata_InspectCooldown", 0, null);
 
-            if (sharedSearchActive)
-            {
-                return NativeSlotReport(slot, JobDefOf.Wait_Combat);
-            }
-
-            return NativeSlotReport(slot, JobDefOf.Wait);
+            var wait = state.sharedTargetSearch?.scanActive == true ? JobDefOf.Wait_Combat : JobDefOf.Wait;
+            return (wait.reportString, null, 0, null);
         }
 
-        private static string NativeSlotReport(
-            string slot, JobDef jobDef, Thing target = null)
+        private static string SlotReport(string slot,
+            (string native, string special, int targetId, string label) line, Thing target)
         {
-            string report = JobUtility.GetResolvedJobReport(
-                jobDef.reportString, target).CapitalizeFirst();
+            if (line.special != null)
+                return line.label == null ? line.special.Translate(slot) : line.special.Translate(slot, line.label);
+            string report = JobUtility.GetResolvedJobReport(line.native, target).CapitalizeFirst();
             return slot + ": " + report;
         }
 

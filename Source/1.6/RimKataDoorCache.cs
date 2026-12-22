@@ -17,7 +17,7 @@ namespace KRWF.RimKata
         private readonly Game game;
         private string gameId = Guid.NewGuid().ToString("N");
         private string environmentKey;
-        private XmlDocument runtimeEnvironment;
+        private string runtimeEnvironment;
         private string runtimeEnvironmentKey;
         private RimKataDoorCacheStore store;
         private readonly HashSet<Building_Door> pending = new HashSet<Building_Door>();
@@ -25,10 +25,12 @@ namespace KRWF.RimKata
             new ConditionalWeakTable<Building_Door, PreparedDoor>();
         private readonly HashSet<string> reported = new HashSet<string>(StringComparer.Ordinal);
         private bool scheduled;
-        private bool storeAttempted;
+        private readonly Action<string, Exception> reportFailure;
         private bool cleanupScheduled;
 
-        private sealed class MaterialState
+        internal readonly Dictionary<string, RimKataDoorGeometry> restoredShapes = new Dictionary<string, RimKataDoorGeometry>();
+
+        internal sealed class MaterialState
         {
             internal readonly Shader shader;
             internal readonly Texture texture, mask;
@@ -81,7 +83,7 @@ namespace KRWF.RimKata
             private readonly Color color, colorTwo;
             private readonly Vector2 size;
             private readonly bool customParameters;
-            internal MaterialState[] materials;
+            internal MaterialState material;
 
             internal GraphicState(Graphic graphic)
             {
@@ -96,7 +98,7 @@ namespace KRWF.RimKata
                 customParameters = graphic?.data?.shaderParameters?.Count > 0;
             }
 
-            internal bool Matches(Graphic current, Building_Door door, Rot4 rotation)
+            internal bool Matches(Graphic current, Building_Door door)
             {
                 if (current?.GetType() != type || current?.path != path || current?.maskPath != maskPath
                     || current?.data?.shaderType?.shaderPath != shaderPath
@@ -105,7 +107,7 @@ namespace KRWF.RimKata
                     || !(current?.drawSize ?? Vector2.zero).Equals(size)
                     || (current?.data?.shaderParameters?.Count > 0) != customParameters) return false;
                 // An unsupported/unreadable source is a result too, retried on its next change event.
-                return materials == null || materials[rotation.AsInt].Matches(current.MatAt(rotation, door));
+                return material == null || material.Matches(current.MatAt(Rot4.North, door));
             }
         }
 
@@ -118,7 +120,8 @@ namespace KRWF.RimKata
             private Color color, colorTwo;
             private bool captured;
             internal GraphicState main, upper;
-            internal RimKataBreachDoorSnapshot[] snapshots;
+            internal RimKataBreachDoorSnapshot snapshot;
+            internal bool reviewGeometry;
 
             internal PreparedDoor(Building_Door door) { definition = door.def; size = door.def.size; }
 
@@ -134,19 +137,23 @@ namespace KRWF.RimKata
                 captured = true;
             }
 
-            internal bool Matches(Building_Door door, Rot4 rotation)
+            internal bool Matches(Building_Door door)
             {
                 if (door.def != definition || door.def.size != size) return false;
                 if (!captured) return true;
                 return door.Stuff == stuff && door.StyleDef == style
                     && door.DrawColor.Equals(color) && door.DrawColorTwo.Equals(colorTwo)
-                    && main.Matches(door.Graphic, door, rotation)
+                    && main.Matches(door.Graphic, door)
                     && upper.Matches(door is Building_MultiTileDoor ? door.def.building.upperMoverGraphic?.Graphic : null,
-                        door, rotation);
+                        door);
             }
         }
 
-        public RimKataDoorCache(Game game) { this.game = game; }
+        public RimKataDoorCache(Game game)
+        {
+            this.game = game;
+            reportFailure = Warn;
+        }
 
         internal static RimKataDoorCache Current => Verse.Current.Game?.GetComponent<RimKataDoorCache>();
 
@@ -182,8 +189,7 @@ namespace KRWF.RimKata
         {
             if (runtimeEnvironment != null) return;
             XmlDocument captured = RimKataDoorCacheEnvironment.Capture();
-            runtimeEnvironmentKey = RimKataDoorCacheStore.EnvironmentKey(captured);
-            runtimeEnvironment = captured;
+            runtimeEnvironmentKey = RimKataDoorCacheStore.EnvironmentKey(captured, out runtimeEnvironment);
         }
 
         internal void ScheduleCleanup()
@@ -206,21 +212,19 @@ namespace KRWF.RimKata
             catch (Exception exception) { Warn("cleanup", exception); }
         }
 
-        private bool EnsureStore()
+        private void EnsureStore()
         {
-            if (storeAttempted) return store != null;
-            storeAttempted = true;
+            if (store != null) return;
             try
             {
                 EnsureEnvironment();
-                store = new RimKataDoorCacheStore(modRoot, gameId, runtimeEnvironment);
+                store = new RimKataDoorCacheStore(modRoot, gameId, runtimeEnvironmentKey, runtimeEnvironment);
             }
             catch (Exception exception)
             {
                 store = new RimKataDoorCacheStore();
                 Warn("directory", exception);
             }
-            return store != null;
         }
 
         internal void NotifySpawned(Building_Door door)
@@ -240,10 +244,32 @@ namespace KRWF.RimKata
                 pending.Add(door);
         }
 
+        // Actual drawing is corroboration only. Never let a client's camera decide
+        // admission, or replace a snapshot already copied by an accepted breach.
+        internal static RimKataBreachDoorSnapshot.Observation ObserveClosed(Thing thing, float progress)
+        {
+            if (progress != 0f || !(thing is Building_Door door) || door.Rotation != Rot4.North || door.Open || !door.Spawned
+                || !UnityData.IsInMainThread) return default;
+            var cache = Current;
+            if (cache == null || !cache.doors.TryGetValue(door, out PreparedDoor ready)
+                || ready.snapshot == null) return default;
+            return ready.snapshot.BeginObservation(door);
+        }
+
+        internal void ReportMismatch(Building_Door door)
+        {
+            if (!doors.TryGetValue(door, out PreparedDoor ready)) return;
+            ready.reviewGeometry = true;
+            NotifyAppearanceChanged(door);
+        }
+
         public override void GameComponentUpdate()
         {
-            if (scheduled || pending.Count == 0 || !UnityData.IsInMainThread
+            bool saving = store?.HasWork == true;
+            if ((!saving && (scheduled || pending.Count == 0)) || !UnityData.IsInMainThread
                 || !ReferenceEquals(game, Verse.Current.Game)) return;
+            if (saving) store.Pump(reportFailure);
+            if (scheduled || pending.Count == 0) return;
             Building_Door next = null;
             foreach (Building_Door door in pending) { next = door; break; }
             pending.Remove(next);
@@ -257,10 +283,10 @@ namespace KRWF.RimKata
                 || rotation.AsInt < 0 || rotation.AsInt >= 4) return false;
             try
             {
-                if (doors.TryGetValue(door, out PreparedDoor ready) && ready.Matches(door, rotation))
+                if (doors.TryGetValue(door, out PreparedDoor ready) && ready.Matches(door))
                 {
-                    if (ready.snapshots?[rotation.AsInt] == null) return false;
-                    snapshot = ready.snapshots[rotation.AsInt].Copy();
+                    if (ready.snapshot == null) return false;
+                    snapshot = ready.snapshot.CopyFor(rotation);
                     return true;
                 }
             }
@@ -294,16 +320,14 @@ namespace KRWF.RimKata
             if (!ReferenceEquals(game, Verse.Current.Game) || door?.Spawned != true
                 || door.Destroyed) return;
             // Repeated public notifications do not rebuild an unchanged usable appearance.
-            if (doors.TryGetValue(door, out PreparedDoor previous) && previous.snapshots != null)
+            if (doors.TryGetValue(door, out PreparedDoor previous) && previous.reviewGeometry)
             {
-                bool unchanged = true;
-                try
-                {
-                    for (int i = 0; i < 4 && unchanged; i++)
-                        unchanged = previous.snapshots[i] != null && previous.Matches(door, new Rot4(i));
-                }
-                catch (Exception) { unchanged = false; }
-                if (unchanged) return;
+                Warn("geometry:" + door.def.defName, new InvalidOperationException("The observed closed door panels differ from their prepared geometry."));
+            }
+            else if (previous?.snapshot != null)
+            {
+                try { if (previous.Matches(door)) return; }
+                catch (Exception) { /* Recheck the appearance below. */ }
             }
             var prepared = new PreparedDoor(door);
             try
@@ -331,16 +355,19 @@ namespace KRWF.RimKata
                 Add(metadata, "graphicSizeY", graphic?.drawSize.y ?? 0f);
 
                 XmlDocument render = RimKataDoorCacheStore.Document("RimKataDoorRender");
-                string reason = UnsupportedReason(graphic);
+                var route = RimKataDoorPanelRoute.For(door);
+                string reason = route?.Failure ?? UnsupportedReason(graphic);
                 bool supported = reason == null;
                 Add(render, "supported", supported);
                 Add(render, "scope", "closed-main-panels-only");
                 Add(render, "reason", reason);
-                Add(render, "renderer", supported ? "door-panels-v2" : "unsupported");
-                Add(render, "rotationSource", "selected-door-at-use");
+                Add(render, "renderer", !supported ? "unsupported" : route == null ? "door-panels-v2" : "door-panels-v3");
+                Add(render, "rotationSource", RimKataBreachDoorSnapshot.FrontRotationSource);
                 Add(render, "includesCompOverlays", false);
                 Add(render, "includesShadows", false);
-                if (supported)
+                if (supported && route != null)
+                    AddGeometry(render, door, prepared.main, route);
+                else if (supported)
                 {
                     bool split = door is Building_MultiTileDoor;
                     AddLayer(render, door, prepared.main, split, 0f);
@@ -348,10 +375,8 @@ namespace KRWF.RimKata
                         AddLayer(render, door, prepared.upper, true, 0.018292684f);
                 }
                 EnsureStore();
-                RimKataDoorCacheRecord record = store.Prepare(metadata, render, out Exception persistenceFailure);
-                if (persistenceFailure != null) Warn("save:" + record.Key, persistenceFailure);
-                prepared.snapshots = RimKataBreachDoorSnapshot.Prepare(record,
-                    exception => Warn(door.def?.defName ?? "door", exception));
+                RimKataDoorCacheRecord record = store.Prepare(metadata, render);
+                prepared.snapshot = RimKataBreachDoorSnapshot.Prepare(record);
             }
             catch (Exception exception)
             {
@@ -371,39 +396,57 @@ namespace KRWF.RimKata
             return null;
         }
 
+        private static void AddGeometry(XmlDocument render, Building_Door door, GraphicState source, RimKataDoorPanelRoute route)
+        {
+            Graphic graphic = source.graphic;
+            var paths = new Dictionary<Texture, string>();
+            Material original = graphic.MatAt(Rot4.North, door);
+            source.material = new MaterialState(original, graphic.colorTwo);
+            Material actual = route.MaterialFor(door);
+            var state = actual == original ? source.material : new MaterialState(actual, graphic.colorTwo);
+            for (int panel = 0; panel < route.Count; panel++)
+            {
+                var layer = render.CreateElement("layer");
+                layer.SetAttribute("rotation", "0");
+                route.Shape(door.def.size.x, panel).Write(layer);
+                AddMaterial(layer, graphic, state, paths);
+                render.DocumentElement.AppendChild(layer);
+            }
+        }
+
         private static void AddLayer(XmlDocument render, Building_Door door, GraphicState source, bool split, float altitude)
         {
             Graphic graphic = source.graphic;
             string reason = UnsupportedReason(graphic);
             if (reason != null) throw new InvalidOperationException(reason);
-            var materials = new MaterialState[4];
-            for (int i = 0; i < materials.Length; i++)
-                materials[i] = new MaterialState(graphic.MatAt(new Rot4(i), door), graphic.colorTwo);
-            source.materials = materials;
+            source.material = new MaterialState(graphic.MatAt(Rot4.North, door), graphic.colorTwo);
             XmlElement layer = render.CreateElement("layer");
             // Closed MultiTileDoor panels are half-width, separated by a quarter of the full width.
             layer.SetAttribute("scale", Number(door.def.size.x * (split ? 0.5f : 1f)) + ",1," + Number(door.def.size.z));
             layer.SetAttribute("offset", Number(split ? door.def.size.x * 0.25f : 0f));
             layer.SetAttribute("altitude", Number(altitude));
-            var paths = new Dictionary<Texture, string>();
-            for (int i = 0; i < 4; i++)
-            {
-                MaterialState material = materials[i];
-                XmlElement element = render.CreateElement("material");
-                element.SetAttribute("rotation", Number(i));
-                element.SetAttribute("shaderPath", (graphic.data?.shaderType ?? ShaderTypeDefOf.Cutout).shaderPath);
-                element.SetAttribute("shader", material.shader?.name ?? string.Empty);
-                element.SetAttribute("texturePath", TexturePath(graphic, material.texture, false, paths));
-                element.SetAttribute("maskPath", TexturePath(graphic, material.mask, true, paths));
-                element.SetAttribute("color", ColorText(material.color));
-                element.SetAttribute("colorTwo", ColorText(material.colorTwo));
-                element.SetAttribute("textureScale", Number(material.scale.x) + "," + Number(material.scale.y));
-                element.SetAttribute("textureOffset", Number(material.offset.x) + "," + Number(material.offset.y));
-                element.SetAttribute("renderQueue", Number(material.renderQueue));
-                element.SetAttribute("keywords", string.Join(",", material.keywords));
-                layer.AppendChild(element);
-            }
+            AddMaterial(layer, graphic, source.material, new Dictionary<Texture, string>());
             render.DocumentElement.AppendChild(layer);
+        }
+
+        private static void AddMaterial(XmlElement layer, Graphic graphic, MaterialState material,
+            Dictionary<Texture, string> paths)
+        {
+            XmlElement element = layer.OwnerDocument.CreateElement("material");
+            element.SetAttribute("rotation", "0");
+            var shaderType = layer.HasAttribute("rotation") && material.shader == ShaderDatabase.Cutout
+                ? ShaderTypeDefOf.Cutout : graphic.data?.shaderType ?? ShaderTypeDefOf.Cutout;
+            element.SetAttribute("shaderPath", shaderType.shaderPath);
+            element.SetAttribute("shader", material.shader?.name ?? string.Empty);
+            element.SetAttribute("texturePath", TexturePath(graphic, material.texture, false, paths));
+            element.SetAttribute("maskPath", TexturePath(graphic, material.mask, true, paths));
+            element.SetAttribute("color", ColorText(material.color));
+            element.SetAttribute("colorTwo", ColorText(material.colorTwo));
+            element.SetAttribute("textureScale", Number(material.scale.x) + "," + Number(material.scale.y));
+            element.SetAttribute("textureOffset", Number(material.offset.x) + "," + Number(material.offset.y));
+            element.SetAttribute("renderQueue", Number(material.renderQueue));
+            element.SetAttribute("keywords", string.Join(",", material.keywords));
+            layer.AppendChild(element);
         }
 
         private static string TexturePath(Graphic graphic, Texture texture, bool mask, Dictionary<Texture, string> paths)

@@ -75,6 +75,8 @@ namespace KRWF.RimKata
                 RimKataEquipmentMemory.Flush();
             });
             LongEventHandler.ExecuteWhenFinished(() => Run("preparation", "strength", RimKataStrengthUtility.Initialize));
+            LongEventHandler.ExecuteWhenFinished(() =>
+                Run("discovery", "door_panels", () => RimKataDoorPanelRoute.Initialize(harmony)));
             try
             {
                 RunCompatibility("compat_ce_equipment", "CombatExtended.CompAmmoUser", () => RimKataCombatExtendedCompat.Apply(harmony));

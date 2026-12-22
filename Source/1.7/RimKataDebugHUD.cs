@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using RimWorld;
@@ -778,40 +777,25 @@ namespace KRWF.RimKata
             IEnumerable<Gizmo> __result,
             Pawn __instance)
         {
-            return Prefs.DevMode && RimKataMod.Settings?.showDebugGizmo == true
-                ? AddDebugGizmo(__result, __instance)
-                : __result;
+            if (!Prefs.DevMode || RimKataMod.Settings?.showDebugGizmo != true
+                || __instance?.Spawned != true || !RimKataEligibilityCache.IsCachedQualifiedPawn(__instance))
+                return __result;
+
+            List<object> selected = Find.Selector.SelectedObjectsListForReading;
+            for (int i = 0; i < selected.Count; i++)
+            {
+                if (!(selected[i] is Pawn pawn) || !pawn.Spawned) continue;
+                if (pawn == __instance) return AddDebugGizmo(__result);
+                if (RimKataEligibilityCache.IsCachedQualifiedPawn(pawn)) break;
+            }
+            return __result;
         }
 
-        private static IEnumerable<Gizmo> AddDebugGizmo(
-            IEnumerable<Gizmo> gizmos,
-            Pawn pawn)
+        private static IEnumerable<Gizmo> AddDebugGizmo(IEnumerable<Gizmo> gizmos)
         {
             foreach (Gizmo gizmo in gizmos)
             {
                 yield return gizmo;
-            }
-
-            if (!Prefs.DevMode
-                || RimKataMod.Settings?.showDebugGizmo != true
-                || pawn == null
-                || !pawn.Spawned
-                || !RimKataEligibilityCache.IsCachedQualifiedPawn(pawn))
-            {
-                yield break;
-            }
-
-            Pawn firstRimKataPawn =
-                Find.Selector.SelectedObjects
-                    .OfType<Pawn>()
-                    .FirstOrDefault(
-                        p => p != null
-                            && p.Spawned
-                            && RimKataEligibilityCache.IsCachedQualifiedPawn(p));
-
-            if (firstRimKataPawn != pawn)
-            {
-                yield break;
             }
 
             yield return new Command_Action

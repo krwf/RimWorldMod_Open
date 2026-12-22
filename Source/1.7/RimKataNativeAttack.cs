@@ -53,6 +53,49 @@ namespace KRWF.RimKata
         private static int reactiveRequestCount;
         private static Game originalGame;
         private static int originalCount;
+        // Non-owning filter for the weak bindings. A collision can only add a
+        // lookup, never select another weapon. Track both kinds of execution.
+        private static readonly int[] tickSlots = new int[1024];
+        internal static int tickCount;
+        private static int tickGeneration;
+        private int queuedGeneration;
+
+        private static int TickSlot(Verb verb) => RuntimeHelpers.GetHashCode(verb) & (tickSlots.Length - 1);
+
+        private static void TrackTick(Verb verb)
+        {
+            if (originalGame != Current.Game)
+            {
+                ResetOriginalExecutions();
+                originalGame = Current.Game;
+            }
+            tickSlots[TickSlot(verb)]++;
+            tickCount++;
+        }
+
+        private static void UntrackTick(Verb verb)
+        {
+            tickSlots[TickSlot(verb)]--;
+            tickCount--;
+        }
+
+        private void Attach()
+        {
+            TrackTick(verb);
+            queuedGeneration = tickGeneration;
+            Pending = true;
+            nativeBinding.request = this;
+        }
+
+        internal static RimKataNativeAttack TickRequest(Verb verb, out bool paused)
+        {
+            paused = false;
+            if (tickSlots[TickSlot(verb)] == 0 || originalGame != Current.Game
+                || !bindings.TryGetValue(verb, out var binding)) return null;
+            paused = binding.original?.firePaused == true;
+            var request = binding.request;
+            return request?.Pending == true && request.queuedGeneration == tickGeneration ? request : null;
+        }
         private static readonly AccessTools.FieldRef<Verb, LocalTargetInfo> currentTarget =
             AccessTools.FieldRefAccess<Verb, LocalTargetInfo>("currentTarget");
         private static readonly AccessTools.FieldRef<Verb, LocalTargetInfo> currentDestination =
@@ -294,11 +337,13 @@ namespace KRWF.RimKata
             return scope;
         }
 
+        internal static bool HasOriginalTicks => originalCount != 0;
+
         internal static void BeginOriginalTick(Verb verb, out OriginalScope scope)
         {
             scope = default;
-            if (originalCount == 0 || originalGame != Current.Game) return;
-            if (!bindings.TryGetValue(verb, out var binding) || binding.original == null) return;
+            if (tickSlots[TickSlot(verb)] == 0 || originalGame != Current.Game
+                || !bindings.TryGetValue(verb, out var binding) || binding.original == null) return;
             OriginalExecution execution = binding.original;
             try
             {
@@ -431,11 +476,21 @@ namespace KRWF.RimKata
 
         private static void RemoveOriginal(VerbBinding binding)
         {
-            if (binding.original?.game == originalGame && originalCount > 0) originalCount--;
+            if (binding.original != null && binding.original.game == originalGame && originalCount > 0)
+            {
+                UntrackTick(binding.original.verb);
+                originalCount--;
+            }
             binding.original = null;
         }
 
-        internal static void ResetOriginalExecutions() { originalGame = null; originalCount = 0; }
+        internal static void ResetOriginalExecutions()
+        {
+            originalGame = null;
+            originalCount = tickCount = 0;
+            unchecked { tickGeneration++; }
+            Array.Clear(tickSlots, 0, tickSlots.Length);
+        }
 
         internal static void Bind(Verb verb)
         {
@@ -484,8 +539,7 @@ namespace KRWF.RimKata
                 if (!allowOriginalHandoff || !RimKataWeaponExecutionRuntime.CanSubmitOriginalCast(verb)) return false;
                 RimKataPreparedWeaponData.Restore(verb);
                 cancelled = Started = HasFired = false;
-                Pending = true;
-                nativeBinding.request = this;
+                Attach();
                 return true;
             }
             bool observeCompletion = executionPlan != null && !executionPlan.HandledByCompatibility
@@ -502,8 +556,7 @@ namespace KRWF.RimKata
             Started = false;
             HasFired = false;
             kickOpportunityNotified = false;
-            Pending = true;
-            nativeBinding.request = this;
+            Attach();
             observedShotAttempted = nativeCompleted = false;
             if (observeCompletion)
             {
@@ -551,11 +604,11 @@ namespace KRWF.RimKata
             => verb != null && bindings.TryGetValue(verb, out VerbBinding binding)
                 && binding.request?.Pending == true && !binding.request.Executing;
 
-        internal static bool CanBeginNativeTick(Verb verb)
+        internal static bool CanBeginNativeTick(RimKataNativeAttack request)
         {
-            if (!bindings.TryGetValue(verb, out VerbBinding binding)
-                || binding.request is not RimKataNativeAttack request
-                || !request.Pending || request.Executing) return false;
+            if (!request.Pending || request.Executing || request.queuedGeneration != tickGeneration
+                || request.nativeBinding?.request != request) return false;
+            Verb verb = request.verb;
             if (request.Started)
             {
                 // Reuse the existing registered-request lookup; ordinary Verb ticks gain no new scan.
@@ -600,8 +653,10 @@ namespace KRWF.RimKata
                     lastTick = Find.TickManager.TicksGame,
                     mobile = new Stance_Mobile { stanceTracker = pawn.stances }
                 };
-                if (originalGame != Current.Game) { originalGame = Current.Game; originalCount = 0; }
-                bindings.GetOrCreateValue(verb).original = original;
+                VerbBinding binding = bindings.GetOrCreateValue(verb);
+                if (binding.original != null) return;
+                TrackTick(verb);
+                binding.original = original;
                 originalCount++;
                 OriginalScope scope = EnterOriginal(original);
                 try { accepted = RimKataWeaponExecutionRuntime.TryStartOriginalCast(verb, target); }
@@ -781,7 +836,7 @@ namespace KRWF.RimKata
         internal static bool TryBeginBurstShot(Verb verb, out RimKataNativeAttack scope)
         {
             scope = null;
-            if (OriginalFirePaused(verb)) return false;
+            if (originalCount != 0 && OriginalFirePaused(verb)) return false;
             if (originalCount != 0 && originalGame == Current.Game
                 && bindings.TryGetValue(verb, out var originalBinding)
                 && originalBinding.original is OriginalExecution original
@@ -1241,7 +1296,11 @@ namespace KRWF.RimKata
                 castCompleteCallback(verb) = previousCompletion;
             previousCompletion = null;
             if (verb != null && bindings.TryGetValue(verb, out VerbBinding binding)
-                && binding.request == this) binding.request = null;
+                && binding.request == this)
+            {
+                binding.request = null;
+                if (queuedGeneration == tickGeneration) UntrackTick(verb);
+            }
             Pending = false;
             Executing = false;
             if (singleShotOverride)
@@ -1311,17 +1370,24 @@ namespace KRWF.RimKata
     internal static class Patch_VerbTick_RimKataNativeAttack
     {
         private static void Prefix(Verb __instance, out RimKataNativeAttack.OriginalScope __state)
-            => RimKataNativeAttack.BeginOriginalTick(__instance, out __state);
+        {
+            __state = default;
+            if (RimKataNativeAttack.HasOriginalTicks)
+                RimKataNativeAttack.BeginOriginalTick(__instance, out __state);
+        }
 
         private static Exception Finalizer(Verb __instance, Exception __exception, RimKataNativeAttack.OriginalScope __state)
-            => RimKataNativeAttack.FinishOwnerTick(__instance, __state, __exception);
+            => __state.execution == null && __exception == null ? null
+                : RimKataNativeAttack.FinishOwnerTick(__instance, __state, __exception);
 
         internal static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
         {
             List<CodeInstruction> codes = new List<CodeInstruction>(instructions);
             MethodInfo warmup = AccessTools.Method(typeof(RimKataWeaponExecutionRuntime), nameof(RimKataWeaponExecutionRuntime.WarmupComplete));
             MethodInfo ready = AccessTools.Method(typeof(RimKataNativeAttack), nameof(RimKataNativeAttack.CanBeginNativeTick));
-            MethodInfo paused = AccessTools.Method(typeof(RimKataNativeAttack), nameof(RimKataNativeAttack.OriginalFirePaused));
+            MethodInfo lookup = AccessTools.Method(typeof(RimKataNativeAttack), nameof(RimKataNativeAttack.TickRequest));
+            LocalBuilder paused = generator.DeclareLocal(typeof(bool));
+            LocalBuilder request = generator.DeclareLocal(typeof(RimKataNativeAttack));
             Label regular = generator.DefineLabel();
             FieldInfo stateField = AccessTools.Field(typeof(Verb), nameof(Verb.state));
             Label? afterBurst = null;
@@ -1345,10 +1411,18 @@ namespace KRWF.RimKata
             }
 
             // A new burst already fired this tick; resume at native effecter maintenance.
+            yield return new CodeInstruction(OpCodes.Ldsfld, AccessTools.Field(
+                typeof(RimKataNativeAttack), nameof(RimKataNativeAttack.tickCount)));
+            yield return new CodeInstruction(OpCodes.Brfalse, regular);
             yield return new CodeInstruction(OpCodes.Ldarg_0);
-            yield return new CodeInstruction(OpCodes.Call, paused);
+            yield return new CodeInstruction(OpCodes.Ldloca, paused);
+            yield return new CodeInstruction(OpCodes.Call, lookup);
+            yield return new CodeInstruction(OpCodes.Stloc, request);
+            yield return new CodeInstruction(OpCodes.Ldloc, paused);
             yield return new CodeInstruction(OpCodes.Brtrue, afterBurst.Value);
-            yield return new CodeInstruction(OpCodes.Ldarg_0);
+            yield return new CodeInstruction(OpCodes.Ldloc, request);
+            yield return new CodeInstruction(OpCodes.Brfalse, regular);
+            yield return new CodeInstruction(OpCodes.Ldloc, request);
             yield return new CodeInstruction(OpCodes.Call, ready);
             yield return new CodeInstruction(OpCodes.Brfalse, regular);
             yield return new CodeInstruction(OpCodes.Ldarg_0);

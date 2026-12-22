@@ -613,11 +613,12 @@ namespace KRWF.RimKata
         private static void TickPrefix(Verb __instance, out TickScope __state)
         {
             __state = default;
-            if (ticking == __instance || copiedTick == __instance) return;
-            RimKataNativeAttack request = RimKataNativeAttack.PendingRequest(__instance);
+            if (RimKataNativeAttack.tickCount == 0) return;
+            RimKataNativeAttack request = RimKataNativeAttack.TickRequest(__instance, out _);
             RimKataWeaponExecutionPlan plan = request?.executionPlan;
             if (plan == null || plan.HandledByCompatibility || request.Executing
-                || (plan.Mode != RimKataWeaponExecutionMode.Copied && plan.TickMethod == NativeTick)) return;
+                || (plan.Mode != RimKataWeaponExecutionMode.Copied && plan.TickMethod == NativeTick)
+                || ticking == __instance || copiedTick == __instance) return;
             __state.previous = ticking;
             __state.previousBody = tickBody;
             __state.previousBodyEntered = tickBodyEntered;
@@ -669,7 +670,7 @@ namespace KRWF.RimKata
                 // Never skip the weapon's original tick body or execute it twice.
                 if (__exception == null && tickBodyEntered && request.Pending && !request.Started
                     && request.executionPlan?.TickMethod != NativeTick
-                    && RimKataNativeAttack.CanBeginNativeTick(request.verb))
+                    && RimKataNativeAttack.CanBeginNativeTick(request))
                     WarmupComplete(request.verb);
                 request.ReconcileNativeTick(__exception);
             }

@@ -2113,6 +2113,9 @@ namespace KRWF.RimKata
         private readonly Dictionary<Thing, List<RimKataInterceptionShotLink>>
             interceptionShotLinksByTarget =
                 new Dictionary<Thing, List<RimKataInterceptionShotLink>>();
+        // Publish emptiness under statesLock. Impact hooks must not inspect mutable
+        // dictionaries outside the lock or infer participation from the launcher.
+        private volatile bool hasTrackedShots, hasCloseShots, hasInterceptionLinks;
         private Dictionary<Projectile, PendingProjectileValidation>
             pendingProjectileValidations =
                 new Dictionary<Projectile, PendingProjectileValidation>();
@@ -2141,9 +2144,21 @@ namespace KRWF.RimKata
         internal bool HasActiveExplosiveProjectiles =>
             activeExplosiveProjectiles.Count > 0;
 
+        internal static bool CanTrackExplosives(Map map) =>
+            RimKataTargetAccess.AnyExplosiveInterceptionEnabled
+                && RimKataEligibilityCache.GetQualifiedPawns(map).Count != 0;
+
+        private bool CanRegisterExplosive()
+        {
+            if (CanTrackExplosives(map)) return true;
+            // The last pawn can leave and another arrive between two map ticks.
+            projectileInitialRefreshPending = true;
+            return false;
+        }
+
         internal void NotifyCEProjectileChanged()
         {
-            if (RimKataTargetAccess.AnyExplosiveInterceptionEnabled) RequestProjectileWakeTraversal();
+            if (CanTrackExplosives(map)) RequestProjectileWakeTraversal();
         }
 
         internal int WeatherRangeRevision
@@ -2210,13 +2225,17 @@ namespace KRWF.RimKata
             }
             UnsubscribeProjectileEvents();
             ClearProjectileScheduler();
-            trackedRangedProjectiles.Clear();
-            trackedRangedProjectilesByProjectile.Clear();
-            closeProjectiles.Clear();
-            closeProjectilesByProjectile.Clear();
-            interceptionShotLinks.Clear();
-            interceptionShotLinksByShot.Clear();
-            interceptionShotLinksByTarget.Clear();
+            lock (statesLock)
+            {
+                trackedRangedProjectiles.Clear();
+                trackedRangedProjectilesByProjectile.Clear();
+                closeProjectiles.Clear();
+                closeProjectilesByProjectile.Clear();
+                interceptionShotLinks.Clear();
+                interceptionShotLinksByShot.Clear();
+                interceptionShotLinksByTarget.Clear();
+                hasTrackedShots = hasCloseShots = hasInterceptionLinks = false;
+            }
             RimKataResponseVisualParticipantCache.ClearForMap(map);
             groundPoseResumeTicks.Clear();
             kickCooldownUntil.Clear();
@@ -2457,12 +2476,13 @@ namespace KRWF.RimKata
 
                 closeProjectiles.Add(shot);
                 closeProjectilesByProjectile.Add(shot.projectile, shot);
+                hasCloseShots = true;
             }
         }
 
         internal RimKataCloseProjectileState CloseShotFor(Projectile projectile)
         {
-            if (projectile == null)
+            if (projectile == null || !hasCloseShots)
             {
                 return null;
             }
@@ -2494,6 +2514,7 @@ namespace KRWF.RimKata
 
                 closeProjectilesByProjectile.Add(shot.projectile, shot);
             }
+            hasCloseShots = closeProjectilesByProjectile.Count != 0;
         }
 
         internal void RegisterLaunchedRangedProjectile(
@@ -2529,11 +2550,13 @@ namespace KRWF.RimKata
                     };
                 trackedRangedProjectiles.Add(tracked);
                 trackedRangedProjectilesByProjectile[projectile] = tracked;
+                hasTrackedShots = true;
             }
         }
 
         internal bool PreventsDirectProjectileHit(Projectile projectile, Pawn target)
         {
+            if (!hasTrackedShots) return false;
             lock (statesLock)
             {
                 return trackedRangedProjectilesByProjectile.TryGetValue(projectile, out var tracked)
@@ -2604,7 +2627,7 @@ namespace KRWF.RimKata
 
         internal bool WasRangedProjectileAvoided(Projectile projectile, Pawn target)
         {
-            if (projectile == null || target == null) return false;
+            if (!hasTrackedShots || projectile == null || target == null) return false;
             lock (statesLock)
             {
                 return trackedRangedProjectilesByProjectile.TryGetValue(projectile, out var tracked)
@@ -2618,7 +2641,7 @@ namespace KRWF.RimKata
             out bool suppressJobNotification)
         {
             suppressJobNotification = false;
-            if (projectile == null || target == null)
+            if (!hasTrackedShots || projectile == null || target == null)
             {
                 return false;
             }
@@ -2643,22 +2666,23 @@ namespace KRWF.RimKata
         internal void NotifyRangedProjectileImpactFinished(
             Projectile projectile)
         {
-            if (projectile == null)
+            if (projectile == null || (!hasCloseShots && !hasTrackedShots))
             {
                 return;
             }
 
             lock (statesLock)
             {
-                if (closeProjectilesByProjectile.TryGetValue(
+                if (hasCloseShots && closeProjectilesByProjectile.TryGetValue(
                         projectile,
                         out RimKataCloseProjectileState closeShot))
                 {
                     closeProjectilesByProjectile.Remove(projectile);
                     closeProjectiles.Remove(closeShot);
+                    hasCloseShots = closeProjectilesByProjectile.Count != 0;
                 }
 
-                if (trackedRangedProjectilesByProjectile.TryGetValue(
+                if (hasTrackedShots && trackedRangedProjectilesByProjectile.TryGetValue(
                         projectile,
                         out RimKataTrackedRangedProjectile tracked))
                 {
@@ -2676,6 +2700,7 @@ namespace KRWF.RimKata
             trackedRangedProjectilesByProjectile.Clear();
             if (trackedRangedProjectiles == null)
             {
+                hasTrackedShots = false;
                 trackedRangedProjectiles =
                     new List<RimKataTrackedRangedProjectile>();
                 return;
@@ -2706,6 +2731,7 @@ namespace KRWF.RimKata
 
                 trackedRangedProjectilesByProjectile[projectile] = tracked;
             }
+            hasTrackedShots = trackedRangedProjectilesByProjectile.Count != 0;
         }
 
         private void RemoveTrackedRangedProjectile(
@@ -2718,6 +2744,7 @@ namespace KRWF.RimKata
 
             trackedRangedProjectilesByProjectile.Remove(tracked.projectile);
             trackedRangedProjectiles.Remove(tracked);
+            hasTrackedShots = trackedRangedProjectilesByProjectile.Count != 0;
         }
 
         private void RemoveTrackedRangedProjectileAt(int index)
@@ -2729,6 +2756,7 @@ namespace KRWF.RimKata
             {
                 trackedRangedProjectilesByProjectile.Remove(
                     tracked.projectile);
+                hasTrackedShots = trackedRangedProjectilesByProjectile.Count != 0;
             }
         }
 
@@ -2762,6 +2790,7 @@ namespace KRWF.RimKata
                 interceptionShotLinks.Add(link);
                 interceptionShotLinksByShot[shot] = link;
                 AddInterceptionTargetIndex(link);
+                hasInterceptionLinks = true;
             }
         }
 
@@ -2770,7 +2799,7 @@ namespace KRWF.RimKata
             out Thing target)
         {
             target = null;
-            if (shot == null)
+            if (shot == null || !hasInterceptionLinks)
             {
                 return false;
             }
@@ -2786,6 +2815,7 @@ namespace KRWF.RimKata
 
                 target = link?.target;
                 RemoveInterceptionShotLink(link);
+                hasInterceptionLinks = interceptionShotLinksByShot.Count != 0;
                 return target != null;
             }
         }
@@ -2796,6 +2826,7 @@ namespace KRWF.RimKata
             interceptionShotLinksByTarget.Clear();
             if (interceptionShotLinks == null)
             {
+                hasInterceptionLinks = false;
                 interceptionShotLinks =
                     new List<RimKataInterceptionShotLink>();
                 return;
@@ -2827,6 +2858,7 @@ namespace KRWF.RimKata
                 interceptionShotLinksByShot[shot] = link;
                 AddInterceptionTargetIndex(link);
             }
+            hasInterceptionLinks = interceptionShotLinksByShot.Count != 0;
         }
 
         private void RemoveInterceptionShotLink(Projectile shot)
@@ -2930,9 +2962,8 @@ namespace KRWF.RimKata
         private void NotifyThingSpawned(Thing thing)
         {
             Projectile projectile = thing as Projectile;
-            if (!RimKataTargetAccess.AnyExplosiveInterceptionEnabled
-                || projectile == null
-                || projectile.def?.projectile?.explosionRadius <= 0f
+            if (!(projectile?.def?.projectile?.explosionRadius > 0f)
+                || !CanRegisterExplosive()
                 || pendingProjectileValidations.ContainsKey(projectile)
                 || activeExplosiveProjectiles.Contains(projectile))
             {
@@ -2954,15 +2985,19 @@ namespace KRWF.RimKata
                 return;
             }
 
-            lock (statesLock)
+            if (hasInterceptionLinks)
             {
-                RemoveInterceptionShotLink(projectile);
-                RemoveInterceptionLinksForTarget(projectile);
+                lock (statesLock)
+                {
+                    RemoveInterceptionShotLink(projectile);
+                    RemoveInterceptionLinksForTarget(projectile);
+                    hasInterceptionLinks = interceptionShotLinksByShot.Count != 0;
+                }
             }
 
-            pendingProjectileValidations.Remove(projectile);
-            activeExplosiveProjectiles.Remove(projectile);
-            activeExplosiveProjectileCells.Remove(projectile);
+            if (pendingProjectileValidations.Count != 0) pendingProjectileValidations.Remove(projectile);
+            if (activeExplosiveProjectiles.Count != 0 && activeExplosiveProjectiles.Remove(projectile))
+                activeExplosiveProjectileCells.Remove(projectile);
             if (RimKataProjectileImpactContext.CurrentProjectile != projectile)
             {
                 NotifyRangedProjectileImpactFinished(projectile);
@@ -2972,10 +3007,11 @@ namespace KRWF.RimKata
         internal void RegisterLaunchedExplosiveProjectile(
             Projectile projectile)
         {
-            if (!RimKataTargetAccess.AnyExplosiveInterceptionEnabled
+            if (!(projectile?.def?.projectile?.explosionRadius > 0f)
                 || map == null
                 || map.Disposed
-                || projectile?.Launcher == null
+                || projectile.Launcher == null
+                || !CanRegisterExplosive()
                 || !RimKataTargeting.IsPotentialExplosiveProjectile(
                     projectile,
                     map))
@@ -3048,8 +3084,9 @@ namespace KRWF.RimKata
                 return;
             }
 
+            // A pending dodge belongs to the hit, independently of interception.
             ValidatePendingProjectiles(currentTick);
-            if (!RimKataTargetAccess.AnyExplosiveInterceptionEnabled)
+            if (!CanTrackExplosives(map))
             {
                 if (!projectileSchedulerSuspended)
                 {
@@ -3139,7 +3176,7 @@ namespace KRWF.RimKata
                         projectile, pending.dodgeTarget, pending.avoided);
                 }
 
-                if (!RimKataTargetAccess.AnyExplosiveInterceptionEnabled
+                if (!CanRegisterExplosive()
                     || !RimKataTargeting.IsPotentialExplosiveProjectile(
                     projectile,
                     map))

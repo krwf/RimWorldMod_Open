@@ -130,14 +130,19 @@ internal static bool EnabledFor(SkillDef skill) => skill != null
             if (all == null) return pawn?.RaceProps?.Humanlike == false;
             try
             {
-                int side = RimKataEligibility.IsHostileToPlayerFaction(pawn) ? 2 : 1;
+                int side = 0;
                 List<Trait> matches = null;
                 for (int i = 0; i < all.Count; i++)
                 {
                     Trait trait = all[i];
-                    if (!trait.Suppressed && traits.TryGetValue(trait.def, out Dictionary<int, byte> degrees)
-                        && degrees.TryGetValue(trait.Degree, out byte flags) && (flags & side) != 0)
-                        (matches ??= new List<Trait>()).Add(trait);
+                    if (trait.Suppressed || !traits.TryGetValue(trait.def, out Dictionary<int, byte> degrees)
+                        || !degrees.TryGetValue(trait.Degree, out byte flags)) continue;
+                    if (flags != 3)
+                    {
+                        if (side == 0) side = RimKataEligibility.HostileFor(pawn) ? 2 : 1;
+                        if ((flags & side) == 0) continue;
+                    }
+                    (matches ??= new List<Trait>()).Add(trait);
                 }
                 result = matches?.ToArray() ?? Array.Empty<Trait>();
                 return true;

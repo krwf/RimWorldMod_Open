@@ -952,18 +952,19 @@ namespace KRWF.RimKata
                 return;
             }
 
-            if (RegisterIncomingCloseShot(
-                    component, __instance, launcher, usedTarget, intendedTarget))
+            Pawn usedPawn = usedTarget.Pawn;
+            if (usedPawn != intendedTarget.Pawn || !RimKataEligibility.IsLiveOnMap(usedPawn)
+                || !IsTrackableOrdinaryRangedProjectile(__instance))
             {
                 return;
             }
 
-            Pawn usedPawn = usedTarget.Pawn;
-            Pawn intendedPawn = intendedTarget.Pawn;
-            if (usedPawn != null
-                && usedPawn == intendedPawn
-                && IsTrackableOrdinaryRangedProjectile(__instance)
-                && RimKataEligibility.HasAnyRimKataAccess(usedPawn)
+            if (RegisterIncomingCloseShot(component, __instance, launcher, usedPawn))
+            {
+                return;
+            }
+
+            if (RimKataEligibility.HasAnyRimKataAccess(usedPawn)
                 && launcher != usedPawn
                 && (launcher?.Faction == null
                     || usedPawn.Faction == null
@@ -977,20 +978,16 @@ namespace KRWF.RimKata
             RimKataMapComponent component,
             Projectile projectile,
             Thing launcher,
-            LocalTargetInfo usedTarget,
-            LocalTargetInfo intendedTarget)
+            Pawn defender)
         {
-            Pawn defender = intendedTarget.Pawn;
             Pawn attacker = launcher as Pawn;
             if (component == null
                 || RimKataFireContext.SuppressCloseLaunch
-                || defender == null
                 || attacker == null
                 || attacker == defender
-                || usedTarget.Pawn != defender
                 || attacker.Map != defender.Map
                 || !attacker.Position.AdjacentTo8WayOrInside(defender.Position)
-                || !IsTrackableOrdinaryRangedProjectile(projectile)
+                || !RimKataEligibilityCache.IsCachedQualifiedPawn(defender)
                 || !RimKataTargeting.IsAutomaticEnemy(defender, attacker)
                 || !defender.CanReachImmediate(attacker, PathEndMode.Touch)
                 || !RimKataEligibility.CanUseDefense(defender))
@@ -1047,7 +1044,7 @@ namespace KRWF.RimKata
         public static bool Prefix(Projectile __instance, Thing __0, ref bool __result)
         {
             if (__0 is Pawn target
-                && RimKataEligibilityCache.IsCachedQualifiedPawn(target)
+                && RimKataEligibility.IsCachedQualifiedDefender(target)
                 && __instance.def?.projectile?.alwaysFreeIntercept == true
                 && __instance.Map?.GetComponent<RimKataMapComponent>()
                     ?.PreventsDirectProjectileHit(__instance, target) == true)

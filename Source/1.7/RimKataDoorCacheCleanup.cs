@@ -63,7 +63,8 @@ namespace KRWF.RimKata
                 {
                     string key = Path.GetFileName(environmentDirectory);
                     if (!IsHash(key) || !IsDirectChild(gameDirectory, environmentDirectory)
-                        || IsLink(environmentDirectory) || keepPairs.Contains(gameId + "/" + key)) continue;
+                        || IsLink(environmentDirectory) || keepPairs.Contains(gameId + "/" + key)
+                        || RimKataDoorCacheStore.IsWritingTo(environmentDirectory)) continue;
                     foreach (string file in Directory.GetFiles(environmentDirectory))
                         if (IsDirectChild(environmentDirectory, file) && !IsLink(file) && IsCacheFile(Path.GetFileName(file)))
                             File.Delete(file);
