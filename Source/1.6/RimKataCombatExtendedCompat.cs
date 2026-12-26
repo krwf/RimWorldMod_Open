@@ -15,6 +15,7 @@ namespace KRWF.RimKata
         private static Type fireModesType;
         private static MethodInfo toggleFireMode;
         private static MethodInfo toggleAimMode;
+        private static MethodInfo changeTargetMode;
         private static FieldInfo ammoStatusComp;
         private static FieldInfo reloadCommandComp;
         private static FieldInfo duplicatePawnGizmo;
@@ -73,6 +74,7 @@ namespace KRWF.RimKata
             fireModesType = RimKataActiveModTypes.Find("CombatExtended.CompFireModes");
             toggleFireMode = AccessTools.Method(fireModesType, "ToggleFireMode", Type.EmptyTypes);
             toggleAimMode = AccessTools.Method(fireModesType, "ToggleAimMode", Type.EmptyTypes);
+            changeTargetMode = AccessTools.Method(fireModesType, "ChangeTargetMode", Type.EmptyTypes);
             if (fireModesType != null && toggleFireMode?.ReturnType == typeof(void)
                 && toggleAimMode?.ReturnType == typeof(void))
             {
@@ -86,6 +88,37 @@ namespace KRWF.RimKata
 
         internal static bool EnsureAmmoReady(Pawn pawn, Verb verb) =>
             RimKataCombatExtendedAmmo.EnsureReady(pawn, verb);
+
+        internal static bool TryPatchRayCast(Harmony harmony, Type projectile, HarmonyMethod prefix)
+        {
+            // CE 17.8 appended effectiveRange. Both prefixes leave that argument to CE.
+            Type[] signature = {
+                typeof(Thing), typeof(VerbProperties), typeof(UnityEngine.Vector2), typeof(float), typeof(float),
+                typeof(float), typeof(float), typeof(float), typeof(float), typeof(Thing), typeof(bool), typeof(float) };
+            const BindingFlags flags = BindingFlags.DeclaredOnly | BindingFlags.Instance
+                | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.ExactBinding;
+            try
+            {
+                MethodInfo ray = projectile.GetMethod("RayCast", flags, null, signature, null);
+                if (ray == null)
+                {
+                    Array.Resize(ref signature, 11);
+                    ray = projectile.GetMethod("RayCast", flags, null, signature, null);
+                }
+                if (ray?.ReturnType != typeof(void) || ray.ContainsGenericParameters)
+                {
+                    Log.WarningOnce("[RimKata] Unsupported CE ProjectileCE.RayCast. Crawling and ground-pose shot integration is partial.", 195830643);
+                    return false;
+                }
+                RimKataStartupPatches.Patch(harmony, ray, prefix: prefix);
+                return true;
+            }
+            catch (Exception exception)
+            {
+                Log.Warning("[RimKata] Could not patch CE ProjectileCE.RayCast for " + harmony.Id + ".\n" + exception);
+                return false;
+            }
+        }
 
         internal static ThingComp FindComp(ThingWithComps thing, Type type)
         {
@@ -205,11 +238,12 @@ namespace KRWF.RimKata
             Pawn pawn, ThingComp modes, IEnumerable<Gizmo> original)
         {
             var all = new List<Gizmo>(original);
-            var additions = new List<Command_Action>(2);
+            var additions = new List<Command_Action>(3);
             foreach (Gizmo gizmo in modes.CompGetGizmosExtra())
             {
                 if (!(gizmo is Command_Action command) || command.action?.Target != modes
-                    || (command.action.Method != toggleFireMode && command.action.Method != toggleAimMode))
+                    || (command.action.Method != toggleFireMode && command.action.Method != toggleAimMode
+                        && command.action.Method != changeTargetMode))
                     continue;
                 command.defaultLabel += " RimKata";
                 command.action = new SecondaryModeAction(pawn, modes, command.action).Invoke;

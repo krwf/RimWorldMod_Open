@@ -9,7 +9,7 @@ namespace KRWF.RimKata
 {
     internal static class RimKataCombatExtendedCrawlFire
     {
-        internal static void Apply(Harmony harmony, Type shooter)
+        internal static bool Apply(Harmony harmony, Type shooter)
         {
             RimKataCrawlFireUtility.ResolveOriginalWarmup = RimKataCombatExtendedFire.OriginalWarmup;
             MethodInfo tick = AccessTools.DeclaredMethod(shooter, "VerbTickCE", Type.EmptyTypes);
@@ -28,7 +28,7 @@ namespace KRWF.RimKata
                 typeof(RimKataCombatExtendedCrawlFire), nameof(AmmoActionPrefix));
             RimKataStartupPatches.Patch(harmony, reload, prefix: preserveCrawlJob);
             RimKataStartupPatches.Patch(harmony, outOfAmmo, prefix: preserveCrawlJob);
-            RimKataCrawlFireHits.ApplyCombatExtended(harmony);
+            return RimKataCrawlFireHits.ApplyCombatExtended(harmony);
         }
 
         private static IEnumerable<CodeInstruction> WarmupTypeTranspiler(

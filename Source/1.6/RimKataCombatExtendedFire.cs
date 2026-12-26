@@ -15,11 +15,14 @@ namespace KRWF.RimKata
     {
         private static Type launchType;
         private static Type shootType;
+        private static Type propertiesType, bipodType, underBarrelType;
+        private static FieldInfo usingUnderBarrel;
         private static Func<Verb, int> shotsPerBurst;
         private static Func<Verb, int> fireMode;
         private sealed class BurstSelection
         {
             internal VerbProperties properties;
+            internal VerbProperties checkedCopy, mainBarrel;
             internal int mode;
             internal int count;
         }
@@ -94,6 +97,10 @@ namespace KRWF.RimKata
             leadDistance = new FloatField(reportType, "leadDistInt");
             launchType = launcher;
             shootType = shooter;
+            propertiesType = RimKataActiveModTypes.Find("CombatExtended.VerbPropertiesCE");
+            bipodType = RimKataActiveModTypes.Find("CombatExtended.BipodComp");
+            underBarrelType = RimKataActiveModTypes.Find("CombatExtended.CompUnderBarrel");
+            usingUnderBarrel = underBarrelType?.GetField("usingUnderBarrel", BindingFlags.Instance | BindingFlags.Public);
 
             HarmonyMethod countPatch = new HarmonyMethod(typeof(RimKataCombatExtendedFire), nameof(ShotsPostfix));
             RimKataStartupPatches.Patch(harmony, shots, postfix: countPatch);
@@ -110,10 +117,15 @@ namespace KRWF.RimKata
             RimKataStartupPatches.Patch(harmony, toggleMode, postfix: modePatch);
             RimKataStartupPatches.Patch(harmony, shootLine, transpiler: new HarmonyMethod(
                 typeof(RimKataCombatExtendedFire), nameof(CloseRangeTranspiler)));
+            MethodInfo bipodCopy = bipodType?.GetMethod("CopyVerbPropsFromThing",
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, new[] { typeof(Thing) }, null);
+            if (bipodCopy != null && bipodCopy.ReturnType == propertiesType)
+                RimKataStartupPatches.Patch(harmony, bipodCopy, postfix: new HarmonyMethod(
+                    typeof(RimKataCombatExtendedFire), nameof(BipodCopyPostfix)));
             ApplyPublicShotPatches(harmony, launcher);
             RimKataCombatExtendedNativeAttack.Apply(harmony, launcher);
-            RimKataCombatExtendedCrawlFire.Apply(harmony, shooter);
-            RimKataCompatibilityCatalog.Set("CE", "CEFiring");
+            if (RimKataCombatExtendedCrawlFire.Apply(harmony, shooter))
+                RimKataCompatibilityCatalog.Set("CE", "CEFiring");
         }
 
         private static IEnumerable<CodeInstruction> WeaponStatTranspiler(IEnumerable<CodeInstruction> instructions)
@@ -205,6 +217,55 @@ namespace KRWF.RimKata
 
         internal static bool IsVerb(Verb verb) => launchType != null && launchType.IsInstanceOfType(verb);
         internal static bool IsVerbType(Type type) => launchType != null && launchType.IsAssignableFrom(type);
+
+        private static void BipodCopyPostfix(Thing __0, VerbProperties __result)
+        {
+            // CE 1.6 deployment and both versions' load restoration can copy our
+            // one-shot view directly. Undo only our edits on the new CE copy, before
+            // its own range/recoil/warmup modifiers. Never change the live request.
+            Verb verb = __0?.TryGetComp<CompEquippable>()?.PrimaryVerb;
+            if (__result == null || !RimKataPreparedWeaponData.TryGetPrepared(verb, out var prepared)
+                || ReferenceEquals(__result, verb.verbProps) || prepared.OriginalDefinition != __0.def) return;
+            __result.burstShotCount = prepared.OriginalProperties.burstShotCount;
+            __result.ticksBetweenBurstShots = prepared.OriginalProperties.ticksBetweenBurstShots;
+            __result.warmupTime = prepared.OriginalProperties.warmupTime;
+        }
+
+        internal static VerbProperties MainBarrelDefinition(Verb verb)
+        {
+            // CE replaces the primary Verb's properties on the same physical weapon. Defer
+            // even a valid replacement until the accepted request/burst has finished.
+            if (!IsVerb(verb) || verb.state != VerbState.Idle || RimKataNativeAttack.HasPendingRequest(verb)
+                || propertiesType?.IsInstanceOfType(verb.verbProps) != true) return null;
+            ThingWithComps weapon = verb.EquipmentSource;
+            if (weapon == null || weapon.Destroyed) return null;
+            BurstSelection selection = BurstSelections.GetOrCreateValue(verb);
+            VerbProperties copy = verb.verbProps;
+            if (ReferenceEquals(selection.checkedCopy, copy)) return selection.mainBarrel;
+            selection.checkedCopy = copy;
+            selection.mainBarrel = null;
+            if (weapon.TryGetComp<CompEquippable>()?.PrimaryVerb != verb) return null;
+            ThingComp barrel = RimKataCombatExtendedCompat.FindComp(weapon, underBarrelType);
+            if (barrel != null)
+            {
+                if (usingUnderBarrel?.FieldType != typeof(bool) || (bool)usingUnderBarrel.GetValue(barrel)) return null;
+            }
+            else if (RimKataCombatExtendedCompat.FindComp(weapon, bipodType) == null) return null;
+
+            // Both BipodComp.ResetVerbProps and CompUnderBarrel.DefVerbProps clone the
+            // first CE entry. Never search for a merely similar attack in a different slot.
+            foreach (VerbProperties original in weapon.def.Verbs)
+            {
+                if (!propertiesType.IsInstanceOfType(original)) continue;
+                if (original.GetType() == copy.GetType() && original.verbClass == verb.GetType()
+                    && copy.verbClass == original.verbClass && copy.defaultProjectile == original.defaultProjectile
+                    && copy.burstShotCount == original.burstShotCount
+                    && copy.ticksBetweenBurstShots == original.ticksBetweenBurstShots)
+                    selection.mainBarrel = original;
+                break;
+            }
+            return selection.mainBarrel;
+        }
 
         internal static int OriginalBurstCount(Verb verb)
         {

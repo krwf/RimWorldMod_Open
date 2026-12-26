@@ -15,6 +15,7 @@ namespace KRWF.RimKata
         internal static Type ProjectileType, BulletType, VerbType;
         internal static Func<Thing, Vector3> Position, PreviousPosition;
         internal static Func<Thing, Thing> Launcher;
+        internal static Func<Thing, Faction> LauncherFaction;
         internal static Func<Thing, ThingDef> EquipmentDef;
         internal static Func<Thing, LocalTargetInfo> IntendedTarget;
         internal static Func<Thing, bool> Landed;
@@ -23,6 +24,7 @@ namespace KRWF.RimKata
         private static FieldInfo intendedTargetField;
         private static FieldInfo logMissesField;
         private static Type explosiveCompType;
+        private static Func<Thing, bool> hasTraitExplosion;
         private static bool applied;
         private static bool installing;
 
@@ -111,6 +113,10 @@ namespace KRWF.RimKata
             Position = Property<Vector3>("ExactPosition");
             PreviousPosition = Field<Vector3>("LastPos");
             Launcher = Field<Thing>("launcher");
+            // CE 1.7 retains the faction when saving clears a destroyed launcher.
+            LauncherFaction = ProjectileType.GetProperty("LauncherFaction")?.PropertyType == typeof(Faction)
+                ? Property<Faction>("LauncherFaction") : shot => Launcher(shot)?.Faction;
+            hasTraitExplosion = BuildTraitExplosionCheck();
             EquipmentDef = Field<ThingDef>("equipmentDef");
             equipment = Field<Thing>("equipment");
             IntendedTarget = Field<LocalTargetInfo>("intendedTarget");
@@ -188,6 +194,18 @@ namespace KRWF.RimKata
                 Expression.Convert(thing, ProjectileType), AccessTools.PropertyGetter(ProjectileType, name)), thing).Compile();
         }
 
+        private static Func<Thing, bool> BuildTraitExplosionCheck()
+        {
+            FieldInfo trait = ProjectileType.GetField("traitExplosion");
+            FieldInfo radius = trait?.FieldType.GetField("radius");
+            if (radius?.FieldType != typeof(float)) return _ => false;
+            ParameterExpression shot = Expression.Parameter(typeof(Thing), "shot");
+            MemberExpression effect = Expression.Field(Expression.Convert(shot, ProjectileType), trait);
+            return Expression.Lambda<Func<Thing, bool>>(Expression.AndAlso(
+                Expression.ReferenceNotEqual(effect, Expression.Constant(null, trait.FieldType)),
+                Expression.GreaterThan(Expression.Field(effect, radius), Expression.Constant(0f))), shot).Compile();
+        }
+
         internal static bool IsProjectile(Thing thing) => applied && thing != null && ProjectileType.IsInstanceOfType(thing);
         internal static bool IsProjectileVerb(Verb verb) => applied && verb != null && VerbType.IsInstanceOfType(verb);
         internal static RimKataCEProjectileMapComponent Component(Map map) => applied
@@ -195,7 +213,8 @@ namespace KRWF.RimKata
         internal static bool IsExplosive(Thing thing)
         {
             if (!IsProjectile(thing)) return false;
-            if (thing.def?.projectile?.explosionRadius > 0f) return true;
+            // CE assigns the trait per shot after Spawn, before Launch or RayCast.
+            if (thing.def?.projectile?.explosionRadius > 0f || hasTraitExplosion(thing)) return true;
             List<CompProperties> comps = thing.def?.comps;
             if (comps != null && explosiveCompType != null)
                 for (int i = 0; i < comps.Count; i++)
@@ -389,7 +408,8 @@ namespace KRWF.RimKata
                 || (!RimKataEligibility.CanTryRangedAvoidance(defender, false)
                     && !RimKataGroundPoseUtility.IsProne(defender))) return false;
             Thing attacker = Launcher(shot);
-            if (attacker == defender || (attacker?.Faction != null && attacker.Faction == defender.Faction)) return false;
+            Faction faction = LauncherFaction(shot);
+            if (attacker == defender || (faction != null && faction == defender.Faction)) return false;
             if (!RimKataCombatExtendedTrajectory.TryPrepareMiss(shot, defender, out Vector3 destination)) return false;
             if (!record.avoided && !(confirmedImpact && RimKataGroundPoseUtility.TryProneMiss(defender))
                 && !(RimKataEligibility.CanTryRangedAvoidance(defender, false)
@@ -604,6 +624,7 @@ namespace KRWF.RimKata
                     {
                         byProjectile.Add(record.projectile, record);
                         record.explosive = RimKataCombatExtendedProjectiles.IsExplosive(record.projectile);
+                        record.pendingDodge &= record.explosive;
                         record.activeExplosive = record.explosive && RimKataMapComponent.CanTrackExplosives(map)
                             && RimKataCombatExtendedProjectiles.IsActiveExplosive(record.projectile);
                         if (record.activeExplosive) activeExplosiveCount++;

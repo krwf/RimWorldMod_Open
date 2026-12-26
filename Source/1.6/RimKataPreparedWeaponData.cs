@@ -167,7 +167,7 @@ namespace KRWF.RimKata
             }
 
             if (!enabled || preparedRevision != revision
-                || !PreparedDefinitions.TryGetValue(verb.verbProps, out RimKataPreparedWeaponValues prepared))
+                || !TryGetTemplate(verb, out RimKataPreparedWeaponValues prepared))
             {
                 return null;
             }
@@ -186,7 +186,7 @@ namespace KRWF.RimKata
                 return null;
             }
             prepared = dynamic ? GetDynamicValues(verb, prepared, burstCount, burstSpacing, warmup)
-                : GetRuntimeVariant(prepared, burstCount, burstSpacing);
+                : GetRuntimeVariant(prepared, verb.verbProps, burstCount, burstSpacing);
             verb.verbProps = prepared.Properties;
             // Native getters would otherwise apply unique-weapon traits to the converted copy again.
             CachedBurstShotCount(verb) = 1;
@@ -212,7 +212,7 @@ namespace KRWF.RimKata
             {
                 return prepared.ConfigurationRevision == revision;
             }
-            return preparedRevision == revision && PreparedDefinitions.ContainsKey(verb.verbProps)
+            return preparedRevision == revision && TryGetTemplate(verb, out _)
                 && ReadOriginalBurstCount(plan, verb) > 1;
         }
 
@@ -232,8 +232,19 @@ namespace KRWF.RimKata
                         || RimKataCombatExtendedFire.PreparedModeIsCurrent(verb, prepared));
             }
             return !enabled || preparedRevision != RimKataEquipmentUtility.WeaponConfigurationRevision
-                || !PreparedDefinitions.ContainsKey(verb.verbProps)
+                || !TryGetTemplate(verb, out _)
                 || ReadOriginalBurstCount(plan, verb) <= 1;
+        }
+
+        private static bool TryGetTemplate(Verb verb, out RimKataPreparedWeaponValues template)
+        {
+            if (PreparedDefinitions.TryGetValue(verb.verbProps, out template)) return true;
+            VerbProperties original = RimKataCombatExtendedFire.MainBarrelDefinition(verb);
+            if (original == null || !PreparedDefinitions.TryGetValue(original, out template)
+                || template.OriginalDefinition != verb.EquipmentSource?.def) return false;
+            RimKataWeaponExecutionPlan registered = RimKataWeaponExecutionPlans.Get(template.OriginalDefinition, verb.GetType());
+            return registered?.HandledByCompatibility == true && registered.AllowConversion
+                && !registered.Failed && !registered.RegistrationDeclined;
         }
 
         internal static void Restore(Verb verb)
@@ -369,8 +380,12 @@ namespace KRWF.RimKata
         }
 
         private static RimKataPreparedWeaponValues GetRuntimeVariant(
-            RimKataPreparedWeaponValues prepared, int burstCount, int burstSpacing)
+            RimKataPreparedWeaponValues prepared, VerbProperties original, int burstCount, int burstSpacing)
         {
+            // A CE copy contains the current range, recoil and warmup. Bind that exact
+            // snapshot weakly, never publish it to the shared definition variants.
+            if (!ReferenceEquals(original, prepared.OriginalProperties))
+                return CreateRuntimeVariant(prepared, original, burstCount, burstSpacing);
             if (prepared.OriginalBurstCount == burstCount && prepared.OriginalBurstSpacing == burstSpacing)
             {
                 return prepared;
@@ -389,16 +404,23 @@ namespace KRWF.RimKata
                 }
             }
 
+            RimKataPreparedWeaponValues created = CreateRuntimeVariant(prepared, original, burstCount, burstSpacing);
+            variants.Add(created);
+            return created;
+        }
+
+        private static RimKataPreparedWeaponValues CreateRuntimeVariant(
+            RimKataPreparedWeaponValues prepared, VerbProperties original, int burstCount, int burstSpacing)
+        {
             // Weapon-instance traits are unavailable during XML load.
             RimKataStoredVerbTiming timing = RimKataStoredVerbTiming.Create(
-                prepared.OriginalProperties, prepared.VerbIndex, burstCount, burstSpacing);
-            VerbProperties properties = CloneProperties(prepared.OriginalProperties, timing);
+                original, prepared.VerbIndex, burstCount, burstSpacing);
+            VerbProperties properties = CloneProperties(original, timing);
             ThingDef definition = CloneDefinition(prepared.Definition);
             DefinitionVerbs(definition)[prepared.VerbIndex] = properties;
             RimKataPreparedWeaponValues values = new RimKataPreparedWeaponValues(
-                prepared.OriginalDefinition, definition, prepared.OriginalProperties,
+                prepared.OriginalDefinition, definition, original,
                 properties, preparedRevision, timing);
-            variants.Add(values);
             BoundProperties.Add(properties, values);
             return values;
         }

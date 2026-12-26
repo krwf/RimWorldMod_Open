@@ -19,6 +19,7 @@ namespace KRWF.RimKata
 
         [ThreadStatic] private static ShotScope current;
         private static bool applied;
+        private static bool rayApplied;
         private static Func<Verb, float> distance;
         private static Func<Verb, float, float> minCollisionDistance;
         private static Action<Thing, float> setMinCollisionDistance;
@@ -49,9 +50,6 @@ namespace KRWF.RimKata
             MethodInfo launch = AccessTools.DeclaredMethod(projectileType, "Launch", new[] {
                 typeof(Thing), typeof(Vector2), typeof(float), typeof(float), typeof(float),
                 typeof(float), typeof(Thing), typeof(float) });
-            MethodInfo ray = AccessTools.DeclaredMethod(projectileType, "RayCast", new[] {
-                typeof(Thing), typeof(VerbProperties), typeof(Vector2), typeof(float), typeof(float),
-                typeof(float), typeof(float), typeof(float), typeof(float), typeof(Thing), typeof(bool) });
             MethodInfo thrown = AccessTools.DeclaredMethod(projectileType, "Throw", new[] {
                 typeof(Thing), typeof(Vector3), typeof(Vector3), typeof(Thing) });
             FieldInfo distanceField = AccessTools.Field(verbType, "distance");
@@ -68,7 +66,7 @@ namespace KRWF.RimKata
             MethodInfo projection = AccessTools.Method(workerType, "ExactPosToDrawPos", new[] {
                 typeof(Vector3), typeof(int), typeof(int), typeof(float) });
             if (shot?.ReturnType != typeof(bool) || line?.ReturnType != typeof(bool)
-                || launch?.ReturnType != typeof(void) || ray?.ReturnType != typeof(void)
+                || launch?.ReturnType != typeof(void)
                 || thrown?.ReturnType != typeof(void)
                 || distanceField?.FieldType != typeof(float) || collisionField?.FieldType != typeof(float)
                 || collision?.ReturnType != typeof(float) || gravityGetter?.ReturnType != typeof(float)
@@ -124,10 +122,10 @@ namespace KRWF.RimKata
                 RimKataStartupPatches.Patch(adapter, shot, prefix: Patch(nameof(ShotPrefix)), finalizer: Patch(nameof(ShotFinalizer)));
                 RimKataStartupPatches.Patch(adapter, line, prefix: Patch(nameof(LinePrefix)));
                 RimKataStartupPatches.Patch(adapter, launch, prefix: Patch(nameof(LaunchPrefix)));
-                RimKataStartupPatches.Patch(adapter, ray, prefix: Patch(nameof(RayPrefix)));
                 RimKataStartupPatches.Patch(adapter, thrown, prefix: Patch(nameof(ThrowPrefix)));
+                rayApplied = RimKataCombatExtendedCompat.TryPatchRayCast(adapter, projectileType, Patch(nameof(RayPrefix)));
                 applied = true;
-                RimKataCompatibilityCatalog.Set("CE", "CEGroundPose");
+                RimKataCompatibilityCatalog.Set("CE", "CEGroundPose", rayApplied);
             }
             catch
             {
@@ -155,8 +153,10 @@ namespace KRWF.RimKata
             if (current?.verb == __instance) center = current.center;
             else if (!RimKataGroundPoseUtility.TryGetShotCenter(__instance, out center, headCentered: true)) return;
             ProjectileProperties props = projectileDef(__instance)?.projectile;
-            if (props == null || !TryPhysicalOrigin(center, shotSource.y, props, propertiesWorker(props),
-                isInstant(props), out Vector2 origin)) return;
+            if (props == null) return;
+            bool instant = isInstant(props);
+            if ((instant && !rayApplied) || !TryPhysicalOrigin(center, shotSource.y, props, propertiesWorker(props),
+                instant, out Vector2 origin)) return;
             // The rendered gun position already includes aiming; applying CE lean again shifts the muzzle twice.
             shotSource.x = origin.x;
             shotSource.z = origin.y;

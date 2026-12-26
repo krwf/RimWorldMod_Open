@@ -457,9 +457,8 @@ namespace KRWF.RimKata
                 || info.Def?.isRanged != true
                 || result == null || (result.totalDamageDealt <= 0f && result.hitThing != victim)
                 || !Retained.TryGetValue(shooter, out var record) || record.hasHitWhileCrawling
-                || info.Weapon != record.weapon.def
                 || !ActuallyMoving(shooter)
-                || !RimKataCrawlFireHits.IsTrackedHit(record, victim))
+                || !RimKataCrawlFireHits.IsTrackedHit(record, victim, info.Weapon))
                 return;
             record.hasHitWhileCrawling = true;
         }

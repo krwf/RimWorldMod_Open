@@ -51,11 +51,16 @@ namespace KRWF.RimKata
                     pending.RemoveAt(i);
         }
 
-        internal static bool IsTrackedHit(RimKataDownedWeaponState record, Thing victim)
+        internal static bool IsTrackedHit(RimKataDownedWeaponState record, Thing victim, ThingDef damageWeapon)
         {
+            if (damageWeapon == null || record.weapon == null) return false;
             Thing projectile = ImpactProjectile(victim);
-            return projectile != null && Shots.TryGetValue(projectile, out var owner)
-                && ReferenceEquals(owner, record);
+            if (projectile == null || !Shots.TryGetValue(projectile, out var owner)
+                || !ReferenceEquals(owner, record)) return false;
+            if (damageWeapon == record.weapon.def) return true;
+            // CE can report the projectile definition as DamageInfo.Weapon.
+            return damageWeapon == projectile.def && RimKataCombatExtendedProjectiles.IsProjectile(projectile)
+                && RimKataCombatExtendedProjectiles.EquipmentDef(projectile) == record.weapon.def;
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -92,21 +97,18 @@ namespace KRWF.RimKata
         }
 
         // CE projectiles derive from Thing, not Verse.Projectile.
-        internal static void ApplyCombatExtended(Harmony harmony)
+        internal static bool ApplyCombatExtended(Harmony harmony)
         {
             Type projectile = RimKataActiveModTypes.Find("CombatExtended.ProjectileCE");
             MethodInfo launch = AccessTools.DeclaredMethod(projectile, "Launch",
                 new[] { typeof(Thing), typeof(Vector2), typeof(Thing) });
-            MethodInfo ray = AccessTools.DeclaredMethod(projectile, "RayCast", new[] {
-                typeof(Thing), typeof(VerbProperties), typeof(Vector2), typeof(float), typeof(float),
-                typeof(float), typeof(float), typeof(float), typeof(float), typeof(Thing), typeof(bool) });
-            if (launch?.ReturnType != typeof(void) || ray?.ReturnType != typeof(void))
+            if (launch?.ReturnType != typeof(void))
                 throw new InvalidOperationException("CE crawling shot launch API does not match.");
             var prefix = new HarmonyMethod(typeof(RimKataCrawlFireHits), nameof(LaunchPrefix));
             RimKataStartupPatches.Patch(harmony, launch, prefix: prefix);
-            RimKataStartupPatches.Patch(harmony, ray, prefix: prefix);
             RimKataStartupPatches.Patch(harmony, AccessTools.Method(typeof(RimKataCrawlFireHits), nameof(ImpactProjectile)),
                 postfix: new HarmonyMethod(typeof(RimKataCrawlFireHits), nameof(CEImpactPostfix)));
+            return RimKataCombatExtendedCompat.TryPatchRayCast(harmony, projectile, prefix);
         }
 
         private static void LaunchPrefix(Thing __instance, Thing launcher, Thing equipment) =>

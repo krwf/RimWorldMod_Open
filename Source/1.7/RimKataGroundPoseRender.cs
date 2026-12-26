@@ -52,10 +52,10 @@ namespace KRWF.RimKata
         {
             // The pivot is the render root's local foot point, independent of body mesh scale.
             Vector3 pivot = parms.matrix.MultiplyPoint3x4(new Vector3(0f, 0f, -0.5f));
-            bool hasHead = RimKataGroundPoseHead.TryGetHeadMatrix(parms, out Matrix4x4 head);
+            bool hasHead = RimKataGroundPoseHead.TryGetHeadMatrix(parms, out Matrix4x4 head, true);
             float reach = hasHead ? Mathf.Max(0f, head.m23 - pivot.z) * 0.5f : 0f;
             Vector3 anchor = parms.matrix.MultiplyPoint3x4(Vector3.zero);
-            Vector3 bodyCenter = RimKataGroundPoseHead.TryGetBodyMatrix(parms, out Matrix4x4 body)
+            Vector3 bodyCenter = RimKataGroundPoseHead.TryGetBodyMatrix(parms, out Matrix4x4 body, true)
                 ? body.MultiplyPoint3x4(Vector3.zero) : anchor;
             RimKataGroundPoseGeometry.ObserveBody(parms, pivot, anchor, bodyCenter, reach,
                 hasHead ? head.MultiplyPoint3x4(Vector3.zero) : (Vector3?)null);
@@ -83,7 +83,7 @@ namespace KRWF.RimKata
                 request.preDrawnComputedMatrix = transform * request.preDrawnComputedMatrix;
                 if (snapshot.groundPoseFallen)
                     topLayer = Mathf.Max(topLayer, request.preDrawnComputedMatrix.m13);
-                if (request.node.Props.tagDef == PawnRenderNodeTagDefOf.Body)
+                if (request.node?.Props?.tagDef == PawnRenderNodeTagDefOf.Body)
                     frame.shadowCenter = request.preDrawnComputedMatrix.MultiplyPoint3x4(Vector3.zero);
                 requests[i] = request;
             }

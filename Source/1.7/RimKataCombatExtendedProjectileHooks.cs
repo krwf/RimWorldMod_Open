@@ -96,8 +96,8 @@ namespace KRWF.RimKata
         {
             if (!RimKataCombatExtendedProjectiles.IsProjectile(projectile)) return true;
             __result = pawn != null && (pawn.Faction?.HostileTo(Faction.OfPlayer) == true
-                ? RimKataCombatExtendedProjectiles.Launcher(projectile)?.Faction == Faction.OfPlayer
-                : RimKataCombatExtendedProjectiles.Launcher(projectile)?.Faction != Faction.OfPlayer);
+                ? RimKataCombatExtendedProjectiles.LauncherFaction(projectile) == Faction.OfPlayer
+                : RimKataCombatExtendedProjectiles.LauncherFaction(projectile) != Faction.OfPlayer);
             return false;
         }
         private static bool CanInterceptPrefix(Pawn pawn, Verb verb, Thing target, int delayTicks,

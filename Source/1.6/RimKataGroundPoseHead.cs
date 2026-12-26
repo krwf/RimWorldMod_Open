@@ -19,6 +19,7 @@ namespace KRWF.RimKata
             internal PawnRenderNode root;
             internal PawnRenderNode head;
             internal PawnRenderNode body;
+            internal bool renderOnly;
             internal readonly HashSet<PawnRenderNode> headNodes = new HashSet<PawnRenderNode>();
         }
 
@@ -70,22 +71,43 @@ namespace KRWF.RimKata
 
             Entry entry = Entries.GetValue(pawn, CreateEntry);
             Graph graph = Volatile.Read(ref entry.graph);
-            if (graph?.root == tree.rootNode) return graph.head != null;
+            if (graph?.root == tree.rootNode && !graph.renderOnly) return graph.head != null;
             // Unity resources must be initialized outside parallel rendering.
             if (!UnityData.IsInMainThread) return false;
             tree.EnsureInitialized(PawnRenderFlags.Headgear | PawnRenderFlags.Clothes);
-            graph = new Graph { root = tree.rootNode };
+            graph = ReadGraph(tree, false);
+            Volatile.Write(ref entry.graph, graph);
+            return graph.head != null;
+        }
+
+        private static Graph ReadGraph(PawnRenderTree tree, bool renderOnly)
+        {
+            Graph graph = new Graph { root = tree.rootNode, renderOnly = renderOnly };
             if (tree.TryGetNodeByTag(PawnRenderNodeTagDefOf.Head, out PawnRenderNode head)
                 && tree.TryGetNodeByTag(PawnRenderNodeTagDefOf.Body, out PawnRenderNode body)
-                && head != body && head?.PrimaryGraphic != null && body?.PrimaryGraphic != null
-                && head.Props.useGraphic && body.Props.useGraphic)
+                && head != body && head?.tree == tree && body?.tree == tree
+                && head.Props?.useGraphic == true && body.Props?.useGraphic == true
+                && (renderOnly || head.PrimaryGraphic != null && body.PrimaryGraphic != null))
             {
                 graph.head = head;
                 graph.body = body;
                 CollectHeadNodes(head, graph.headNodes);
             }
-            Volatile.Write(ref entry.graph, graph);
-            return graph.head != null;
+            return graph;
+        }
+
+        internal static void OnTreeRebuilt(PawnRenderTree tree)
+        {
+            // A rebuilt tree has its tags and children here. Vanilla initializes graphics next.
+            Pawn pawn = tree.pawn;
+            if (RimKataResponseVisualParticipantCache.BodyVisualFor(pawn)?.groundPose != true
+                || !UnityData.IsInMainThread || tree.rootNode == null || !pawn.Spawned
+                || pawn.Drawer?.renderer?.renderTree != tree || !Entries.TryGetValue(pawn, out Entry entry))
+                return;
+            Graph previous = Volatile.Read(ref entry.graph);
+            if (previous == null || previous.root == tree.rootNode) return;
+            DiscardReplacement(entry.replacement);
+            Volatile.Write(ref entry.graph, ReadGraph(tree, true));
         }
 
         private static Entry CreateEntry(Pawn pawn) => new Entry();
@@ -97,19 +119,21 @@ namespace KRWF.RimKata
                 CollectHeadNodes(node.children[i], nodes);
         }
 
-        private static Graph CachedGraph(Pawn pawn, out Entry entry)
+        private static Graph CachedGraph(Pawn pawn, out Entry entry, bool poseRender = false)
         {
             entry = null;
             if (pawn == null || !Entries.TryGetValue(pawn, out entry)) return null;
             Graph graph = Volatile.Read(ref entry.graph);
-            return graph?.head != null && graph.root == pawn.Drawer.renderer.renderTree.rootNode
-                ? graph : null;
+            if (graph?.head == null || graph.root != pawn.Drawer.renderer.renderTree.rootNode) return null;
+            if (graph.renderOnly && (!poseRender || graph.head.PrimaryGraphic == null
+                || graph.body.PrimaryGraphic == null)) return null;
+            return graph;
         }
 
-        internal static bool TryGetHeadMatrix(PawnDrawParms parms, out Matrix4x4 matrix)
+        internal static bool TryGetHeadMatrix(PawnDrawParms parms, out Matrix4x4 matrix, bool poseRender = false)
         {
             matrix = Matrix4x4.identity;
-            Graph graph = CachedGraph(parms.pawn, out _);
+            Graph graph = CachedGraph(parms.pawn, out _, poseRender);
             return graph != null && graph.head.tree.TryGetMatrix(graph.head, parms, out matrix);
         }
 
@@ -117,7 +141,7 @@ namespace KRWF.RimKata
             Matrix4x4 bodyTransform, float progress,
             Vector3 weaponPivotOffset)
         {
-            Graph graph = CachedGraph(parms.pawn, out Entry entry);
+            Graph graph = CachedGraph(parms.pawn, out Entry entry, true);
             if (graph == null || requests == null || parms.Portrait || progress <= 0f) return null;
 
             Matrix4x4 originalHead = default;
@@ -129,13 +153,14 @@ namespace KRWF.RimKata
                 foundHead = true;
                 break;
             }
-            if (!foundHead) return null;
+            if (!foundHead || graph.head.Props?.Worker == null) return null;
 
             PawnDrawParms headParms = parms;
             headParms.flipHead = false;
             if (!graph.head.tree.TryGetMatrix(graph.head, headParms, out Matrix4x4 aimedHead)) return null;
 
             Replacement replacement = entry.replacement ??= new Replacement { pawn = parms.pawn };
+            if (replacement.destination != null) return null;
             replacement.aimed.Clear();
             graph.head.AppendRequests(headParms, replacement.aimed);
             if (replacement.aimed.Count == 0) return null;
@@ -150,8 +175,14 @@ namespace KRWF.RimKata
             for (int i = 0; i < replacement.aimed.Count; i++)
             {
                 PawnGraphicDrawRequest request = replacement.aimed[i];
-                if (!graph.head.tree.TryGetMatrix(request.node, headParms, out Matrix4x4 matrix))
+                PawnRenderNode node = request.node;
+                if (node?.Props == null || node.tree != graph.head.tree || !graph.headNodes.Contains(node)
+                    || node.Worker == null
+                    || !graph.head.tree.TryGetMatrix(node, headParms, out Matrix4x4 matrix))
                     return null;
+                // These requests were appended after vanilla's material pass. Null hides this layer.
+                if (node.CheckMaterialEveryDrawRequest)
+                    request.material = node.Worker.GetFinalizedMaterial(node, headParms);
                 request.preDrawnComputedMatrix = headTransform * matrix;
                 replacement.aimed[i] = request;
             }
@@ -161,7 +192,12 @@ namespace KRWF.RimKata
             replacement.graph = graph;
             replacement.headParms = headParms;
             replacement.destination = requests;
-            if (Pending.TryAdd(requests, replacement)) Interlocked.Increment(ref pendingCount);
+            if (!Pending.TryAdd(requests, replacement))
+            {
+                replacement.destination = null;
+                return null;
+            }
+            Interlocked.Increment(ref pendingCount);
 
             int insertAt = requests.Count;
             for (int i = requests.Count - 1; i >= 0; i--)
@@ -177,10 +213,10 @@ namespace KRWF.RimKata
         private static Vector3 Position(Matrix4x4 matrix)
             => new Vector3(matrix.m03, matrix.m13, matrix.m23);
 
-        internal static bool TryGetBodyMatrix(PawnDrawParms parms, out Matrix4x4 matrix)
+        internal static bool TryGetBodyMatrix(PawnDrawParms parms, out Matrix4x4 matrix, bool poseRender = false)
         {
             matrix = Matrix4x4.identity;
-            Graph graph = CachedGraph(parms.pawn, out _);
+            Graph graph = CachedGraph(parms.pawn, out _, poseRender);
             return graph?.body != null && graph.body.tree.TryGetMatrix(graph.body, parms, out matrix);
         }
 
@@ -190,8 +226,11 @@ namespace KRWF.RimKata
                 || !Pending.TryRemove(requests, out Replacement replacement)) return;
             Interlocked.Decrement(ref pendingCount);
             // Vanilla caches this request list across frames, including after the pose ends.
-            requests.Clear();
-            requests.AddRange(replacement.originals);
+            if (replacement.graph.root == replacement.pawn.Drawer?.renderer?.renderTree?.rootNode)
+            {
+                requests.Clear();
+                requests.AddRange(replacement.originals);
+            }
             replacement.originals.Clear();
             replacement.destination = null;
         }
@@ -203,7 +242,8 @@ namespace KRWF.RimKata
                 || RimKataWorldRenderContext.BodyFor(parms.pawn)?.groundPose != true
                 || !Entries.TryGetValue(parms.pawn, out Entry entry)) return default;
             Replacement replacement = entry.replacement;
-            if (replacement?.destination == null || replacement.destination != requests) return default;
+            if (replacement?.destination == null || replacement.destination != requests
+                || replacement.graph.root != parms.pawn.Drawer?.renderer?.renderTree?.rootNode) return default;
             return new DrawContext(replacement.graph.headNodes, replacement.headParms);
         }
 
@@ -224,14 +264,25 @@ namespace KRWF.RimKata
         internal static void Clear(Pawn pawn)
         {
             if (pawn == null || !Entries.TryGetValue(pawn, out Entry entry)) return;
-            Replacement replacement = entry.replacement;
-            if (replacement?.destination == null
-                || !Pending.TryRemove(replacement.destination, out _)) return;
-            Interlocked.Decrement(ref pendingCount);
-            // A pose can end between render passes while the renderer still owns this list.
-            replacement.graph.root.requestRecache = true;
+            if (Volatile.Read(ref entry.graph)?.renderOnly == true) Volatile.Write(ref entry.graph, null);
+            DiscardReplacement(entry.replacement);
+        }
+
+        private static void DiscardReplacement(Replacement replacement)
+        {
+            if (replacement == null) return;
+            if (replacement.destination != null && Pending.TryRemove(replacement.destination, out _))
+            {
+                Interlocked.Decrement(ref pendingCount);
+                // A pose can end while the renderer still owns the modified list.
+                if (replacement.graph.root == replacement.pawn.Drawer?.renderer?.renderTree?.rootNode)
+                    replacement.graph.root.requestRecache = true;
+            }
             replacement.destination = null;
+            replacement.graph = null;
+            replacement.headParms = default;
             replacement.originals.Clear();
+            replacement.aimed.Clear();
         }
 
         internal static void ClearMap(Map map)
@@ -240,6 +291,13 @@ namespace KRWF.RimKata
                 if (replacement.pawn.Map == map || !replacement.pawn.Spawned)
                     Clear(replacement.pawn);
         }
+    }
+
+    [HarmonyPatch(typeof(PawnRenderTree), "InitializeAncestors")]
+    internal static class Patch_PawnRenderTree_RimKataPoseRebuild
+    {
+        private static void Postfix(PawnRenderTree __instance)
+            => RimKataGroundPoseHead.OnTreeRebuilt(__instance);
     }
 
     [HarmonyPatch(typeof(PawnRenderTree), nameof(PawnRenderTree.Draw))]
