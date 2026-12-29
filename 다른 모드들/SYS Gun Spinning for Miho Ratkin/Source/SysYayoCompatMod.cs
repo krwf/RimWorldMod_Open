@@ -137,16 +137,23 @@ namespace KRWF.SYSYayoCompat
 
             SysSheathRenderPatch.Configure(adapters);
 
+            MethodInfo captureMethod = AccessTools.Method(
+                typeof(SysSheathRenderPatch),
+                nameof(SysSheathRenderPatch.CaptureDrawPosition));
             MethodInfo compatPostfixMethod = AccessTools.Method(
                 typeof(SysSheathRenderPatch),
                 nameof(SysSheathRenderPatch.Postfix));
-            if (compatPostfixMethod == null)
+            if (captureMethod == null || compatPostfixMethod == null)
             {
                 initializationState = InitializationState.Failed;
                 Log.Error("[SYS Gun Spinning] Compatibility render methods were not found; SYS was left unchanged.");
                 return;
             }
 
+            HarmonyMethod prefix = new HarmonyMethod(captureMethod)
+            {
+                priority = Priority.First
+            };
             HarmonyMethod postfix = new HarmonyMethod(compatPostfixMethod)
             {
                 priority = Priority.Last
@@ -154,12 +161,14 @@ namespace KRWF.SYSYayoCompat
 
             try
             {
-                // Add only the SYS sheath postfix before removing the blocker. Weapon
-                // rendering remains owned by RimWorld and the other active render mods.
-                Harmony.Patch(drawExtras, postfix: postfix);
-                if (!HasOwnedPostfix(drawExtras, HarmonyId))
+                // Install the sheath hooks as a pair before removing the SYS blocker.
+                Harmony.Patch(drawExtras, prefix: prefix, postfix: postfix);
+                Patches installed = Harmony.GetPatchInfo(drawExtras);
+                if (installed == null
+                    || !installed.Prefixes.Any(p => p.owner == HarmonyId && p.PatchMethod == captureMethod)
+                    || !installed.Postfixes.Any(p => p.owner == HarmonyId && p.PatchMethod == compatPostfixMethod))
                 {
-                    throw new InvalidOperationException("the SYS sheath postfix was not registered");
+                    throw new InvalidOperationException("the SYS sheath hooks were not registered together");
                 }
 
                 Harmony.Unpatch(drawExtras, HarmonyPatchType.Prefix, SysHarmonyId);
@@ -175,11 +184,14 @@ namespace KRWF.SYSYayoCompat
                 bool compatibilityPatchRemoved = true;
                 try
                 {
-                    Harmony.Unpatch(drawExtras, HarmonyPatchType.Postfix, HarmonyId);
-                    compatibilityPatchRemoved = !HasOwnedPostfix(drawExtras, HarmonyId);
+                    Harmony.Unpatch(drawExtras, HarmonyPatchType.All, HarmonyId);
+                    Patches remaining = Harmony.GetPatchInfo(drawExtras);
+                    compatibilityPatchRemoved = remaining == null
+                        || (!remaining.Prefixes.Any(p => p.owner == HarmonyId)
+                            && !remaining.Postfixes.Any(p => p.owner == HarmonyId));
                     if (!compatibilityPatchRemoved)
                     {
-                        Log.Error("[SYS Gun Spinning] The compatibility postfix remained active during rollback.");
+                        Log.Error("[SYS Gun Spinning] A sheath hook remained active during rollback.");
                     }
                 }
                 catch (Exception rollbackException)
@@ -210,7 +222,7 @@ namespace KRWF.SYSYayoCompat
                 {
                     string rollbackStatus = "SYS restore: "
                         + (sysRestored ? "complete" : restoreError)
-                        + "; compatibility postfix removal: "
+                        + "; sheath hook removal: "
                         + (compatibilityPatchRemoved ? "complete" : "failed");
                     Log.Error(
                         $"[SYS Gun Spinning] Could not replace the blocking SYS prefix, and rollback was incomplete ({rollbackStatus}): {exception}");
@@ -222,6 +234,9 @@ namespace KRWF.SYSYayoCompat
             initializationState = InitializationState.Applied;
             Log.Message(
                 $"[SYS Gun Spinning] Restored the vanilla/active-mod weapon render path; removed {sysPrefixes.Count} blocking SYS prefix(es) and retained {adapters.Count} SYS sheath renderer(s).");
+#if NET10_0_OR_GREATER
+            RatkinMovePreview.TryInstall(Harmony);
+#endif
         }
 
         private static bool TryRestoreSysPrefixes(
@@ -295,12 +310,6 @@ namespace KRWF.SYSYayoCompat
         {
             return (left ?? Array.Empty<string>())
                 .SequenceEqual(right ?? Array.Empty<string>());
-        }
-
-        private static bool HasOwnedPostfix(MethodInfo original, string owner)
-        {
-            return Harmony.GetPatchInfo(original)?.Postfixes?
-                .Any(patch => patch.owner == owner) == true;
         }
 
         private static List<Patch> FindSysOwnedPrefixes(Patches patches)
@@ -507,9 +516,17 @@ namespace KRWF.SYSYayoCompat
             adaptersByCompType = adapters.ToDictionary(adapter => adapter.CompType);
         }
 
+        // Aiming overwrites drawPos with the weapon position. Keep the pawn's
+        // incoming render position local to this call, including nested draws.
+        public static void CaptureDrawPosition(Vector3 drawPos, out Vector3 __state)
+        {
+            __state = drawPos;
+        }
+
+        // RimKata also invokes this three-argument method with its own pawn position.
         public static void Postfix(
             Pawn pawn,
-            Vector3 drawPos,
+            Vector3 __state,
             PawnRenderFlags flags)
         {
             if (adaptersByCompType == null
@@ -554,7 +571,7 @@ namespace KRWF.SYSYayoCompat
 
             if (graphic != null)
             {
-                adapter.Draw(sheathComp, pawn, drawPos, graphic);
+                adapter.Draw(sheathComp, pawn, __state, graphic);
             }
         }
 

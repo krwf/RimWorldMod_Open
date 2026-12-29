@@ -7,7 +7,7 @@
     <li>1.6</li>
     <li>1.7</li>
   </supportedVersions>
-  <modVersion>1.0.0</modVersion>
+  <modVersion>1.0.2</modVersion>
   <description>미호와 랫킨에 포함된 SYS 무기 렌더 패치가 RimWorld의 원래 무기 렌더 경로와 다른 무기 연출 모드를 전역으로 막는 문제를 해결합니다.
 
 무기 본체를 직접 렌더하거나 위치와 각도를 변경하지 않습니다. 정확한 SYS 차단 패치만 제거하여 무기 본체는 RimWorld와 활성화된 연출 모드에 맡기고, SYS의 빈 칼집과 등에 멘 칼집 그래픽만 유지합니다.
