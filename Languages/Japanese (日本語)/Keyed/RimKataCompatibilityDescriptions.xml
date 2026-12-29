@@ -18,6 +18,13 @@
   <KRWF_RimKata_CompatMeleeAnimationReplay>近接アニメーションの攻撃再生と武器スロットを連携させます。</KRWF_RimKata_CompatMeleeAnimationReplay>
   <!-- SQUISHY Melee -->
   <KRWF_RimKata_CompatSquishyMeleePlayback>近接攻撃アニメーションを実際に攻撃した武器に結び付けます。各スロットの攻撃履歴と再生タイミングを分け、2つの武器が独立して動くようにします。</KRWF_RimKata_CompatSquishyMeleePlayback>
+  <!-- Milira Race -->
+  <KRWF_RimKata_CompatMiliraRaceAbilities>副武器のスキルには、その武器自身のチャージとダメージ値を使用します。</KRWF_RimKata_CompatMiliraRaceAbilities>
+  <KRWF_RimKata_CompatMiliraRaceAncot>武器ごとにチャージ量を表示し、副武器でも攻撃を防げるようにします。</KRWF_RimKata_CompatMiliraRaceAncot>
+  <KRWF_RimKata_CompatMiliraRaceCombo>連撃を発動した武器だけクールダウンが短くなります。</KRWF_RimKata_CompatMiliraRaceCombo>
+  <!-- Milira Faction: Milira Imperium -->
+  <KRWF_RimKata_CompatMiliraImperiumMelee>二刀流でもミリラ帝国独自の近接攻撃を使用できます。通常攻撃では、武器ごとにモーションと打撃のタイミングを個別に処理します。移動を伴う武器スキルは、ミリラ帝国の優先順位に従って一つずつ使用します。</KRWF_RimKata_CompatMiliraImperiumMelee>
+  <KRWF_RimKata_CompatMiliraImperiumOdachi>ミリラの大太刀を副武器スロットに装備すると、技の発動時にその大太刀のチャージを消費し、威力もその大太刀を基に計算します。</KRWF_RimKata_CompatMiliraImperiumOdachi>
   <!-- Dynamic Anime Combat -->
   <KRWF_RimKata_CompatDynamicAnimeCombatDefense>回避・受け流し・かすり傷・武器選択を連携させます。</KRWF_RimKata_CompatDynamicAnimeCombatDefense>
   <!-- Ink Combat -->

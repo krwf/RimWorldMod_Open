@@ -120,7 +120,9 @@ namespace KRWF.RimKata
             }
 
             if (Probing || (!RimKataWeaponRenderDiscovery.HasRenderers
-                    && !RimKataImmersiveWarfareCompat.Active && frameDepth == 0))
+                    && !RimKataImmersiveWarfareCompat.Active && frameDepth == 0
+                    && !(RimKataMiliraCompat.Enabled
+                        && RimKataMiliraCompat.Weapon(context.secondary))))
             {
                 return 0;
             }
@@ -171,6 +173,11 @@ namespace KRWF.RimKata
                         if (frame.primaryDrawn)
                             RimKataImmersiveWarfareCompat.DrawSecondary(
                                 frame.pawn, frame.primary, frame.secondary, frame.root, frame.bodyAltitude);
+                    }
+                    else if (RimKataMiliraCompat.Enabled && RimKataMiliraCompat.DrawSecondary(
+                        frame.pawn, frame.secondary, frame.root, frame.facing, frame.bodyAltitude))
+                    {
+                        return;
                     }
                     else if (frame.independentIdle)
                     {

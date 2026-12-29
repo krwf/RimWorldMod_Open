@@ -18,6 +18,13 @@
   <KRWF_RimKata_CompatMeleeAnimationReplay>Συνδέει την αναπαραγωγή κινήσεων επιθέσεων σώμα με σώμα με τις θέσεις όπλων.</KRWF_RimKata_CompatMeleeAnimationReplay>
   <!-- SQUISHY Melee -->
   <KRWF_RimKata_CompatSquishyMeleePlayback>Συνδέει τις κινήσεις επιθέσεων σώμα με σώμα με το όπλο που επιτίθεται πραγματικά. Διατηρεί ξεχωριστό ιστορικό επιθέσεων και χρονισμό αναπαραγωγής για κάθε θέση, ώστε τα δύο όπλα να κινούνται ανεξάρτητα.</KRWF_RimKata_CompatSquishyMeleePlayback>
+  <!-- Milira Race -->
+  <KRWF_RimKata_CompatMiliraRaceAbilities>Οι ικανότητες του δευτερεύοντος όπλου χρησιμοποιούν τη δική του φόρτιση και τις δικές του τιμές ζημιάς.</KRWF_RimKata_CompatMiliraRaceAbilities>
+  <KRWF_RimKata_CompatMiliraRaceAncot>Εμφανίζει τη φόρτιση κάθε όπλου και επιτρέπει την απόκρουση με το δευτερεύον όπλο.</KRWF_RimKata_CompatMiliraRaceAncot>
+  <KRWF_RimKata_CompatMiliraRaceCombo>Μια σειρά επιθέσεων μειώνει τον χρόνο επαναφοράς μόνο για το όπλο που την ενεργοποίησε.</KRWF_RimKata_CompatMiliraRaceCombo>
+  <!-- Milira Faction: Milira Imperium -->
+  <KRWF_RimKata_CompatMiliraImperiumMelee>Επιτρέπει τη χρήση των ειδικών επιθέσεων σώμα με σώμα του Milira Imperium στη μάχη με δύο όπλα. Στις κανονικές επιθέσεις, κάθε όπλο έχει τη δική του κίνηση και τον δικό του χρόνο χτυπήματος. Οι τεχνικές όπλων που μετακινούν τον χαρακτήρα εκτελούνται μία κάθε φορά, με τη σειρά προτεραιότητας του Milira Imperium.</KRWF_RimKata_CompatMiliraImperiumMelee>
+  <KRWF_RimKata_CompatMiliraImperiumOdachi>Όταν το οντάτσι της Milira βρίσκεται στη δευτερεύουσα θέση όπλου, οι ικανότητές του χρησιμοποιούν τη φόρτιση και τη ζημιά της ίδιας της λεπίδας.</KRWF_RimKata_CompatMiliraImperiumOdachi>
   <!-- Dynamic Anime Combat -->
   <KRWF_RimKata_CompatDynamicAnimeCombatDefense>Συνδέει αποφυγή, απόκρουση, ξώφαλτση ζημιά και επιλογή όπλου.</KRWF_RimKata_CompatDynamicAnimeCombatDefense>
   <!-- Ink Combat -->

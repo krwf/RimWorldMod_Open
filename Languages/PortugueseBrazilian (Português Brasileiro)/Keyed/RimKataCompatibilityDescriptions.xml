@@ -18,6 +18,13 @@
   <KRWF_RimKata_CompatMeleeAnimationReplay>Liga a reprodução dos ataques animados corpo a corpo aos espaços de armas.</KRWF_RimKata_CompatMeleeAnimationReplay>
   <!-- SQUISHY Melee -->
   <KRWF_RimKata_CompatSquishyMeleePlayback>Conecta as animações de ataques corpo a corpo à arma que realmente ataca, mantendo separados o histórico de ataques e os tempos de reprodução de cada espaço, para que as duas armas sejam animadas de forma independente.</KRWF_RimKata_CompatSquishyMeleePlayback>
+  <!-- Milira Race -->
+  <KRWF_RimKata_CompatMiliraRaceAbilities>As habilidades da arma secundária usam a carga e os valores de dano da própria arma.</KRWF_RimKata_CompatMiliraRaceAbilities>
+  <KRWF_RimKata_CompatMiliraRaceAncot>Mostra a carga de cada arma e permite bloquear ataques com a arma secundária.</KRWF_RimKata_CompatMiliraRaceAncot>
+  <KRWF_RimKata_CompatMiliraRaceCombo>Um combo reduz o tempo de recarga apenas da arma que o ativou.</KRWF_RimKata_CompatMiliraRaceCombo>
+  <!-- Milira Faction: Milira Imperium -->
+  <KRWF_RimKata_CompatMiliraImperiumMelee>Permite usar os ataques corpo a corpo exclusivos de Milira Imperium ao lutar com duas armas. Nos ataques normais, cada arma tem sua própria animação e seu próprio momento de impacto. As técnicas de arma que deslocam o personagem são executadas uma de cada vez, de acordo com as prioridades de Milira Imperium.</KRWF_RimKata_CompatMiliraImperiumMelee>
+  <KRWF_RimKata_CompatMiliraImperiumOdachi>Quando a odachi de Milira está equipada na mão secundária, suas habilidades usam a carga e o dano dessa lâmina.</KRWF_RimKata_CompatMiliraImperiumOdachi>
   <!-- Dynamic Anime Combat -->
   <KRWF_RimKata_CompatDynamicAnimeCombatDefense>Integra esquivas, defesas, danos de raspão e seleção de armas.</KRWF_RimKata_CompatDynamicAnimeCombatDefense>
   <!-- Ink Combat -->

@@ -22,7 +22,7 @@ namespace KRWF.RimKata
 
         private sealed class WeaponPlayback
         {
-            internal object chain;
+            internal object chain, chainKey;
             internal readonly IList actions = RimKataSquishyMeleeApi.NewActions();
             internal bool failed;
         }
@@ -72,7 +72,7 @@ namespace KRWF.RimKata
             internal Pawn pawn;
             internal ThingWithComps weapon;
             internal WeaponPlayback playback;
-            internal object previousActions;
+            internal object previousActions, chainKey, previousChain;
             internal bool locked, entered;
         }
 
@@ -91,6 +91,8 @@ namespace KRWF.RimKata
                     nameof(BeforeAttack), null, nameof(AfterAttack));
                 Install(harmony, installed, RimKataSquishyMeleeApi.PlayLocked,
                     nameof(BeforePlay), nameof(AfterPlay), null);
+                Install(harmony, installed, RimKataSquishyMeleeApi.IsWeaponMotionActive,
+                    null, nameof(AfterMotionActive), null);
                 Install(harmony, installed, AccessTools.Method(typeof(PawnRenderUtility),
                     nameof(PawnRenderUtility.DrawEquipmentAiming), new[] { typeof(Thing), typeof(Vector3), typeof(float) }),
                     nameof(BeforeDraw), null, nameof(AfterDraw), Priority.First - 10);
@@ -231,6 +233,28 @@ namespace KRWF.RimKata
             }
         }
 
+        // SQUISHY checks the pawn-wide action dictionary before continuing a chain.
+        // An active swing in the other hand must not keep an expired chain alive.
+        private static void AfterMotionActive(Pawn __0, ref bool __result, bool __runOriginal)
+        {
+            AttackScope scope = attack;
+            if (!__runOriginal || scope?.chainEntered != true || scope.playback?.failed != false
+                || scope.pawn != __0 || Current.Game == null) return;
+            try
+            {
+                IList actions = scope.playback.actions;
+                int now = Find.TickManager.TicksGame;
+                for (int i = actions.Count - 1; i >= 0; --i)
+                {
+                    if (RimKataSquishyMeleeApi.Over(actions[i], now)) continue;
+                    __result = true;
+                    return;
+                }
+                __result = false;
+            }
+            catch (Exception exception) { Fail(scope.playback, scope.pawn, scope.weapon, exception); }
+        }
+
         private static void BeforePlay(Pawn __0, object __2, out object __state)
         {
             __state = null;
@@ -302,6 +326,15 @@ namespace KRWF.RimKata
                 }
                 __state.previousActions = RimKataSquishyMeleeApi.Actions[pawn];
                 __state.entered = true;
+                // SpearOverarmWeight reads the chain again when sampling the weapon angle.
+                if (RimKataSquishyMeleeApi.DrawUsesChain
+                    && (__state.playback.actions.Count > 0 || __state.previousActions != null))
+                {
+                    object key = __state.playback.chainKey ??= pawn.thingIDNumber;
+                    __state.previousChain = RimKataSquishyMeleeApi.Chains[key];
+                    __state.chainKey = key;
+                    RestoreEntry(RimKataSquishyMeleeApi.Chains, key, __state.playback.chain);
+                }
                 // Native IsAnimating tests key presence, so an idle weapon must have no action entry.
                 // The same scope covers SQUISHY's TryGetFrameBack calls used by smear trails.
                 RestoreEntry(RimKataSquishyMeleeApi.Actions, pawn,
@@ -324,12 +357,21 @@ namespace KRWF.RimKata
         {
             try
             {
-                if (scope.entered) RestoreEntry(RimKataSquishyMeleeApi.Actions, scope.pawn, scope.previousActions);
+                try
+                {
+                    if (scope.entered) RestoreEntry(RimKataSquishyMeleeApi.Actions, scope.pawn, scope.previousActions);
+                }
+                finally
+                {
+                    if (scope.chainKey != null)
+                        RestoreEntry(RimKataSquishyMeleeApi.Chains, scope.chainKey, scope.previousChain);
+                }
             }
             catch (Exception exception) { Fail(scope.playback, scope.pawn, scope.weapon, exception); }
             finally
             {
                 scope.entered = false;
+                scope.chainKey = null;
                 if (scope.locked) Monitor.Exit(RimKataSquishyMeleeApi.Sync);
                 scope.locked = false;
             }

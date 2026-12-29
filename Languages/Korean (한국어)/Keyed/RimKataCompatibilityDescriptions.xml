@@ -18,6 +18,13 @@
   <KRWF_RimKata_CompatMeleeAnimationReplay>근접 애니메이션의 공격 재생과 무기 슬롯을 연결합니다.</KRWF_RimKata_CompatMeleeAnimationReplay>
   <!-- SQUISHY Melee -->
   <KRWF_RimKata_CompatSquishyMeleePlayback>근접 공격 애니메이션을 실제 공격한 무기에 연결하고, 주·부 슬롯의 공격 이력과 재생 시점을 분리하여 각 무기가 독립적으로 움직이도록 합니다.</KRWF_RimKata_CompatSquishyMeleePlayback>
+  <!-- Milira Race -->
+  <KRWF_RimKata_CompatMiliraRaceAbilities>부 슬롯 무기의 기술에 해당 무기의 충전량과 피해량을 적용합니다.</KRWF_RimKata_CompatMiliraRaceAbilities>
+  <KRWF_RimKata_CompatMiliraRaceAncot>각 무기의 충전량을 따로 표시하고 부 슬롯 무기의 막기 효과를 지원합니다.</KRWF_RimKata_CompatMiliraRaceAncot>
+  <KRWF_RimKata_CompatMiliraRaceCombo>연속 공격이 발동한 무기만 재사용 대기 시간이 짧아집니다.</KRWF_RimKata_CompatMiliraRaceCombo>
+  <!-- Milira Faction: Milira Imperium -->
+  <KRWF_RimKata_CompatMiliraImperiumMelee>밀리라 제국의 전용 근접 공격을 쌍수 전투에 연결합니다. 두 무기의 일반 공격 모션과 타격 시점을 따로 처리합니다. 이동을 동반하는 무기 기술은 밀리라 제국의 우선순위에 따라 한 번에 하나씩 사용합니다.</KRWF_RimKata_CompatMiliraImperiumMelee>
+  <KRWF_RimKata_CompatMiliraImperiumOdachi>부 슬롯에 장착한 밀리라 오다치의 특수 능력은 해당 오다치의 충전량을 소모하고 무기 피해량을 기준으로 피해를 계산합니다.</KRWF_RimKata_CompatMiliraImperiumOdachi>
   <!-- Dynamic Anime Combat -->
   <KRWF_RimKata_CompatDynamicAnimeCombatDefense>회피·쳐내기·스친 피해와 무기 선택을 연결합니다.</KRWF_RimKata_CompatDynamicAnimeCombatDefense>
   <!-- Ink Combat -->

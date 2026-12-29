@@ -18,6 +18,13 @@
   <KRWF_RimKata_CompatMeleeAnimationReplay>Összekapcsolja a közelharci támadásanimációkat a fegyverhelyekkel.</KRWF_RimKata_CompatMeleeAnimationReplay>
   <!-- SQUISHY Melee -->
   <KRWF_RimKata_CompatSquishyMeleePlayback>A közelharci támadásanimációkat a ténylegesen támadó fegyverhez kapcsolja, és fegyverhelyenként külön kezeli a támadási előzményeket és a lejátszás időzítését, így a két fegyver egymástól függetlenül mozog.</KRWF_RimKata_CompatSquishyMeleePlayback>
+  <!-- Milira Race -->
+  <KRWF_RimKata_CompatMiliraRaceAbilities>A másodlagos fegyver képességei a fegyver saját töltését és sebzését használják.</KRWF_RimKata_CompatMiliraRaceAbilities>
+  <KRWF_RimKata_CompatMiliraRaceAncot>Külön mutatja a fegyverek töltését, és lehetővé teszi a hárítást a másodlagos fegyverrel.</KRWF_RimKata_CompatMiliraRaceAncot>
+  <KRWF_RimKata_CompatMiliraRaceCombo>A támadássorozat csak az azt elindító fegyver újratöltési idejét csökkenti.</KRWF_RimKata_CompatMiliraRaceCombo>
+  <!-- Milira Faction: Milira Imperium -->
+  <KRWF_RimKata_CompatMiliraImperiumMelee>Két fegyverrel harcolva is használhatók a Milira Imperium egyedi közelharci támadásai. Normál támadáskor a játék fegyverenként külön kezeli az animációt és a találat időzítését. A karaktert elmozdító fegyvertechnikák közül egyszerre csak egy használható, a Milira Imperium prioritási sorrendje szerint.</KRWF_RimKata_CompatMiliraImperiumMelee>
+  <KRWF_RimKata_CompatMiliraImperiumOdachi>Ha Milira ódacsija a másodlagos fegyverhelyen van, a képességei a kard saját töltését és sebzését használják.</KRWF_RimKata_CompatMiliraImperiumOdachi>
   <!-- Dynamic Anime Combat -->
   <KRWF_RimKata_CompatDynamicAnimeCombatDefense>Összekapcsolja a kitérést, hárítást, súroló sebzést és fegyverválasztást.</KRWF_RimKata_CompatDynamicAnimeCombatDefense>
   <!-- Ink Combat -->

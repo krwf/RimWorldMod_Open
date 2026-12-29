@@ -1338,6 +1338,9 @@ namespace KRWF.RimKata
             bool cycleTarget = prepared.hasVisual && visual.target.IsValid;
             bool fallTarget = fallCombat && !cycleTarget && !responseTarget;
             bool hasOwnTarget = cycleTarget || responseTarget || fallTarget;
+            if (secondary && RimKataMiliraCompat.Enabled && !responseTarget
+                && RimKataMiliraCompat.DrawSecondary(pawn, weapon, equipmentPivot, renderFacing, bodyAltitude))
+                return;
             if (secondary && RimKataWeaponRenderProbe.DrawSpecialSecondary(
                 pawn, weapon, snapshotActive
                     ? Patch_PawnRenderUtility_RimKataDeflection.GetVisualAngleOffset(weapon, snapshot)

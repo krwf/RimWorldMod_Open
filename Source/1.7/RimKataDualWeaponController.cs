@@ -7535,7 +7535,8 @@ namespace KRWF.RimKata
             cycle.openingWarmupPending = false;
 
             Thing firedTarget = attack.firedTarget;
-            int cooldown = RimKataCombatMath.CooldownTicksForSingleShot(attack.CooldownVerb, pawn, false);
+            int cooldown = attack.MiliraRecoveryTicks > 0 ? attack.MiliraRecoveryTicks
+                : attack.RecoveryTicks(attack.CooldownVerb);
             cycle.cooldownTicksRemaining = cooldown;
             cycle.rangedCooldown = !actionVerb.IsMeleeAttack;
             cycle.lastFiredTarget = firedTarget;
@@ -8509,6 +8510,7 @@ namespace KRWF.RimKata
                 return false;
             }
             if (RimKataNativeAttack.IsOriginalCastBusy(cycle.boundVerb)) return true;
+            if (RimKataMiliraCompat.Enabled && RimKataMiliraCompat.PrimaryBusy(pawn, cycle.weapon)) return true;
             // An accepted RoE cast owns this weapon through its final native cooldown.
             // Do not let a new RK cycle take it back when MovingFire changes mid-cast.
             if (cycle.boundVerb?.EquipmentSource == cycle.weapon

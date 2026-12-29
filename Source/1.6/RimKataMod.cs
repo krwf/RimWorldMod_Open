@@ -120,6 +120,10 @@ namespace KRWF.RimKata
             }
             RunCompatibility("compat_squishy_melee", "SquishyMelee.Patch_Verb_MeleeAttack",
                 () => RimKataSquishyMeleeCompat.Apply(harmony));
+            RunCompatibility("compat_milira_race", "Milira.MiliraPawnFlyer",
+                () => RimKataMiliraRace.Apply(harmony));
+            RunCompatibility("compat_milira_imperium", "MiliraImperium.CompAbilityEffect_AfterimageSlash",
+                () => RimKataMiliraOdachi.Apply(harmony));
             LongEventHandler.ExecuteWhenFinished(() =>
             {
                 try { Run("preparation", "weapon_execution", () => RimKataWeaponExecutionRuntime.Initialize(harmony)); }

@@ -1375,6 +1375,9 @@ namespace KRWF.RimKata
             equipment[secondaryIndex] = primary;
 
             RimKataSecondaryWeaponRegistry.CurrentRegistry?.Set(pawn, primary, false);
+            // Reordering the held list skips vanilla's equipment ability notifications.
+            if (primary.TryGetComp<CompEquippableAbility>() != null || secondary.TryGetComp<CompEquippableAbility>() != null)
+                pawn.abilities?.Notify_TemporaryAbilitiesChanged();
 
             NotifyLoadoutChanged(pawn);
             return true;

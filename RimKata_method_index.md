@@ -1,20 +1,87 @@
 # RimKata 소스 메서드 색인
 
+<a id="scope-20261229"></a>
+
+## 2026-12-29 — 밀리라 본편의 무기 기술·방어·연타와 제국 애드온 및 SQUISHY Melee의 동작
+
+[1.6 오다치](RimKata_development_memory.md#dec29-milira-odachi16) · [1.7 부 슬롯 무기 기술과 오다치](RimKata_development_memory.md#dec29-milira-arts) · [제약 해제 자격자·검집 재검증](RimKata_development_memory.md#dec29-milira-pair) · [공격과 렌더의 판정 순서](RimKata_optimization_reference_20260901-20261001.md#dec29-milira-pair)
+
+[파일 목차](#files) · [밀리라·SQUISHY 구현과 검증](RimKata_development_memory.md#dec29-milira-squishy) · [판정 순서](RimKata_optimization_reference_20260901-20261001.md#dec22-defense-and-caravans) · [이전 CE·렌더 기록](RimKata_development_memory.md#dec27-ce-render-implementation) · [이전 방어자·상단 검증](RimKata_development_memory.md#dec22-scope-implementation) · [이전 보충 설명](#history-notes) · [이전 선언 41개 대조](#archived-methods-41)
+
+| 소스 | 파일 | 일반 메서드 | 직접 호출 지점 | 프로젝트 내부 | 외부·기타 | 델리게이트 호출 | 메서드 그룹 참조 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1.6 | 244 | 4,857 | 25,749 | 12,067 | 12,996 | 686 | 66 |
+| 1.7 | 254 | 4,990 | 26,786 | 12,456 | 13,587 | 743 | 66 |
+
+두 버전의 선언을 심볼별로 합쳐 4,996개 항목을 실었습니다. 공통 선언은 한 번 표시하고 소스 줄과 호출 관계가 다르면 버전을 구분합니다. 조건부 컴파일은 각 프로젝트의 대상 버전에 맞췄습니다. `KeepAllCaravans`는 프로퍼티이므로 개별 메서드 수에서 제외했습니다.
+
+<a id="milira-race-16-17"></a>
+
+### 밀리라 본편의 부 무기와 연타 처리 · 1.6 및 1.7
+
+[본편 구현·시험 범위](RimKata_development_memory.md#dec29-milira-race) · [기술과 장비 정보의 갱신 시점](RimKata_optimization_reference_20260901-20261001.md#dec29-milira-race) · [부 슬롯 기즈모와 게이지](#secondary-gizmos-16-17)
+
+- **장비 변경** — [Initialize](#m-3518)가 [밀리라 본편](#m-4953)과 제국 애드온을 따로 감지합니다. [자격](#m-2443)·[근력](#m-2773)·[장비](#m-3169) 변경으로 사용 가능한 부 무기가 달라지면 [PairChanged](#m-4956)가 임시 능력 목록 갱신을 요청합니다. 장착·해제 알림을 거치지 않는 [주·부 슬롯 교환](#m-1709)도 장비 기술이 있으면 갱신을 요청합니다.
+- **장비 기술과 예약 명령** — [EquipmentAbilities](#m-4958)가 바닐라의 능력 목록 재구성 시점에 [AppendAbility](#m-4959)를 호출하도록 연결합니다. [사용 가능한 부 무기](#m-4955)가 있으면 같은 종류의 무기 두 자루도 기술 객체별로 구분합니다. [CheckSupplier](#m-4961)는 예약한 기술을 시전하기 직전에 [그 기술을 제공한 무기를 계속 사용할 수 있는지](#m-4960) 확인합니다.
+- **충전량과 효과** — [ChargeSource](#m-4964)는 Ancot의 충전 조건과 비행 기술의 충전량 조회 직전에 [ChargeWeapon](#m-4965)을 호출하도록 연결합니다. 낫·창·대검의 효과 계산은 [기술 패치 설치](#m-4957) 시 무기 조회에 별도로 연결한 [EffectWeapon](#m-4966)을 거칩니다.
+- **비행과 착지** — [BindFlight](#m-4967)가 부 슬롯 랜스·전투망치·한손검의 비행 객체에 출발 무기를 연결합니다. [FlightWeapon](#m-4968)은 이 무기를, 한손검의 [BladeAbility](#m-4982)는 검무 단계에 쓸 기술을 조회합니다. [ExposeFlight](#m-4969)는 비행 중 저장한 무기 참조를 불러올 때 복원합니다.
+- **막기** — [SecondaryBlock](#m-4973)은 주 무기에서 이미 흡수한 피해를 건너뜁니다. 남은 피해에 대해서만 부 무기의 `CompBlock`이 원래 조건과 확률에 따라 막기와 충전 소모를 처리합니다.
+- **연타와 슬롯별 쿨다운** — [RouteCooldown](#m-4979)이 Ancot의 연타 성공 처리를 [SetComboStance](#m-4980)에 연결합니다. 공격 요청과 연타 무기가 일치하면 [FinishCycleAction](#m-1075)과 [AttackCompleted](#m-2529)가 [RecoveryTicks](#m-4981)로 해당 슬롯의 회복 시간을 계산합니다. [ClearReferences](#m-3819)가 요청을 반환할 때 연타 기록을 지웁니다.
+
+### 확인할 경로
+
+[1.7 이동 기술의 발동 순서와 세이브 대조](#milira-arts-order-17) · [오다치의 버전별 장비 조회](#m-4938) · [SQUISHY Melee의 무기별 재생 이력](#m-4283)
+
+- **밀리라 제국의 진입과 주 슬롯** — [Apply](#m-4861)가 1.7에서만 설치됩니다. [BeforeMelee](#m-4864)가 [쌍수 전투 조건](#m-4904)을 확인하고 넘긴 근접 명령은 [CanBeginNativeTick](#m-1501) → [TryMiliraAttack](#m-4858) → [TryPrimary](#m-4856)를 거칩니다. 주 무기의 몸동작·타격은 Ariandel이 처리하고 후속 공격은 [BeforeContinuation](#m-4865)과 [PrimaryBusy](#m-4866)를 통해 슬롯의 회복 시간과 연계 구간을 따릅니다.
+- **밀리라 제국의 부 슬롯** — [OwnsSecondaryStrike](#m-4891)가 무기 등록부·실제 소유·동사와 공격 주기를 대조합니다. [Prepare](#m-4852)가 타격 틱을 계산하고 [Begin](#m-4876)에 같은 방향과 재생 시간을 넘깁니다. [Impact](#m-4853)가 타격 틱에 부 무기 동사로 공격합니다. 그림을 그리지 않아도 타격 판정은 진행합니다.
+- **부 무기 렌더** — [DrawWeapon](#m-2023) 또는 [EndFrame](#m-2118) → [DrawSecondary](#m-4871) → [TryDraw](#m-4879) 순으로 현재 몸 위치에 부 무기·손·잔상을 맞춥니다. 공격 사이에는 [TryStance](#m-4907)가 [표시·이동 상태](#m-4908)와 [부 무기 자세](#m-4909)를 이용합니다. [Pair](#m-4863)는 렌더에 전달된 장비를 확인합니다.
+- **밀리라 검집** — [PrepareStyles](#m-4894)가 밀리라의 등 장비 정의를 확인하고 [AppendSecondary](#m-4895)가 부 슬롯 검집 노드를 추가합니다. [장비 등록](#m-4897) 시 표시를 갱신하고 [GetGraphic](#m-4901)에서 무기를 뽑았는지에 따라 그림을 선택합니다.
+- **부 슬롯 기술과 기즈모** — [기술 패치](#m-4911) → [Refresh](#m-4922)에서 부 무기의 기술을 등록합니다. [UseSourceWeapon](#m-4918)이 연결한 [ForCast](#m-4917)가 [실제 부 무기](#m-4915)를 확인하고, [AfterCommand](#m-4944)는 해당 기술 기즈모에 RimKata를 표시합니다.
+- **수동 이동 기술 예약** — [QueueOtherArt](#m-4923)가 [OtherArt](#m-4948) → [MovementWeapon](#m-4924)으로 두 기술이 서로 다른 슬롯의 명령인지 확인합니다. 오다치의 [능력 부여 장비](#m-4949)도 함께 봅니다. 대상과 셀이 같아도 다른 슬롯의 이동 기술이 중복 처리되지 않도록 [CompareOrders](#m-4946)에서 [SameOrder](#m-4947)를 연결합니다.
+- **기술 동작과 무기 표시** — [BeforePlay](#m-4926)와 [BeforeApply](#m-4927)가 각각 준비·실행 단계의 시전 장비를 읽습니다. [AfterCapture](#m-4933)에서 확인한 부 무기를 [BeforeRefresh](#m-4929)가 렌더 자료 재구성 시 이어받습니다. [PresentingSecondary](#m-4936)가 실제로 부 기술이 표시되는지 확인해 [손](#m-4870)과 [부 무기](#m-4871)가 중복 표시되지 않도록 합니다. 이 표시 연결에 실패해도 부 기술은 계속 사용할 수 있습니다.
+- **오다치 잔상 참격·처단 공통** — [Source](#m-4940)가 같은 능력을 주는 무기 중 주 슬롯을 우선해 충전량과 공격에 쓸 장비를 선택합니다. [BeforeSlash](#m-4941)가 이동 직전에 시전 조건을 확인합니다. [RemoveIfLast](#m-4942)는 같은 능력을 주는 무기가 남아 있으면 기존 능력과 쿨다운을 유지합니다.
+- **1.6 오다치** — [RimKataBootstrap.Initialize](#m-3518)에서 [오다치 패치](#m-4937)를 직접 설치합니다. [RimKataEligibilityCache.UpdateRegisteredSecondaryWeapon](#m-1187)의 후처리와 [RimKataEquippedWeaponPlans.Sync](#m-3426) → [AfterSync](#m-4951)가 모두 [Refresh](#m-4952)로 이어집니다. [IsSecondary](#m-4950)로 자격과 부 슬롯을 확인한 뒤 누락된 능력만 복구합니다.
+- **1.7 오다치** — [Ariandel 기술 패치](#m-4911)에서 [오다치 패치](#m-4937)를 설치합니다. [부 슬롯 기술 갱신](#m-4922) 중 [Refresh](#m-4943)가 누락된 능력을 복구합니다. 위의 근접 공격·검집·Ariandel 기술과 이동 명령 예약은 1.7에만 적용됩니다.
+- **SQUISHY Melee** — 1.6·1.7의 [Bind](#m-4267)는 외부 버전에 맞춰 동작 복사와 타격음 처리를 준비합니다. [AfterMotionActive](#m-4840)는 공격한 무기의 재생 이력만 확인합니다. [BeforeDraw](#m-4284)에서 그 무기의 동작과 필요한 연속 공격 이력을 대입한 뒤 [EndDraw](#m-4286)에서 복원합니다.
+
+<a id="secondary-gizmos-16-17"></a>
+
+### 부 슬롯 기즈모와 게이지 · 1.6 및 1.7
+
+| 확인할 기능 | 처리 경로 |
+|---|---|
+| 무기 인식기 | [BuildPresentationEntries](#m-4426)가 표시용 콜백을 모읍니다. [AddOwner](#m-4428)는 이를 부가 효과 분석의 시작점에서 제외합니다. 실제 효과 코드에서 호출하면 [Add](#m-4429)의 일반 추적 규칙을 따릅니다. |
+| 공통 장비 기즈모 | [장비 목록 후처리](#m-1737) → [AppendSecondaryEquipmentGizmos](#m-4128)가 부 무기의 `CompEquippable.CompGetEquippedGizmosExtra()`를 한 번 열거합니다. [Mark](#m-4105)로 구분한 기즈모는 [그룹 판정](#m-4110)과 [표시](#m-4111)에서 주 슬롯과 구별합니다. |
+| Milira Race 기술 | [Commands](#m-4962) → [MarkCommands](#m-4963)가 기술 제공 무기의 현재 슬롯을 기준으로 부 슬롯 명령에 RimKata를 표시하고, 주 슬롯으로 옮기면 원래 이름을 복원합니다. |
+| Milira Race 충전 게이지 | [SecondaryCharge](#m-4974) → [AppendCharge](#m-4975)가 `Pawn.GetGizmos` 결과에서 같은 부 무기의 충전 게이지를 찾습니다. 없을 때만 Ancot에 요청합니다. [SeparateChargeWindows](#m-4976)가 연결한 [ChargeWindowId](#m-4977)는 표시된 부 슬롯 게이지의 창 ID만 바꿉니다. |
+| Combat Extended 탄약과 명령 | [PawnGizmosPostfix](#m-0282) → [AddAmmoGizmos](#m-0283)가 탄약 부품별로 게이지와 재장전 명령을 배치합니다. [AmmoTitlePostfix](#m-0290)가 제목을 구분합니다. 창 ID는 유지하며 [재장전](#m-0291)과 [사격 모드](#m-0287)의 그룹 판정에서 주·부 명령이 합쳐지지 않도록 합니다. |
+
+<a id="milira-arts-order-17"></a>
+
+### 1.7 밀리라 이동 기술의 발동 순서 확인
+
+| 확인할 현상 | 진입점과 판단 기준 |
+|---|---|
+| 부 무기의 기술이 자동으로 발동하는가 | [Refresh](#m-4922)가 실제 장비의 `CompWeaponSkills`를 등록합니다. 이후 Ariandel의 `AutoSpellPawnState`가 대상과 발동 조건, 우선순위, 재검사 시점을 판단합니다. 자동 사용을 켜 두어도 조건이 맞지 않으면 시전하지 않습니다. |
+| 수동으로 두 번째 기술을 지시했는가 | [QueueOtherArt](#m-4923)는 서로 다른 슬롯의 이동 기술을 구분해 대기열 등록을 요청합니다. 같은 셀을 지정했다면 [SameOrder](#m-4947)도 확인합니다. 명령 접수, 실제 예약, 시전 시작을 각각 확인해야 합니다. |
+| 어느 무기가 타격했는가 | [ForCast](#m-4917)가 시전 장비를 확인합니다. 세이브에서 부 슬롯 등록부의 폰과 무기 ID를 맞춘 뒤 각 장비의 `weaponSpellStates`에서 기술별 `lastCastTick`과 `cooldownDuration`을 읽습니다. 전투 기록의 `ticksAbs`에서 `gameStartAbsTick`을 빼면 시전 기록과 같은 기준으로 비교할 수 있습니다. |
+
+**세이브 대조 사례 — 리나(`Milira_Race52312`)**  
+2026-12-29의 `milira test`(7,022틱)와 `test end`(13,103틱)에서 같은 폰과 같은 장비를 대조했습니다. 주 슬롯은 밀리라 대검(`Milira_HolySword52329`), 부 슬롯은 모노 싸이블레이드(`Milira_MonoPsyblade52378`)입니다.
+
+| 시전 틱 | 슬롯과 기술 | 대조한 기록 |
+|---:|---|---|
+| 7,039 추정 | 주 · Lion’s Claw | 마지막 시전 10,639틱에서 쿨다운 3,600틱을 뺀 값이 이전 세이브의 다음 검사 시각과 같습니다. 7,121틱에 대검 타격 7건, 7,122틱에 같은 무기의 번개 피해 19건이 남았습니다. |
+| 7,159 | 부 · Double Slash | 장비에 시전 시각이 남았습니다. 7,213틱부터 연속 타격, 7,401틱에 번개 피해가 기록됐습니다. |
+| 7,579 | 부 · Sword Dance | 장비에 시전 시각이 남았습니다. 7,639·7,663·7,743틱에 타격, 7,744틱에 번개 피해가 기록됐습니다. |
+| 10,639 | 주 · Lion’s Claw | 대검에 남은 마지막 시전 기록입니다. 10,709틱에 같은 무기의 타격과 대상 사망이 기록됐습니다. |
+
+첫 두 기술의 추정 시전 간격 120틱은 원본 도약 모션 119틱 직후에 부 무기가 이어진 경우와 맞습니다. `lastCastTick`은 기술별로 가장 최근 시각만 남기므로 첫 도약의 정확한 시작 시각과 자동·수동 여부는 이 기록만으로 확정할 수 없습니다. 수동 예약의 실제 동작은 [별도 시험 기록](RimKata_development_memory.md#dec29-milira-arts)에서 확인할 수 있습니다.
+
 <a id="scope-20261222"></a>
 <a id="scope-20261227"></a>
 
 ## 2026-12-27 — Combat Extended 사격·발사체와 외형 변경 후 자세 렌더
-
-[파일 목차](#files) · [판정 순서](RimKata_optimization_reference_20260901-20261001.md#dec22-defense-and-caravans) · [구현·검증 기록](RimKata_development_memory.md#dec27-ce-render-implementation) · [이전 방어자·상단 검증](RimKata_development_memory.md#dec22-scope-implementation) · [이전 보충 설명](#history-notes) · [이전 선언 41개 대조](#archived-methods-41)
-
-| 소스 | 파일 | 일반 메서드 | 직접 호출 지점 | 프로젝트 내부 | 외부·기타 | 델리게이트 호출 | 메서드 그룹 참조 |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| 1.6 | 239 | 4,817 | 25,495 | 11,987 | 12,823 | 685 | 66 |
-| 1.7 | 241 | 4,850 | 25,643 | 12,064 | 12,890 | 689 | 66 |
-
-두 버전의 선언을 심볼별로 합쳐 4,853개 항목을 실었습니다. 공통 선언은 한 번 표시하고 소스 줄과 호출 관계가 다르면 버전을 구분합니다. 조건부 컴파일은 각 프로젝트의 대상 버전에 맞췄습니다. `KeepAllCaravans`는 프로퍼티이므로 개별 메서드 수에서 제외했습니다.
-
-### 확인할 경로
 
 - **CE 부 슬롯 기즈모** — [PawnGizmosPostfix](#m-0282) → [AddModeGizmos](#m-0285) → [SecondaryModeAction.Invoke](#m-0286). 조준 부위 선택은 CE가 해당 무기에 `ChangeTargetMode` 버튼을 제공할 때만 표시합니다. 교체 전 버튼이 새 무기를 조작하지 않도록 실행 시점에 [부 슬롯 소유](#m-0281)를 다시 확인합니다.
 - **CE 단발 전환** — [변환 가능 여부](#m-1546)와 [실제 연결](#m-1544)은 [TryGetTemplate](#m-4838)에서 같은 등록 자료를 확인합니다. 양각대나 총열 전환으로 속성이 바뀌면 [MainBarrelDefinition](#m-4832)에서 본총인지 확인한 뒤 [무기별 사본](#m-1555)을 만듭니다. [BipodCopyPostfix](#m-4831)는 새 사본에 단발 보정이 중복되는 것을 막습니다.
@@ -32,7 +99,7 @@
 
 소스 선언과 줄 번호, 직접 호출 수는 두 버전을 독립적으로 분석한 결과입니다. 메서드 이름을 검색하거나 파일 목차에서 이동합니다. 각 항목에 표시한 Harmony 특성은 소스의 클래스·메서드에 선언된 범위입니다. 같은 클래스의 보조 함수가 모두 패치로 호출된다는 뜻은 아닙니다. 동적 설치, 리플렉션, 게임 콜백은 실제 설치 코드와 함께 확인합니다.
 
-현행 일반 메서드 **4,853개**에 모두 **역할**을 기록했습니다. 12월 22일 집계 이후 공통 메서드 10개를 추가했습니다. 긴 설명은 첫 문장 아래에 세부 동작을 덧붙였습니다. 두 버전에 공통인 선언은 4,814개이며 1.6 전용은 3개, 1.7 전용은 36개입니다. 공통 선언 중 버전별 본문에 차이가 있는 11개는 양쪽 구현을 대조했습니다.
+현행 일반 메서드 **4,996개**에 모두 **역할**을 기록했습니다. 두 버전 공통 선언은 4,851개, 1.6 전용은 6개, 1.7 전용은 139개입니다. 12월 27일 집계 이후 SQUISHY Melee에 공통 메서드 1개를 추가했습니다. 밀리라 본편 호환 파일의 메서드는 공통 29개입니다. 제국 애드온 호환 파일의 메서드는 공통 6개, 1.6 전용 3개, 1.7 전용 103개입니다.
 
 **직접 호출 0곳**에는 Harmony가 주입한 호출, 게임이 실행하는 재정의 메서드, 델리게이트나 리플렉션으로 연결하는 함수도 포함될 수 있습니다. 삭제를 검토할 때는 선언 타입과 인자를 먼저 맞추고 설치·등록 위치와 실행 조건을 확인합니다. [이전 선언 41개 대조](#archived-methods-41)에는 실제 변경 이력을 기록했습니다. 아래 날짜별 기록의 수치와 경로는 당시 기준입니다.
 
@@ -963,6 +1030,19 @@
 | [RimKataMeleeAnimationCompat.cs](#file-59) | 26 | 26 | Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 |
 | [RimKataMeleeAnimationReplay.cs](#file-60) | 22 | 22 | 부 슬롯 전용 게임 틱 시계·파트 평가·전투 모션 재생 |
 | [RimKataMeleeAnimationWeaponDraw.cs](#file-61) | 2 | 2 | 부 슬롯 전용 잘림 재질·분할 패스 제출 |
+| [RimKataMiliraApi.cs](#file-rimkatamiliraapi) | — | 14 | Ariandel 근접 공격과 연속 공격 구간·타격 사건의 연결 |
+| [RimKataMiliraArts.cs](#file-rimkatamiliraarts) | — | 20 | 밀리라 부 슬롯의 기술 등록·시전 무기 확인·이동 기술 예약 |
+| [RimKataMiliraArtVisual.cs](#file-rimkatamiliraartvisual) | — | 12 | 기술 시전 장비와 Ariandel의 동작·렌더 자료 연결 |
+| [RimKataMiliraAttack.cs](#file-rimkatamiliraattack) | — | 8 | 밀리라 무기의 슬롯별 실행 이력·타격 시점·후속 처리 |
+| [RimKataMiliraBackCarry.cs](#file-rimkatamilirabackcarry) | — | 12 | 밀리라 부 슬롯 검집의 표시·위치와 장비 변경 시 갱신 |
+| [RimKataMiliraCompat.cs](#file-rimkatamiliracompat) | — | 14 | Milira Imperium의 근접 공격·무기 기술·자세·장비 렌더 호환 패치 |
+| [RimKataMiliraMotion.cs](#file-rimkatamiliramotion) | — | 11 | 부 무기의 대기·이동·공격 자세와 손·칼날 잔상 렌더 |
+| [RimKataMiliraMotionApi.cs](#file-rimkatamiliramotionapi) | — | 10 | Ariandel의 자세 선택·뼈대 표본·무기 형상과 손잡이 좌표 연결 |
+| [RimKataMiliraOdachi.cs](#file-rimkatamiliraodachi) | 9 | 8 | 오다치의 잔상 참격·처단과 충전량·능력 유지 |
+| [RimKataMiliraRace.cs](#file-rimkatamilirarace) | 4 | 4 | 밀리라 본편의 충전식 근접 무기 수집과 부 슬롯 자격·장착 확인 |
+| [RimKataMiliraRaceAbilities.cs](#file-rimkatamiliraraceabilities) | 14 | 14 | 밀리라 본편 무기 기술의 등록·시전·충전과 비행 중 장비 저장 및 복원 |
+| [RimKataMiliraRaceAncot.cs](#file-rimkatamiliraraceancot) | 8 | 8 | 밀리라 본편 부 무기의 Ancot 방어 판정과 별도 충전량 막대 |
+| [RimKataMiliraRaceCombo.cs](#file-rimkatamiliraracecombo) | 3 | 3 | 밀리라 본편에서 Ancot 연타 회복 시간을 실제 공격 슬롯에 전달 |
 | [RimKataMod.cs](#file-62) | 37 | 37 | 시작 및 DAC·Rebound·PocketSand·Simple Sidearms 호환 등록·설정 저장·프로필 적용·설정 창 연결 |
 | [RimKataMonolynCompat.cs](#file-rimkatamonolyncompat) | 11 | 11 | 모노린 코덱스와 백색 등불의 보관 무기 선택·부 슬롯 장착 |
 | [RimKataMotionJobGate.cs](#file-127) | 9 | 9 | 회피·슬라이딩·떨치기 시작 시 등록한 상태와 담당 작업을 직접 소비하는 작업 제어 및 비참가자 호출 제외 |
@@ -985,7 +1065,7 @@
 | [RimKataMultiplayerTogetherSnapshot.cs](#file-rimkatamultiplayertogethersnapshot) | 36 | 36 | 호스트 전투 상태의 변경 추적과 게스트의 대상별 상태 복원 |
 | [RimKataMultiplayerTogetherWire.cs](#file-rimkatamultiplayertogetherwire) | 32 | 32 | RimWorld Together의 명령·상태 전송 규약 확인과 송수신 |
 | [RimKataMuzzleFlashCompat.cs](#file-63) | 7 | 7 | Muzzle Flash 선택적 화염 기준 좌표 보정 |
-| [RimKataNativeAttack.cs](#file-64) | 74 | 74 | 실제 Verb 소유자에게 전달하는 림카타 발사 요청 |
+| [RimKataNativeAttack.cs](#file-64) | 75 | 75 | 실제 Verb 소유자에게 전달하는 림카타 발사 요청 |
 | [RimKataNeutralTargetCache.cs](#file-65) | 5 | 5 | 중립 표적 탐색 무효화를 위한 맵·전역 버전 관리 |
 | [RimKataNonHumanEquipmentCatalog.cs](#file-66) | 10 | 10 | 메카노이드·곤충·동물·기타 장비 분류 |
 | [RimKataPatchTargetCatalog.cs](#file-rimkatapatchtargetcatalog) | 11 | 11 | 패치 대상 형식의 어셈블리별 탐색과 검색 결과 재사용 |
@@ -1040,7 +1120,7 @@
 | [RimKataSimpleSidearmsUI.cs](#file-rimkatasimplesidearmsui) | 15 | 15 | 부 슬롯용 예비 무기 창 표시와 무기 선택 입력 처리 |
 | [RimKataSlidingAttackOrigin.cs](#file-123) | 9 | 9 | 슬라이딩 공격의 중간 좌표 문맥, 근접 타격 방향 및 총구 섬광 보정 |
 | [RimKataSquishyMeleeApi.cs](#file-rimkatasquishymeleeapi) | 5 | 5 | SQUISHY Melee의 무기 동작 제어에 필요한 메서드와 필드 연결 |
-| [RimKataSquishyMeleeCompat.cs](#file-rimkatasquishymeleecompat) | 19 | 19 | SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 |
+| [RimKataSquishyMeleeCompat.cs](#file-rimkatasquishymeleecompat) | 20 | 20 | SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 |
 | [RimKataStartupDiagnostics.cs](#file-rimkatastartupdiagnostics) | 8 | 8 | 게임 시작 시 림카타 초기화 단계별 소요 시간과 처리 건수 기록 |
 | [RimKataStartupPatches.cs](#file-startup-patches-versioned) | 9 | 9 | 시작 시 Harmony 패치 설치와 개별 대상의 실패 처리 |
 | [RimKataStatActivation.cs](#file-rimkatastatactivation) | 19 | 19 | 자격 판정에 쓰는 스탯 변화 감시와 폰별 재평가 예약 |
@@ -4710,7 +4790,8 @@ degree별 특성 자격 선택·아군/적군 플래그·검색·확인/취소 �
 `internal static Type Find(string fullName)` · [1.6 L32](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataActiveModTypes.cs:32) · [1.7 L32](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataActiveModTypes.cs:32)
 
 - **역할** 전체 타입 이름을 활성 어셈블리에서 찾아 성공과 실패를 모두 보관해 반복 탐색을 피합니다.
-- **호출받음** 직접 105곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.6** 직접 117곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.7** 직접 122곳 · 메서드 그룹 참조 0곳
 - **내부 호출** [RimKataActiveModTypes.Initialize()](#m-3137) · [RimKataActiveModTypes.ExactType(System.Reflection.Assembly, string)](#m-3140)
 - **외부 호출** `System.Collections.Generic.Dictionary<TKey, TValue>.TryGetValue(TKey, out TValue)`
 
@@ -8099,7 +8180,7 @@ CE 감지와 부 슬롯 탄약·장전·모드 기즈모 연결 · [1.6](C:/User
 
 `private static IEnumerable<Gizmo> AddAmmoGizmos(Pawn pawn, ThingComp secondaryAmmo, IEnumerable<Gizmo> original)` · [1.6 L167](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatExtendedCompat.cs:167) · [1.7 L167](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatExtendedCompat.cs:167)
 
-- **역할** 보조무기의 CE 탄약 표시와 재장전 명령을 중복 없이 주무기 명령 옆에 배치합니다.
+- **역할** 부 무기의 탄약 부품을 기준으로 CE 탄약 게이지와 재장전 명령을 찾아 재사용합니다. 누락된 항목만 해당 부품에서 보충하고 주 무기의 같은 항목 바로 뒤에 배치합니다. 대응하는 주 무기 항목이 없으면 끝에 추가합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
 - **내부 호출** [RimKataCombatExtendedCompat.AmmoComp(Verse.Gizmo, System.Type, System.Reflection.FieldInfo)](#m-0284) ×4
 - **외부 호출 · 1.6** `Verse.ThingComp.CompGetGizmosExtra()` · `System.Type.IsInstanceOfType(object)` ×2 · `Verse.GenText.NullOrEmpty(string)` ×2 · `string.EndsWith(string, System.StringComparison)` · `Verse.Translator.Translate(string)`
@@ -8176,7 +8257,7 @@ CE 감지와 부 슬롯 탄약·장전·모드 기즈모 연결 · [1.6](C:/User
 
 `private static void AmmoTitlePostfix(Gizmo __instance, ref string __result)` · [1.6 L337](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatExtendedCompat.cs:337) · [1.7 L337](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatExtendedCompat.cs:337)
 
-- **역할** 보조무기의 탄약 상태 제목에 RimKata 구분 표기를 덧붙입니다.
+- **역할** CE의 `GizmoAmmoStatus`에 연결된 탄약 부품이 실제 부 무기 소속이면 제목에 `[RimKata]`를 붙입니다. 원래 슬라이더의 표시 방식과 창 ID는 변경하지 않습니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
 - **내부 호출** [RimKataCombatExtendedCompat.IsSecondaryAmmo(Verse.ThingComp)](#m-0289) · [RimKataCombatExtendedCompat.AmmoComp(Verse.Gizmo, System.Type, System.Reflection.FieldInfo)](#m-0284)
 
@@ -10310,7 +10391,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 `public static int CooldownTicksForSingleShot(Verb verb, Pawn pawn, bool afterSuccessfulResponse)` · [1.6 L265](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatMath.cs:265) · [1.7 L265](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatMath.cs:265)
 
 - **역할** 현재 Verb의 원래 연사 수를 반영해 단발 사격 후딜을 계산합니다.
-- **호출받음** 직접 15곳 · 메서드 그룹 참조 0곳
+- **호출받음** 직접 14곳 · 메서드 그룹 참조 0곳
 - **내부 호출** [RimKataCombatMath.BurstCountForSingleShotTiming(Verse.Verb)](#m-0476) · [RimKataCombatMath.CooldownTicksForSingleShot(Verse.Verb, Verse.Pawn, bool, int)](#m-0473)
 
 <a id="m-0473"></a>
@@ -10341,7 +10422,8 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 `internal static int ApplyApparelCooldown(Verb verb, Pawn pawn, int ticks)` · [1.6 L332](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatMath.cs:332) · [1.7 L332](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatMath.cs:332)
 
 - **역할** 의류에 따른 재사용 대기 배율을 틱에 곱하고 반올림해 음수 시간을 방지합니다.
-- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.6** 직접 2곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.7** 직접 4곳 · 메서드 그룹 참조 0곳
 - **내부 호출** [RimKataCombatMath.ApparelCooldownFactor(Verse.Verb, Verse.Pawn)](#m-3167)
 - **외부 호출** `UnityEngine.Mathf.Max(int, int)` · `UnityEngine.Mathf.RoundToInt(float)`
 
@@ -10490,7 +10572,8 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 `internal static BodyVisualEntry BodyVisualFor(Pawn pawn)` · [1.6 L253](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:253) · [1.7 L253](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:253)
 
 - **역할** 양수 폰 ID의 분할 페이지에서 게시된 참가 참조를 직접 읽고 객체 동일성을 확인합니다. 비참가 읽기는 자료를 생성하지 않으며 ID 미부여 대상만 기존 사전을 사용합니다.
-- **호출받음** 직접 32곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.6** 직접 33곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.7** 직접 38곳 · 메서드 그룹 참조 0곳
 - **외부 호출 · 1.6** `System.Collections.Concurrent.ConcurrentDictionary<TKey, TValue>.TryGetValue(TKey, out TValue)` · `System.Threading.Volatile.Read<T>(ref T)` ×3 · `object.ReferenceEquals(object, object)`
 - **외부 호출 · 1.7** `System.Collections.Concurrent.ConcurrentDictionary<TKey, TValue>.TryGetValue(TKey, out TValue)` · `System.Threading.Volatile.Read<T>(ref readonly T)` ×3 · `object.ReferenceEquals(object?, object?)`
 
@@ -10552,25 +10635,25 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 `internal static void NotifyQualificationChanged(Pawn pawn, bool qualified)` · [1.6 L360](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:360) · [1.7 L360](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:360)
 
-- **역할** 자격 전환 때 등록 여부와 근력 그립·장착 무기를 맞추고 이미 존재하는 전투 상태만 표시 자료에 연결합니다.
+- **역할** 자격이 바뀌면 등록 여부와 근력 그립·착용 무기를 반영하고 기존 전투 상태를 표시 자료에 연결합니다. 새 자료를 게시한 다음 밀리라 본편의 사용 가능한 부 무기가 바뀌었는지 알립니다.
 - **호출받음** 직접 7곳 · 메서드 그룹 참조 0곳
-- **내부 호출** [RimKataCombatStatePresenceCache.TryGetOwner(Verse.Pawn, out RimKataMapComponent)](#m-0484) · [RimKataMapComponent.GetState(Verse.Pawn, bool)](#m-0593) · [RimKataResponseVisualParticipantCache.BodyVisualFor(Verse.Pawn)](#m-2359) · [RimKataResponseVisualParticipantCache.CopyBodyVisual(RimKataResponseVisualParticipantCache.BodyVisualEntry)](#m-2441) · [RimKataStrengthUtility.HasEnhancedGrip(Verse.Pawn)](#m-2809) · [RimKataResponseVisualParticipantCache.SetEquipment(Verse.Pawn, RimKataResponseVisualParticipantCache.BodyVisualEntry, Verse.ThingWithComps, Verse.ThingWithComps)](#m-3172) · [RimKataResponseVisualParticipantCache.RegisteredSecondary(Verse.Pawn)](#m-3171) · [RimKataResponseVisualParticipantCache.StoreBodyVisual(Verse.Pawn, RimKataResponseVisualParticipantCache.BodyVisualEntry)](#m-2361)
+- **내부 호출** [RimKataCombatStatePresenceCache.TryGetOwner(Verse.Pawn, out RimKataMapComponent)](#m-0484) · [RimKataMapComponent.GetState(Verse.Pawn, bool)](#m-0593) · [RimKataResponseVisualParticipantCache.BodyVisualFor(Verse.Pawn)](#m-2359) · [RimKataResponseVisualParticipantCache.CopyBodyVisual(RimKataResponseVisualParticipantCache.BodyVisualEntry)](#m-2441) · [RimKataStrengthUtility.HasEnhancedGrip(Verse.Pawn)](#m-2809) · [RimKataResponseVisualParticipantCache.SetEquipment(Verse.Pawn, RimKataResponseVisualParticipantCache.BodyVisualEntry, Verse.ThingWithComps, Verse.ThingWithComps)](#m-3172) · [RimKataResponseVisualParticipantCache.RegisteredSecondary(Verse.Pawn)](#m-3171) · [RimKataResponseVisualParticipantCache.StoreBodyVisual(Verse.Pawn, RimKataResponseVisualParticipantCache.BodyVisualEntry)](#m-2361) · [RimKataMiliraRace.PairChanged(Verse.Pawn, Verse.ThingWithComps, Verse.ThingWithComps)](#m-4956)
 
 <a id="m-2773"></a>
 
 ### 015. RimKataResponseVisualParticipantCache.NotifyStrengthChanged
 
-`internal static void NotifyStrengthChanged(Pawn pawn, bool enhancedGrip)` · [1.6 L385](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:385) · [1.7 L385](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:385)
+`internal static void NotifyStrengthChanged(Pawn pawn, bool enhancedGrip)` · [1.6 L386](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:386) · [1.7 L386](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:386)
 
-- **역할** 기존 등록 항목의 근력 유효 그립이 변경되면 원래 등록된 부무기의 사용 가능 여부도 다시 확정하여 함께 게시합니다. 새 일반 폰 렌더 등록은 만들지 않습니다.
+- **역할** 근력 그립이 달라졌을 때 기존 등록 무기를 계속 부 슬롯에 사용할 수 있는지 다시 확인합니다. 결과를 게시한 뒤 부 무기 변경을 밀리라 본편에 알립니다. 새 폰 등록은 만들지 않습니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
-- **내부 호출** [RimKataResponseVisualParticipantCache.BodyVisualFor(Verse.Pawn)](#m-2359) · [RimKataResponseVisualParticipantCache.CopyBodyVisual(RimKataResponseVisualParticipantCache.BodyVisualEntry)](#m-2441) · [RimKataResponseVisualParticipantCache.UsableSecondary(Verse.Pawn, RimKataResponseVisualParticipantCache.BodyVisualEntry, Verse.ThingWithComps)](#m-3173) · [RimKataResponseVisualParticipantCache.StoreBodyVisual(Verse.Pawn, RimKataResponseVisualParticipantCache.BodyVisualEntry)](#m-2361)
+- **내부 호출** [RimKataResponseVisualParticipantCache.BodyVisualFor(Verse.Pawn)](#m-2359) · [RimKataResponseVisualParticipantCache.CopyBodyVisual(RimKataResponseVisualParticipantCache.BodyVisualEntry)](#m-2441) · [RimKataResponseVisualParticipantCache.UsableSecondary(Verse.Pawn, RimKataResponseVisualParticipantCache.BodyVisualEntry, Verse.ThingWithComps)](#m-3173) · [RimKataResponseVisualParticipantCache.StoreBodyVisual(Verse.Pawn, RimKataResponseVisualParticipantCache.BodyVisualEntry)](#m-2361) · [RimKataMiliraRace.PairChanged(Verse.Pawn, Verse.ThingWithComps, Verse.ThingWithComps)](#m-4956)
 
 <a id="m-3168"></a>
 
 ### 016. RimKataResponseVisualParticipantCache.RefreshEquipment
 
-`internal static void RefreshEquipment(Pawn pawn)` · [1.6 L399](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:399) · [1.7 L399](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:399)
+`internal static void RefreshEquipment(Pawn pawn)` · [1.6 L401](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:401) · [1.7 L401](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:401)
 
 - **역할** 이미 표시 자료가 있는 폰만 현재 주 무기와 자격 등록된 부 무기를 다시 읽어 반영합니다.
 - **호출받음** 직접 6곳 · 메서드 그룹 참조 0곳
@@ -10580,18 +10663,18 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 017. RimKataResponseVisualParticipantCache.PublishEquipment
 
-`internal static void PublishEquipment(Pawn pawn, ThingWithComps primary, ThingWithComps secondary, bool slotVerified = false)` · [1.6 L407](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:407) · [1.7 L407](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:407)
+`internal static void PublishEquipment(Pawn pawn, ThingWithComps primary, ThingWithComps secondary, bool slotVerified = false)` · [1.6 L409](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:409) · [1.7 L409](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:409)
 
-- **역할** 주·부 무기 및 반응 연출용 무기를 이전 기록과 비교하고 바뀐 표시 자료를 잠금 안에서 교체합니다.
+- **역할** 주·부 무기와 반응 연출용 무기를 이전 기록과 비교해 변경된 표시 자료를 잠금 안에서 교체합니다. 이전과 현재의 사용 가능한 부 무기를 밀리라 본편의 장비 기술 갱신에 전달합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
-- **내부 호출** [RimKataResponseVisualParticipantCache.BodyVisualFor(Verse.Pawn)](#m-2359) · [RimKataResponseVisualParticipantCache.IsHeldNonPrimary(Verse.Pawn, Verse.ThingWithComps, Verse.ThingWithComps)](#m-3175) · [RimKataResponseVisualParticipantCache.UsableSecondary(Verse.Pawn, RimKataResponseVisualParticipantCache.BodyVisualEntry, Verse.ThingWithComps, Verse.ThingWithComps)](#m-3174) · [RimKataResponseVisualParticipantCache.ResponseSecondary(Verse.Pawn, Verse.ThingWithComps, RimKataResponseVisualParticipantCache.Entry)](#m-3176) · [RimKataResponseVisualParticipantCache.CopyBodyVisual(RimKataResponseVisualParticipantCache.BodyVisualEntry)](#m-2441) · [RimKataResponseVisualParticipantCache.StoreBodyVisual(Verse.Pawn, RimKataResponseVisualParticipantCache.BodyVisualEntry)](#m-2361)
+- **내부 호출** [RimKataResponseVisualParticipantCache.BodyVisualFor(Verse.Pawn)](#m-2359) · [RimKataResponseVisualParticipantCache.IsHeldNonPrimary(Verse.Pawn, Verse.ThingWithComps, Verse.ThingWithComps)](#m-3175) · [RimKataResponseVisualParticipantCache.UsableSecondary(Verse.Pawn, RimKataResponseVisualParticipantCache.BodyVisualEntry, Verse.ThingWithComps, Verse.ThingWithComps)](#m-3174) · [RimKataResponseVisualParticipantCache.ResponseSecondary(Verse.Pawn, Verse.ThingWithComps, RimKataResponseVisualParticipantCache.Entry)](#m-3176) · [RimKataResponseVisualParticipantCache.CopyBodyVisual(RimKataResponseVisualParticipantCache.BodyVisualEntry)](#m-2441) · [RimKataResponseVisualParticipantCache.StoreBodyVisual(Verse.Pawn, RimKataResponseVisualParticipantCache.BodyVisualEntry)](#m-2361) · [RimKataMiliraRace.PairChanged(Verse.Pawn, Verse.ThingWithComps, Verse.ThingWithComps)](#m-4956)
 - **외부 호출** `System.Collections.Concurrent.ConcurrentDictionary<TKey, TValue>.TryGetValue(TKey, out TValue)`
 
 <a id="m-3170"></a>
 
 ### 018. RimKataResponseVisualParticipantCache.PublishEquipmentState
 
-`internal static void PublishEquipmentState(RimKataPawnCombatState state)` · [1.6 L436](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:436) · [1.7 L436](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:436)
+`internal static void PublishEquipmentState(RimKataPawnCombatState state)` · [1.6 L439](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:439) · [1.7 L439](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:439)
 
 - **역할** 현재 전투 상태와 소유 지도 컴포넌트를 장비 표시 자료에 연결해 렌더 호출이 직접 읽게 합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -10601,7 +10684,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 019. RimKataResponseVisualParticipantCache.RegisteredSecondary
 
-`private static ThingWithComps RegisteredSecondary(Pawn pawn)` · [1.6 L451](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:451) · [1.7 L451](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:451)
+`private static ThingWithComps RegisteredSecondary(Pawn pawn)` · [1.6 L454](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:454) · [1.7 L454](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:454)
 
 - **역할** 사용자 등록이 있으면 부 무기가 비어 있어도 그 값을 사용하고 미등록 폰만 부 무기 등록부에서 찾습니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -10611,7 +10694,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 020. RimKataResponseVisualParticipantCache.SetEquipment
 
-`private static void SetEquipment(Pawn pawn, BodyVisualEntry entry, ThingWithComps primary, ThingWithComps secondary)` · [1.6 L455](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:455) · [1.7 L455](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:455)
+`private static void SetEquipment(Pawn pawn, BodyVisualEntry entry, ThingWithComps primary, ThingWithComps secondary)` · [1.6 L458](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:458) · [1.7 L458](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:458)
 
 - **역할** 주 무기와 실제 보유한 부 무기를 저장하고 이 중 표시 가능한 부 무기를 따로 결정합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -10621,7 +10704,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 021. RimKataResponseVisualParticipantCache.UsableSecondary
 
-`private static ThingWithComps UsableSecondary(Pawn pawn, BodyVisualEntry entry, ThingWithComps secondary)` · [1.6 L463](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:463) · [1.7 L463](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:463)
+`private static ThingWithComps UsableSecondary(Pawn pawn, BodyVisualEntry entry, ThingWithComps secondary)` · [1.6 L466](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:466) · [1.7 L466](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:466)
 
 - **역할** 표시 자료에 보관된 주 무기를 기준으로 부 무기 사용 여부를 판정합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -10631,7 +10714,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 022. RimKataResponseVisualParticipantCache.UsableSecondary
 
-`private static ThingWithComps UsableSecondary(Pawn pawn, BodyVisualEntry entry, ThingWithComps secondary, ThingWithComps primary)` · [1.6 L467](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:467) · [1.7 L467](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:467)
+`private static ThingWithComps UsableSecondary(Pawn pawn, BodyVisualEntry entry, ThingWithComps secondary, ThingWithComps primary)` · [1.6 L470](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:470) · [1.7 L470](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:470)
 
 - **역할** 등록 자격·부 무기 기능·주 무기 허용과 한손 또는 근력 강화 조건을 통과할 때만 부 무기를 반환합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -10641,7 +10724,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 023. RimKataResponseVisualParticipantCache.IsHeldNonPrimary
 
-`private static bool IsHeldNonPrimary(Pawn pawn, ThingWithComps primary, ThingWithComps weapon)` · [1.6 L475](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:475) · [1.7 L475](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:475)
+`private static bool IsHeldNonPrimary(Pawn pawn, ThingWithComps primary, ThingWithComps weapon)` · [1.6 L478](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:478) · [1.7 L478](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:478)
 
 - **역할** 파괴되지 않았고 주 무기와 다르며 해당 폰의 장비 목록에 남은 무기인지 검사합니다.
 - **호출받음** 직접 5곳 · 메서드 그룹 참조 0곳
@@ -10651,7 +10734,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 024. RimKataResponseVisualParticipantCache.ResponseSecondary
 
-`private static ThingWithComps ResponseSecondary(Pawn pawn, ThingWithComps primary, Entry entry)` · [1.6 L479](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:479) · [1.7 L479](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:479)
+`private static ThingWithComps ResponseSecondary(Pawn pawn, ThingWithComps primary, Entry entry)` · [1.6 L482](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:482) · [1.7 L482](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:482)
 
 - **역할** 회전·쳐내기 연출에 연결된 무기 중 여전히 보유한 부 무기를 고릅니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -10661,7 +10744,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 025. RimKataResponseVisualParticipantCache.ResetGame
 
-`internal static void ResetGame()` · [1.6 L487](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:487) · [1.7 L487](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:487)
+`internal static void ResetGame()` · [1.6 L490](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:490) · [1.7 L490](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:490)
 
 - **역할** 게임 교체 때 UpdateLock 안에서 대응 참가자·무기·몸 연출 사전과 직접 읽기 페이지를 함께 초기화합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -10671,7 +10754,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 026. RimKataResponseVisualParticipantCache.PublishBreach
 
-`internal static void PublishBreach(Pawn pawn, RimKataBreachVisual? visual)` · [1.6 L498](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:498) · [1.7 L498](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:498)
+`internal static void PublishBreach(Pawn pawn, RimKataBreachVisual? visual)` · [1.6 L501](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:501) · [1.7 L501](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:501)
 
 - **역할** 돌파 시각 자료가 기존 값·map과 같으면 재게시하지 않고, 변경된 돌파 항목만 게시하거나 해제합니다.
 - **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
@@ -10681,7 +10764,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 027. RimKataResponseVisualParticipantCache.PublishReactive
 
-`internal static void PublishReactive(Pawn pawn, RimKataReactiveVisual? visual)` · [1.6 L514](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:514) · [1.7 L514](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:514)
+`internal static void PublishReactive(Pawn pawn, RimKataReactiveVisual? visual)` · [1.6 L517](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:517) · [1.7 L517](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:517)
 
 - **역할** 다른 연출 항목을 보존하면서 슬라이딩·떨치기 시각 자료를 게시하거나 해제합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -10691,7 +10774,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 028. RimKataResponseVisualParticipantCache.PublishFlyingKick
 
-`internal static void PublishFlyingKick(Pawn pawn, RimKataFlyingKickVisual? visual)` · [1.6 L527](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:527) · [1.7 L527](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:527)
+`internal static void PublishFlyingKick(Pawn pawn, RimKataFlyingKickVisual? visual)` · [1.6 L530](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:530) · [1.7 L530](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:530)
 
 - **역할** 주 스레드 사건에서 날아 차기 연출 값을 기존 참가자 항목의 복사본에 반영해 게시합니다. 렌더에서 자격·전투 상태를 새로 조회하지 않도록 원본 자료를 전달합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -10701,7 +10784,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 029. RimKataResponseVisualParticipantCache.PublishKick
 
-`internal static void PublishKick(Pawn pawn, RimKataKickVisual? visual)` · [1.6 L541](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:541) · [1.7 L541](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:541)
+`internal static void PublishKick(Pawn pawn, RimKataKickVisual? visual)` · [1.6 L544](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:544) · [1.7 L544](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:544)
 
 - **역할** 발차기 시작·진행·종료에서 해당 참가자의 임시 발차기 렌더 자료만 게시하거나 제거합니다. 이미 없는 자료를 다시 제거하지 않으며 기존 참가자 항목의 다른 연출 자료는 보존합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -10711,7 +10794,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 030. RimKataResponseVisualParticipantCache.PublishPush
 
-`internal static void PublishPush(Pawn pawn, RimKataPushVisual visual)` · [1.6 L555](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:555) · [1.7 L555](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:555)
+`internal static void PublishPush(Pawn pawn, RimKataPushVisual visual)` · [1.6 L558](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:558) · [1.7 L558](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:558)
 
 - **역할** 밀려나는 폰의 위치 보간 자료를 해당 지도에 연결하고 나머지 몸 연출 상태와 함께 게시합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -10721,7 +10804,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 031. RimKataResponseVisualParticipantCache.ClearPush
 
-`internal static void ClearPush(Pawn pawn, RimKataPushVisual expected)` · [1.6 L569](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:569) · [1.7 L569](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:569)
+`internal static void ClearPush(Pawn pawn, RimKataPushVisual expected)` · [1.6 L572](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:572) · [1.7 L572](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:572)
 
 - **역할** 끝난 밀기와 현재 등록된 밀기가 같은 경우에만 해당 위치 보정을 해제합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -10731,7 +10814,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 032. RimKataResponseVisualParticipantCache.PublishCrawl
 
-`internal static void PublishCrawl(Pawn pawn, ThingWithComps weapon, LocalTargetInfo target)` · [1.6 L582](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:582) · [1.7 L582](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:582)
+`internal static void PublishCrawl(Pawn pawn, ThingWithComps weapon, LocalTargetInfo target)` · [1.6 L585](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:585) · [1.7 L585](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:585)
 
 - **역할** 기면서 사격의 무기·표적 변경을 공통 참가 캐시에 게시하며 같은 값은 재게시하지 않고 다른 연출 항목은 보존합니다. 무기를 게시할 때만 현재 맵을 갱신합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -10741,7 +10824,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 033. RimKataResponseVisualParticipantCache.ClearCrawl
 
-`internal static void ClearCrawl(Pawn pawn)` · [1.6 L598](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:598) · [1.7 L598](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:598)
+`internal static void ClearCrawl(Pawn pawn)` · [1.6 L601](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:601) · [1.7 L601](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:601)
 
 - **역할** 해당 폰의 기면서 사격 게시만 해제하고 일반 몸·돌파 등 다른 공통 참가 자료는 유지합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -10751,7 +10834,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 034. RimKataResponseVisualParticipantCache.PublishSubdue
 
-`internal static void PublishSubdue(Pawn pawn, Map map, RimKataSubdueVisual? visual)` · [1.6 L600](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:600) · [1.7 L600](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:600)
+`internal static void PublishSubdue(Pawn pawn, Map map, RimKataSubdueVisual? visual)` · [1.6 L603](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:603) · [1.7 L603](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:603)
 
 - **역할** 운반자의 map을 사용해 비생성 운반 대상까지 제압 시각 자료를 게시하며 다른 연출 항목은 보존합니다.
 - **호출받음** 직접 6곳 · 메서드 그룹 참조 0곳
@@ -10761,7 +10844,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 035. RimKataResponseVisualParticipantCache.TryGetParticipantWeapons
 
-`public static bool TryGetParticipantWeapons(Pawn pawn, out ThingWithComps deflectionWeapon, out ThingWithComps responsePoseWeapon, out ThingWithComps spinSecondaryWeapon)` · [1.6 L616](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:616) · [1.7 L616](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:616)
+`public static bool TryGetParticipantWeapons(Pawn pawn, out ThingWithComps deflectionWeapon, out ThingWithComps responsePoseWeapon, out ThingWithComps spinSecondaryWeapon)` · [1.6 L619](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:619) · [1.7 L619](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:619)
 
 - **역할** 폰의 무기 대응 시각 캐시에서 튕김·대응 자세·보조 회전 무기를 반환합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -10771,7 +10854,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 036. RimKataResponseVisualParticipantCache.TryGetWeaponOwner
 
-`public static bool TryGetWeaponOwner(ThingWithComps weapon, out Pawn pawn)` · [1.6 L636](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:636) · [1.7 L636](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:636)
+`public static bool TryGetWeaponOwner(ThingWithComps weapon, out Pawn pawn)` · [1.6 L639](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:639) · [1.7 L639](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:639)
 
 - **역할** 시각 효과 참여 무기의 소유 폰을 역방향 캐시에서 찾습니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -10781,7 +10864,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 037. RimKataResponseVisualParticipantCache.Refresh
 
-`internal static void Refresh(RimKataPawnCombatState state)` · [1.6 L646](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:646) · [1.7 L646](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:646)
+`internal static void Refresh(RimKataPawnCombatState state)` · [1.6 L649](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:649) · [1.7 L649](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:649)
 
 - **역할** 이미 가진 상태로 몸/대응 자료를 갱신하고 실제 쳐내기·회전·대응 자세의 폰 및 사용 무기를 등록합니다.
 - **호출받음** 직접 8곳 · 메서드 그룹 참조 0곳
@@ -10791,7 +10874,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 038. RimKataResponseVisualParticipantCache.RefreshBodyVisual
 
-`internal static void RefreshBodyVisual(RimKataPawnCombatState state)` · [1.6 L690](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:690) · [1.7 L690](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:690)
+`internal static void RefreshBodyVisual(RimKataPawnCombatState state)` · [1.6 L693](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:693) · [1.7 L693](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:693)
 
 - **역할** 기존 반응 무기 선택은 유지한 채 [몸 연출 갱신](#m-3179)에 현재 전투 상태를 넘깁니다.
 - **호출받음** 직접 16곳 · 메서드 그룹 참조 0곳
@@ -10801,7 +10884,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 039. RimKataResponseVisualParticipantCache.RefreshBodyVisual
 
-`private static void RefreshBodyVisual(RimKataPawnCombatState state, ThingWithComps responsePrimary, ThingWithComps responseSecondary, bool updateResponse)` · [1.6 L696](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:696) · [1.7 L696](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:696)
+`private static void RefreshBodyVisual(RimKataPawnCombatState state, ThingWithComps responsePrimary, ThingWithComps responseSecondary, bool updateResponse)` · [1.6 L699](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:699) · [1.7 L699](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:699)
 
 - **역할** 몸·지면 자세와 방어 반응이 바뀌면 지도와 장비를 포함한 표시 자료를 갱신하고 동일한 상태는 재사용합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -10811,7 +10894,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 040. RimKataResponseVisualParticipantCache.Clear
 
-`internal static void Clear(Pawn pawn)` · [1.6 L737](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:737) · [1.7 L737](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:737)
+`internal static void Clear(Pawn pawn)` · [1.6 L740](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:740) · [1.7 L740](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:740)
 
 - **역할** 폰·무기의 반응 등록, 공용 몸 상태, 장비용 전투 상태·owner 및 반응 무기 참조를 해제합니다. 평시 등록 장비와 돌파·제압·슬라이딩/떨치기·기면서 사격의 독립 게시를 보존합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -10821,7 +10904,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 041. RimKataResponseVisualParticipantCache.ClearForMap
 
-`internal static void ClearForMap(Map map, bool allVisuals = true)` · [1.6 L764](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:764) · [1.7 L764](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:764)
+`internal static void ClearForMap(Map map, bool allVisuals = true)` · [1.6 L767](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:767) · [1.7 L767](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:767)
 
 - **역할** UpdateLock 안에서 해당 맵의 대응 참가자를 정리하고 공용 몸 참조를 해제합니다. allVisuals이면 독립 연출을 포함한 항목과 ID 슬롯도 제거하며 다른 폰의 재사용 ID는 보존합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -10832,7 +10915,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 042. RimKataResponseVisualParticipantCache.AddWeapon
 
-`private static void AddWeapon(ThingWithComps weapon, Pawn pawn)` · [1.6 L795](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:795) · [1.7 L795](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:795)
+`private static void AddWeapon(ThingWithComps weapon, Pawn pawn)` · [1.6 L798](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:798) · [1.7 L798](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:798)
 
 - **역할** 시각 효과에 참여하는 무기와 소유 폰을 연결합니다.
 - **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
@@ -10842,7 +10925,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 043. RimKataResponseVisualParticipantCache.RemoveEntry
 
-`private static void RemoveEntry(Pawn pawn)` · [1.6 L805](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:805) · [1.7 L805](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:805)
+`private static void RemoveEntry(Pawn pawn)` · [1.6 L808](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:808) · [1.7 L808](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:808)
 
 - **역할** 폰의 무기 대응 시각 항목과 연결된 모든 무기 역방향 인덱스를 제거합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -10853,7 +10936,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 044. RimKataResponseVisualParticipantCache.RemoveWeapon
 
-`private static void RemoveWeapon(ThingWithComps weapon, Pawn pawn)` · [1.6 L818](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:818) · [1.7 L818](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:818)
+`private static void RemoveWeapon(ThingWithComps weapon, Pawn pawn)` · [1.6 L821](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:821) · [1.7 L821](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:821)
 
 - **역할** 지정 폰이 소유한 참여 무기의 역방향 인덱스만 제거합니다.
 - **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
@@ -10863,7 +10946,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 045. RimKataPawnCombatState.ExposeData
 
-`public void ExposeData()` · [1.6 L1063](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1063) · [1.7 L1063](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1063)
+`public void ExposeData()` · [1.6 L1066](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1066) · [1.7 L1066](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1066)
 
 - **역할** 양쪽 무기 주기와 공격 요청·회피·반응·근접전·두 발차기 상태를 저장하고 불러올 때 이전 형식의 값을 보정합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -10874,7 +10957,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 046. RimKataPawnCombatState.Tick
 
-`public void Tick()` · [1.6 L1242](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1242) · [1.7 L1242](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1242)
+`public void Tick()` · [1.6 L1245](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1245) · [1.7 L1245](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1245)
 
 - **역할** 전투 타이머·회피·위협·대응 연출을 진행하고 종료 상태를 정리하며 stagger가 끝났으면 떨치기 대기 플래그도 해제합니다. 진행 중인 날아 차기 상태가 있을 때만 그 상태를 틱 갱신합니다. 이미 존재하는 발차기 상태만 전용 틱 처리에 전달합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -10885,7 +10968,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 047. RimKataPawnCombatState.ScheduleDraftedMeleeThreatClear
 
-`public void ScheduleDraftedMeleeThreatClear()` · [1.6 L1388](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1388) · [1.7 L1388](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1388)
+`public void ScheduleDraftedMeleeThreatClear()` · [1.6 L1391](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1391) · [1.7 L1391](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1391)
 
 - **역할** 징집 폰의 근접 위협 참조 해제를 다음 게임 틱으로 예약합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -10895,7 +10978,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 048. RimKataPawnCombatState.TickDraftedMeleeThreatClear
 
-`private void TickDraftedMeleeThreatClear()` · [1.6 L1397](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1397) · [1.7 L1397](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1397)
+`private void TickDraftedMeleeThreatClear()` · [1.6 L1400](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1400) · [1.7 L1400](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1400)
 
 - **역할** 예약 시간이 되면 접근 자격이 유지된 징집 폰의 근접 위협을 해제합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -10905,7 +10988,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 049. RimKataPawnCombatState.CancelVisual
 
-`public void CancelVisual()` · [1.6 L1416](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1416) · [1.7 L1416](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1416)
+`public void CancelVisual()` · [1.6 L1419](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1419) · [1.7 L1419](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1419)
 
 - **역할** 기본 회피·추가 구르기·회피 이동의 시각 상태를 취소하고 참여 캐시를 갱신합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -10915,7 +10998,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 050. RimKataPawnCombatState.DetachDodgeMovementPreservingVisual
 
-`private void DetachDodgeMovementPreservingVisual()` · [1.6 L1430](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1430) · [1.7 L1430](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1430)
+`private void DetachDodgeMovementPreservingVisual()` · [1.6 L1433](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1433) · [1.7 L1433](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1433)
 
 - **역할** 현재 작업이나 경로에서 회피 이동 소유권을 떼어내되 남은 시각 동작은 유지합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -10925,7 +11008,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 051. RimKataPawnCombatState.CancelFailedDodgeMovementStart
 
-`public void CancelFailedDodgeMovementStart()` · [1.6 L1452](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1452) · [1.7 L1452](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1452)
+`public void CancelFailedDodgeMovementStart()` · [1.6 L1455](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1455) · [1.7 L1455](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1455)
 
 - **역할** 시작 실패한 회피 이동과 기본 회피 시각 상태를 정리합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -10935,7 +11018,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 052. RimKataPawnCombatState.HoldDodgeLanding
 
-`public void HoldDodgeLanding()` · [1.6 L1468](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1468) · [1.7 L1468](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1468)
+`public void HoldDodgeLanding()` · [1.6 L1471](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1471) · [1.7 L1471](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1471)
 
 - **역할** 회피 이동 종료 후 남은 시각 시간을 유지하면서 착지 상태로 전환합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -10946,7 +11029,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 053. RimKataPawnCombatState.HoldStandardDodgeLanding
 
-`public void HoldStandardDodgeLanding()` · [1.6 L1489](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1489) · [1.7 L1489](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1489)
+`public void HoldStandardDodgeLanding()` · [1.6 L1492](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1492) · [1.7 L1492](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1492)
 
 - **역할** 일반 회피 도착 후 남은 회피 시간 또는 최소 착지 시간을 유지합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -10957,7 +11040,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 054. RimKataPawnCombatState.BeginAdditionalTumble
 
-`public void BeginAdditionalTumble()` · [1.6 L1509](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1509) · [1.7 L1509](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1509)
+`public void BeginAdditionalTumble()` · [1.6 L1512](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1512) · [1.7 L1512](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1512)
 
 - **역할** 추가 구르기의 방향·지속 시간을 시작하고 진행 중인 물리 회피에 연결합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -10967,7 +11050,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 055. RimKataPawnCombatState.ConvertDodgeMovementToCloseDodge
 
-`public void ConvertDodgeMovementToCloseDodge()` · [1.6 L1523](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1523) · [1.7 L1523](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1523)
+`public void ConvertDodgeMovementToCloseDodge()` · [1.6 L1526](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1526) · [1.7 L1526](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1526)
 
 - **역할** 물리 회피 이동을 끝내고 남은 지속 시간으로 근거리 회피 자세를 시작합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -10978,7 +11061,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 056. RimKataPawnCombatState.ClearDodgeMovementFields
 
-`private void ClearDodgeMovementFields()` · [1.6 L1534](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1534) · [1.7 L1534](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1534)
+`private void ClearDodgeMovementFields()` · [1.6 L1537](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1537) · [1.7 L1537](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1537)
 
 - **역할** 회피 이동의 핵심 상태와 원래 경로·소유 작업 복구 정보를 초기화합니다.
 - **호출받음** 직접 6곳 · 메서드 그룹 참조 0곳
@@ -10988,7 +11071,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 057. RimKataPawnCombatState.ClearDodgeMovementCoreFields
 
-`private void ClearDodgeMovementCoreFields()` · [1.6 L1543](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1543) · [1.7 L1543](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1543)
+`private void ClearDodgeMovementCoreFields()` · [1.6 L1546](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1546) · [1.7 L1546](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1546)
 
 - **역할** 회피 이동 활성·위치·진행률·방향·실패 비틀거림 값을 초기화합니다. 회피 이동이 끝나면 작업 참가 슬롯도 갱신하며 함께 진행 중인 반응 동작은 보존합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -10998,7 +11081,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 058. RimKataPawnCombatState.CancelDeflection
 
-`public void CancelDeflection()` · [1.6 L1560](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1560) · [1.7 L1560](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1560)
+`public void CancelDeflection()` · [1.6 L1563](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1563) · [1.7 L1563](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1563)
 
 - **역할** 무기 튕김과 공격자 회전 상태를 함께 취소합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -11008,7 +11091,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 059. RimKataPawnCombatState.EndDeflection
 
-`private void EndDeflection()` · [1.6 L1566](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1566) · [1.7 L1566](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1566)
+`private void EndDeflection()` · [1.6 L1569](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1569) · [1.7 L1569](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1569)
 
 - **역할** 무기 튕김 시간과 무기 참조를 지우고 시각 참여 캐시를 갱신합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -11018,7 +11101,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 060. RimKataPawnCombatState.CancelDeflectionSpin
 
-`public void CancelDeflectionSpin()` · [1.6 L1575](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1575) · [1.7 L1575](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1575)
+`public void CancelDeflectionSpin()` · [1.6 L1578](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1578) · [1.7 L1578](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1578)
 
 - **역할** 공격자 튕김 회전을 취소하고 무기 시각 참여 캐시를 갱신합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -11028,7 +11111,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 061. RimKataPawnCombatState.ClearDeflectionSpin
 
-`private void ClearDeflectionSpin()` · [1.6 L1581](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1581) · [1.7 L1581](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1581)
+`private void ClearDeflectionSpin()` · [1.6 L1584](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1584) · [1.7 L1584](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1584)
 
 - **역할** 튕김 회전의 시간·시작 각도·진행률·방향을 초기화합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -11038,7 +11121,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 062. RimKataPawnCombatState.CancelResponsePose
 
-`public void CancelResponsePose()` · [1.6 L1591](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1591) · [1.7 L1591](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1591)
+`public void CancelResponsePose()` · [1.6 L1594](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1594) · [1.7 L1594](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1594)
 
 - **역할** 대응 자세의 시간·각도·시선·무기 참조를 지우고 시각 참여 캐시를 갱신합니다.
 - **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
@@ -11048,7 +11131,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 063. RimKataPawnCombatState.TryGetLiveResponsePoseFocus
 
-`public bool TryGetLiveResponsePoseFocus(out LocalTargetInfo focus)` · [1.6 L1603](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1603) · [1.7 L1603](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1603)
+`public bool TryGetLiveResponsePoseFocus(out LocalTargetInfo focus)` · [1.6 L1606](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1606) · [1.7 L1606](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1606)
 
 - **역할** 현재 대응 자세의 표적이 같은 맵에서 여전히 유효한지 확인하여 반환합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -11058,7 +11141,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 064. RimKataPawnCombatState.BeginCloseDodge
 
-`public void BeginCloseDodge(int durationTicks)` · [1.6 L1633](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1633) · [1.7 L1633](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1633)
+`public void BeginCloseDodge(int durationTicks)` · [1.6 L1636](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1636) · [1.7 L1636](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1636)
 
 - **역할** 현재 기울기에 무작위 좌우 각도를 더해 근거리 회피 자세를 시작합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -11069,7 +11152,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 065. RimKataPawnCombatState.CancelCloseDodge
 
-`public void CancelCloseDodge()` · [1.6 L1644](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1644) · [1.7 L1644](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1644)
+`public void CancelCloseDodge()` · [1.6 L1647](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1647) · [1.7 L1647](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1647)
 
 - **역할** 근거리 회피의 시간·각도를 지우고 신체 시각 참여 캐시를 갱신합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -11079,7 +11162,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 066. RimKataPawnCombatState.EnterCloseCombat
 
-`public void EnterCloseCombat(Thing trigger)` · [1.6 L1653](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1653) · [1.7 L1653](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1653)
+`public void EnterCloseCombat(Thing trigger)` · [1.6 L1656](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1656) · [1.7 L1656](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1656)
 
 - **역할** 근접전을 유발한 대상 참조를 기록합니다.
 - **호출받음** 직접 5곳 · 메서드 그룹 참조 0곳
@@ -11089,7 +11172,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 067. RimKataPawnCombatState.TryGetLiveCloseCombatTrigger
 
-`public bool TryGetLiveCloseCombatTrigger(out Thing trigger)` · [1.6 L1659](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1659) · [1.7 L1659](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1659)
+`public bool TryGetLiveCloseCombatTrigger(out Thing trigger)` · [1.6 L1662](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1662) · [1.7 L1662](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1662)
 
 - **역할** 근접전 대상의 인접·생존·적대 또는 강제 공격 조건을 검사합니다.
 - **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
@@ -11100,7 +11183,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 068. RimKataPawnCombatState.CancelCloseCombat
 
-`public void CancelCloseCombat()` · [1.6 L1693](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1693) · [1.7 L1693](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1693)
+`public void CancelCloseCombat()` · [1.6 L1696](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1696) · [1.7 L1696](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1696)
 
 - **역할** 근접전을 유발한 대상 참조를 제거합니다. 근접 전투 트리거가 있던 상태의 발차기 관찰·기회만 지우며 이미 시작한 발차기 연출은 유지합니다.
 - **호출받음** 직접 7곳 · 메서드 그룹 참조 0곳
@@ -11110,7 +11193,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 069. RimKataPawnCombatState.VisualSnapshot
 
-`public RimKataVisualSnapshot VisualSnapshot()` · [1.6 L1699](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1699) · [1.7 L1699](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1699)
+`public RimKataVisualSnapshot VisualSnapshot()` · [1.6 L1702](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1702) · [1.7 L1702](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1702)
 
 - **역할** 현재 회피·구르기·무기 튕김·대응·근거리 회피를 렌더용 정규화 스냅샷으로 반환합니다.
 - **세부 동작** 넘어짐 각도·몸/무기 이동·구르기 방향과 엎드림을 제외한 넘어짐 레이어 여부를 스냅샷에 포함합니다. 날아 차기 실패의 Fallen 상태에는 보존된 focus도 포함하여 무기별 후보가 비어도 기존 적 조준을 이어갑니다.
@@ -11121,7 +11204,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 070. RimKataPawnCombatState.UpdateDraftedCooldown
 
-`public void UpdateDraftedCooldown()` · [1.6 L1750](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1750) · [1.7 L1750](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1750)
+`public void UpdateDraftedCooldown()` · [1.6 L1753](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1753) · [1.7 L1753](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1753)
 
 - **역할** 실제 경과 게임 틱만큼 징집 사격 대기 시간을 감소시킵니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -11131,7 +11214,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 071. RimKataPawnCombatState.CancelDraftedFire
 
-`public void CancelDraftedFire(bool clearCooldown = true)` · [1.6 L1779](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1779) · [1.7 L1779](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1779)
+`public void CancelDraftedFire(bool clearCooldown = true)` · [1.6 L1782](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1782) · [1.7 L1782](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1782)
 
 - **역할** 징집 사격 계획과 조준 상태를 취소하고 요청에 따라 남은 대기를 유지합니다.
 - **호출받음** 직접 12곳 · 메서드 그룹 참조 0곳
@@ -11141,7 +11224,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 072. RimKataPawnCombatState.ClearDraftedMovementSearchTracking
 
-`public void ClearDraftedMovementSearchTracking()` · [1.6 L1800](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1800) · [1.7 L1800](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1800)
+`public void ClearDraftedMovementSearchTracking()` · [1.6 L1803](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1803) · [1.7 L1803](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1803)
 
 - **역할** 징집 이동 탐색의 위치·허용·요격 깨우기·연속 사격·비틀거림 검사 기록을 초기화합니다.
 - **호출받음** 직접 13곳 · 메서드 그룹 참조 0곳
@@ -11151,7 +11234,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 073. RimKataPawnCombatState.QueueDraftedMovementSearchTrigger
 
-`public void QueueDraftedMovementSearchTrigger()` · [1.6 L1810](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1810) · [1.7 L1810](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1810)
+`public void QueueDraftedMovementSearchTrigger()` · [1.6 L1813](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1813) · [1.7 L1813](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1813)
 
 - **역할** 징집 이동에 따른 새 표적 탐색 요청을 예약합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -11161,7 +11244,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 074. RimKataPawnCombatState.ConsumeDraftedMovementSearchTrigger
 
-`public void ConsumeDraftedMovementSearchTrigger()` · [1.6 L1815](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1815) · [1.7 L1815](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1815)
+`public void ConsumeDraftedMovementSearchTrigger()` · [1.6 L1818](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1818) · [1.7 L1818](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1818)
 
 - **역할** 징집 이동 표적 탐색 요청을 소비합니다.
 - **호출받음** 직접 5곳 · 메서드 그룹 참조 0곳
@@ -11171,7 +11254,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 075. RimKataPawnCombatState.QueueIdleProjectileSearchTrigger
 
-`public void QueueIdleProjectileSearchTrigger()` · [1.6 L1820](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1820) · [1.7 L1820](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1820)
+`public void QueueIdleProjectileSearchTrigger()` · [1.6 L1823](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1823) · [1.7 L1823](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1823)
 
 - **역할** 유휴 상태에서 폭발 투사체 탐색을 시작할 요청을 예약합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -11181,7 +11264,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 076. RimKataPawnCombatState.ConsumeIdleProjectileSearchTrigger
 
-`public void ConsumeIdleProjectileSearchTrigger()` · [1.6 L1825](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1825) · [1.7 L1825](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1825)
+`public void ConsumeIdleProjectileSearchTrigger()` · [1.6 L1828](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1828) · [1.7 L1828](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1828)
 
 - **역할** 유휴 상태의 폭발 투사체 탐색 요청을 소비합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -11191,7 +11274,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 077. RimKataPawnCombatState.RefreshMovementFireContinuity
 
-`public void RefreshMovementFireContinuity()` · [1.6 L1830](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1830) · [1.7 L1830](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1830)
+`public void RefreshMovementFireContinuity()` · [1.6 L1833](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1833) · [1.7 L1833](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1833)
 
 - **역할** 현재 틱을 기준으로 이동 사격 연속성 유지 시간을 연장합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11201,7 +11284,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 078. RimKataPawnCombatState.CancelWeaponCycles
 
-`public void CancelWeaponCycles()` · [1.6 L1841](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1841) · [1.7 L1841](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1841)
+`public void CancelWeaponCycles()` · [1.6 L1844](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1844) · [1.7 L1844](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1844)
 
 - **역할** 주·보조 무기 주기와 공통 탐색·교전·근거리 요청·후속 작업 연속성을 초기화합니다.
 - **호출받음** 직접 5곳 · 메서드 그룹 참조 0곳
@@ -11211,7 +11294,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 079. RimKataPawnCombatState.ResetCandidateSaturationExpansion
 
-`public void ResetCandidateSaturationExpansion(bool clearOverrides)` · [1.6 L1862](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1862) · [1.7 L1862](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1862)
+`public void ResetCandidateSaturationExpansion(bool clearOverrides)` · [1.6 L1865](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1865) · [1.7 L1865](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1865)
 
 - **역할** 후보 포화 확장 사용 상태를 초기화하고 선택적으로 무기별 후보 한도 재정의를 지웁니다.
 - **호출받음** 직접 15곳 · 메서드 그룹 참조 0곳
@@ -11221,7 +11304,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 080. RimKataPawnCombatState.QueueDedicatedFollowupJob
 
-`public void QueueDedicatedFollowupJob(Thing target, Job sourceJob)` · [1.6 L1882](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1882) · [1.7 L1882](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1882)
+`public void QueueDedicatedFollowupJob(Thing target, Job sourceJob)` · [1.6 L1885](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1885) · [1.7 L1885](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1885)
 
 - **역할** 현재 작업의 강제 공격·무력화 표적 허용 정보를 보존하여 전용 후속 공격 작업을 예약합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11231,7 +11314,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 081. RimKataPawnCombatState.ClearDedicatedFollowupJobRequest
 
-`public void ClearDedicatedFollowupJobRequest()` · [1.6 L1908](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1908) · [1.7 L1908](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1908)
+`public void ClearDedicatedFollowupJobRequest()` · [1.6 L1911](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1911) · [1.7 L1911](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1911)
 
 - **역할** 전용 후속 공격 작업 예약의 표적·원본 작업·명령 조건을 초기화합니다.
 - **호출받음** 직접 9곳 · 메서드 그룹 참조 0곳
@@ -11241,7 +11324,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 082. RimKataPawnCombatState.NotifyIncomingThreat
 
-`public void NotifyIncomingThreat(Pawn attacker)` · [1.6 L1918](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1918) · [1.7 L1918](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1918)
+`public void NotifyIncomingThreat(Pawn attacker)` · [1.6 L1921](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1921) · [1.7 L1921](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1921)
 
 - **역할** 공격해 오는 폰과 위협 유지 유예 시간을 기록합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -11251,7 +11334,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 083. RimKataPawnCombatState.RequestCloseAttack
 
-`public void RequestCloseAttack(Thing target, bool fromAttackGizmo = false)` · [1.6 L1924](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1924) · [1.7 L1924](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1924)
+`public void RequestCloseAttack(Thing target, bool fromAttackGizmo = false)` · [1.6 L1927](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1927) · [1.7 L1927](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1927)
 
 - **역할** 근거리 공격 표적과 명령 출처를 기록하고 근접전 상태로 진입합니다.
 - **호출받음** 직접 7곳 · 메서드 그룹 참조 0곳
@@ -11261,7 +11344,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 084. RimKataPawnCombatState.RequestPlayerRush
 
-`public void RequestPlayerRush(Thing target)` · [1.6 L1937](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1937) · [1.7 L1937](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1937)
+`public void RequestPlayerRush(Thing target)` · [1.6 L1940](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1940) · [1.7 L1940](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1940)
 
 - **역할** 플레이어 돌진 요청의 표적과 공격 명령 출처를 기록합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11271,7 +11354,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 085. RimKataPawnCombatState.IsPlayerRushRequestFor
 
-`public bool IsPlayerRushRequestFor(Thing target)` · [1.6 L1943](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1943) · [1.7 L1943](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1943)
+`public bool IsPlayerRushRequestFor(Thing target)` · [1.6 L1946](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1946) · [1.7 L1946](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1946)
 
 - **역할** 현재 강제 RimKata 공격 작업이 지정 대상에 대한 플레이어 돌진 요청인지 확인합니다.
 - **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
@@ -11281,7 +11364,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 086. RimKataPawnCombatState.TryGetForcedAttackRequestContext
 
-`public bool TryGetForcedAttackRequestContext(Thing target, out bool playerForced, out bool killIncappedTarget)` · [1.6 L1954](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1954) · [1.7 L1954](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1954)
+`public bool TryGetForcedAttackRequestContext(Thing target, out bool playerForced, out bool killIncappedTarget)` · [1.6 L1957](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1957) · [1.7 L1957](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1957)
 
 - **역할** 현재 근접·정지 사격·RimKata 공격 작업에서 지정 표적의 강제 공격과 무력화 허용 문맥을 구합니다.
 - **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
@@ -11291,7 +11374,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 087. RimKataPawnCombatState.ClearCloseAttackRequest
 
-`public void ClearCloseAttackRequest()` · [1.6 L1979](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1979) · [1.7 L1979](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1979)
+`public void ClearCloseAttackRequest()` · [1.6 L1982](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1982) · [1.7 L1982](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1982)
 
 - **역할** 근거리 공격 요청의 표적과 공격 명령 출처를 지웁니다.
 - **호출받음** 직접 5곳 · 메서드 그룹 참조 0곳
@@ -11301,7 +11384,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 088. RimKataPawnCombatState.IsIncomingThreatActive
 
-`private bool IsIncomingThreatActive()` · [1.6 L1985](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1985) · [1.7 L1985](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1985)
+`private bool IsIncomingThreatActive()` · [1.6 L1988](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:1988) · [1.7 L1988](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:1988)
 
 - **역할** 공격자의 유효성·적대·유예 시간·현재 조준과 작업을 검사하여 받은 위협의 유지 여부를 판정합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -11311,7 +11394,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 089. RimKataPawnCombatState.IsCloseAttackRequestActive
 
-`private bool IsCloseAttackRequestActive()` · [1.6 L2018](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2018) · [1.7 L2018](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2018)
+`private bool IsCloseAttackRequestActive()` · [1.6 L2021](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2021) · [1.7 L2021](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2021)
 
 - **역할** 표적 상태와 현재 강제 돌진·인접 적대 공격 조건으로 근거리 요청의 유효성을 검사합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -11322,7 +11405,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 090. RimKataPawnCombatState.CancelOffenseForFire
 
-`public void CancelOffenseForFire()` · [1.6 L2048](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2048) · [1.7 L2048](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2048)
+`public void CancelOffenseForFire()` · [1.6 L2051](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2051) · [1.7 L2051](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2051)
 
 - **역할** 화재 상태에서 공격 주기와 이동 복귀를 취소하고 이미 시작된 방어 시각 효과는 유지합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -11333,7 +11416,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 091. RimKataMapComponent.PendingProjectileValidation.ExposeData
 
-`public void ExposeData()` · [1.6 L2077](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2077) · [1.7 L2077](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2077)
+`public void ExposeData()` · [1.6 L2080](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2080) · [1.7 L2080](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2080)
 
 - **역할** 투사체 지연 검증의 예정 틱·회피 대상·회피 여부를 저장·복원합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -11343,7 +11426,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 092. RimKataMapComponent.CanTrackExplosives
 
-`internal static bool CanTrackExplosives(Map map)` · [1.6 L2147](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2147) · [1.7 L2147](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2147)
+`internal static bool CanTrackExplosives(Map map)` · [1.6 L2150](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2150) · [1.7 L2150](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2150)
 
 - **역할** 폭발체 요격 기능을 쓸 수 있고 지도에 자격자가 있을 때만 폭발탄 추적을 허용합니다.
 - **호출받음** 직접 7곳 · 메서드 그룹 참조 0곳
@@ -11353,7 +11436,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 093. RimKataMapComponent.CanRegisterExplosive
 
-`private bool CanRegisterExplosive()` · [1.6 L2151](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2151) · [1.7 L2151](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2151)
+`private bool CanRegisterExplosive()` · [1.6 L2154](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2154) · [1.7 L2154](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2154)
 
 - **역할** 지금 폭발탄을 등록할 수 없으면 최초 목록 재확인이 필요하다고 표시합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -11363,7 +11446,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 094. RimKataMapComponent.NotifyCEProjectileChanged
 
-`internal void NotifyCEProjectileChanged()` · [1.6 L2159](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2159) · [1.7 L2159](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2159)
+`internal void NotifyCEProjectileChanged()` · [1.6 L2162](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2162) · [1.7 L2162](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2162)
 
 - **역할** 폭발탄 추적이 가능한 지도에서 요격 대응자 순회를 요청합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -11373,7 +11456,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 095. RimKataMapComponent.FinalizeInit
 
-`public override void FinalizeInit()` · [1.6 L2177](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2177) · [1.7 L2177](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2177)
+`public override void FinalizeInit()` · [1.6 L2180](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2180) · [1.7 L2180](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2180)
 
 - **역할** 맵 초기화 시 자격·날씨·전투 및 투사체 인덱스를 복구하고 투사체 사건을 구독합니다. 로드 복원 끝에 기존 자격자 목록의 날아 차기 접근 관계를 한 번 재구성합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -11384,7 +11467,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 096. RimKataMapComponent.MapRemoved
 
-`public override void MapRemoved()` · [1.6 L2204](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2204) · [1.7 L2204](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2204)
+`public override void MapRemoved()` · [1.6 L2207](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2207) · [1.7 L2207](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2207)
 
 - **역할** 지도가 사라지면 접근 감시와 자격·전투·자세·투사체의 등록 및 연출 자료를 해당 지도 범위에서 해제합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -11395,7 +11478,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 097. RimKataMapComponent.ExposeData
 
-`public override void ExposeData()` · [1.6 L2245](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2245) · [1.7 L2245](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2245)
+`public override void ExposeData()` · [1.6 L2248](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2248) · [1.7 L2248](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2248)
 
 - **역할** 맵의 폰 전투 상태와 투사체 추적·요격·지연 검증을 저장·복원하고 인덱스를 재구성합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -11406,7 +11489,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 098. RimKataMapComponent.MapComponentTick
 
-`public override void MapComponentTick()` · [1.6 L2327](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2327) · [1.7 L2327](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2327)
+`public override void MapComponentTick()` · [1.6 L2330](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2330) · [1.7 L2330](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2330)
 
 - **역할** 예정된 자격 갱신과 투사체 처리를 진행하고 전투 상태와 지면 자세 참가자를 각각 갱신한 뒤 실제 교전 여부를 휴면 감시에 알립니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -11417,7 +11500,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 099. RimKataMapComponent.KickCooldownUntil
 
-`internal int KickCooldownUntil(Pawn pawn)` · [1.6 L2438](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2438) · [1.7 L2438](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2438)
+`internal int KickCooldownUntil(Pawn pawn)` · [1.6 L2441](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2441) · [1.7 L2441](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2441)
 
 - **역할** 발차기 재사용이 가능해지는 틱을 읽고 이미 만료된 폰의 기록은 제거합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11427,7 +11510,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 100. RimKataMapComponent.RememberKickCooldown
 
-`internal void RememberKickCooldown(Pawn pawn, int until)` · [1.6 L2446](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2446) · [1.7 L2446](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2446)
+`internal void RememberKickCooldown(Pawn pawn, int until)` · [1.6 L2449](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2449) · [1.7 L2449](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2449)
 
 - **역할** 앞으로 남은 발차기 대기 시간만 폰별 종료 틱으로 보존합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -11437,7 +11520,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 101. RimKataMapComponent.RegisterGroundPose
 
-`internal void RegisterGroundPose(RimKataPawnCombatState state)` · [1.6 L2452](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2452) · [1.7 L2452](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2452)
+`internal void RegisterGroundPose(RimKataPawnCombatState state)` · [1.6 L2455](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2455) · [1.7 L2455](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2455)
 
 - **역할** 시작 사건의 연출 상태만 별도 갱신 목록에 중복 없이 추가합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11447,7 +11530,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 102. RimKataMapComponent.UnregisterGroundPose
 
-`internal void UnregisterGroundPose(RimKataPawnCombatState state)` · [1.6 L2457](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2457) · [1.7 L2457](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2457)
+`internal void UnregisterGroundPose(RimKataPawnCombatState state)` · [1.6 L2460](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2460) · [1.7 L2460](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2460)
 
 - **역할** 끝난 연출 상태를 별도 갱신 목록에서 제거합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -11457,7 +11540,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 103. RimKataMapComponent.RegisterCloseProjectile
 
-`internal void RegisterCloseProjectile(RimKataCloseProjectileState shot)` · [1.6 L2460](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2460) · [1.7 L2460](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2460)
+`internal void RegisterCloseProjectile(RimKataCloseProjectileState shot)` · [1.6 L2463](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2463) · [1.7 L2463](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2463)
 
 - **역할** 유효한 근거리 발사체의 판정 상태를 목록과 투사체 인덱스에 등록합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -11467,7 +11550,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 104. RimKataMapComponent.CloseShotFor
 
-`internal RimKataCloseProjectileState CloseShotFor(Projectile projectile)` · [1.6 L2483](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2483) · [1.7 L2483](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2483)
+`internal RimKataCloseProjectileState CloseShotFor(Projectile projectile)` · [1.6 L2486](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2486) · [1.7 L2486](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2486)
 
 - **역할** 투사체에 연결된 근거리 발사 판정 상태를 조회합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11477,7 +11560,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 105. RimKataMapComponent.RebuildCloseProjectileIndex
 
-`private void RebuildCloseProjectileIndex(bool pruneInvalid)` · [1.6 L2497](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2497) · [1.7 L2497](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2497)
+`private void RebuildCloseProjectileIndex(bool pruneInvalid)` · [1.6 L2500](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2500) · [1.7 L2500](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2500)
 
 - **역할** 근거리 발사체 인덱스를 재구성하고 중복·무효 참조를 정리합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -11487,7 +11570,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 106. RimKataMapComponent.RegisterLaunchedRangedProjectile
 
-`internal void RegisterLaunchedRangedProjectile(Projectile projectile, Pawn target, bool preventDirectHit = false)` · [1.6 L2520](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2520) · [1.7 L2520](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2520)
+`internal void RegisterLaunchedRangedProjectile(Projectile projectile, Pawn target, bool preventDirectHit = false)` · [1.6 L2523](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2523) · [1.7 L2523](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2523)
 
 - **역할** 발사된 원거리 투사체와 대상을 추적 목록에 등록하거나 직접 명중 차단 상태를 보완합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -11497,7 +11580,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 107. RimKataMapComponent.PreventsDirectProjectileHit
 
-`internal bool PreventsDirectProjectileHit(Projectile projectile, Pawn target)` · [1.6 L2557](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2557) · [1.7 L2557](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2557)
+`internal bool PreventsDirectProjectileHit(Projectile projectile, Pawn target)` · [1.6 L2560](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2560) · [1.7 L2560](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2560)
 
 - **역할** 특정 투사체가 해당 폰에게 직접 명중하지 못하도록 기록되어 있는지 확인합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11507,7 +11590,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 108. RimKataMapComponent.MarkCurrentRangedProjectilesAvoided
 
-`internal bool MarkCurrentRangedProjectilesAvoided(Pawn target)` · [1.6 L2567](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2567) · [1.7 L2567](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2567)
+`internal bool MarkCurrentRangedProjectilesAvoided(Pawn target)` · [1.6 L2570](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2570) · [1.7 L2570](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2570)
 
 - **역할** 추가 회피 시 이미 날아오거나 검증 대기 중인 해당 대상의 투사체들을 회피 처리합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -11517,7 +11600,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 109. RimKataMapComponent.WasRangedProjectileAvoided
 
-`internal bool WasRangedProjectileAvoided(Projectile projectile, Pawn target)` · [1.6 L2628](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2628) · [1.7 L2628](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2628)
+`internal bool WasRangedProjectileAvoided(Projectile projectile, Pawn target)` · [1.6 L2631](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2631) · [1.7 L2631](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2631)
 
 - **역할** 이미 회피한 탄환과 대상의 일치를 기존 기록을 제거하지 않고 확인합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11527,7 +11610,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 110. RimKataMapComponent.TryConsumeAvoidedRangedProjectile
 
-`internal bool TryConsumeAvoidedRangedProjectile(Projectile projectile, Pawn target, out bool suppressJobNotification)` · [1.6 L2638](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2638) · [1.7 L2638](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2638)
+`internal bool TryConsumeAvoidedRangedProjectile(Projectile projectile, Pawn target, out bool suppressJobNotification)` · [1.6 L2641](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2641) · [1.7 L2641](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2641)
 
 - **역할** 해당 투사체와 폰의 기록된 회피 결과를 한 번 소비하고 작업 피해 알림 억제 여부를 반환합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11538,7 +11621,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 111. RimKataMapComponent.NotifyRangedProjectileImpactFinished
 
-`internal void NotifyRangedProjectileImpactFinished(Projectile projectile)` · [1.6 L2666](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2666) · [1.7 L2666](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2666)
+`internal void NotifyRangedProjectileImpactFinished(Projectile projectile)` · [1.6 L2669](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2669) · [1.7 L2669](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2669)
 
 - **역할** 투사체 충돌 완료 후 근거리·원거리 추적을 정리하되 빗나감 비행이 재개된 직접 명중 차단 기록은 유지합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -11549,7 +11632,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 112. RimKataMapComponent.RebuildTrackedRangedProjectileIndex
 
-`private void RebuildTrackedRangedProjectileIndex(bool pruneInvalid)` · [1.6 L2698](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2698) · [1.7 L2698](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2698)
+`private void RebuildTrackedRangedProjectileIndex(bool pruneInvalid)` · [1.6 L2701](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2701) · [1.7 L2701](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2701)
 
 - **역할** 원거리 투사체 추적 인덱스를 재구성하고 중복·무효 투사체와 대상을 정리합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -11559,7 +11642,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 113. RimKataMapComponent.RemoveTrackedRangedProjectile
 
-`private void RemoveTrackedRangedProjectile(RimKataTrackedRangedProjectile tracked)` · [1.6 L2737](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2737) · [1.7 L2737](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2737)
+`private void RemoveTrackedRangedProjectile(RimKataTrackedRangedProjectile tracked)` · [1.6 L2740](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2740) · [1.7 L2740](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2740)
 
 - **역할** 원거리 투사체 추적 객체를 목록과 인덱스에서 제거합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -11569,7 +11652,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 114. RimKataMapComponent.RemoveTrackedRangedProjectileAt
 
-`private void RemoveTrackedRangedProjectileAt(int index)` · [1.6 L2750](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2750) · [1.7 L2750](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2750)
+`private void RemoveTrackedRangedProjectileAt(int index)` · [1.6 L2753](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2753) · [1.7 L2753](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2753)
 
 - **역할** 지정 인덱스의 원거리 투사체 추적을 목록과 인덱스에서 제거합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11579,7 +11662,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 115. RimKataMapComponent.RegisterInterceptionShot
 
-`internal void RegisterInterceptionShot(Projectile shot, Thing target)` · [1.6 L2763](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2763) · [1.7 L2763](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2763)
+`internal void RegisterInterceptionShot(Projectile shot, Thing target)` · [1.6 L2766](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2766) · [1.7 L2766](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2766)
 
 - **역할** 요격 발사체와 목표 투사체를 연결하고 발사체·표적 양방향 인덱스를 갱신합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11590,7 +11673,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 116. RimKataMapComponent.TryTakeInterceptionTarget
 
-`internal bool TryTakeInterceptionTarget(Projectile shot, out Thing target)` · [1.6 L2797](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2797) · [1.7 L2797](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2797)
+`internal bool TryTakeInterceptionTarget(Projectile shot, out Thing target)` · [1.6 L2800](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2800) · [1.7 L2800](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2800)
 
 - **역할** 요격 발사체의 목표를 반환하면서 해당 연결을 한 번 소비합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11601,7 +11684,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 117. RimKataMapComponent.RebuildInterceptionShotLinkIndex
 
-`private void RebuildInterceptionShotLinkIndex(bool pruneInvalid)` · [1.6 L2823](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2823) · [1.7 L2823](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2823)
+`private void RebuildInterceptionShotLinkIndex(bool pruneInvalid)` · [1.6 L2826](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2826) · [1.7 L2826](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2826)
 
 - **역할** 저장된 요격 연결의 양방향 인덱스를 재구성하고 중복·무효 항목을 제거합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -11612,7 +11695,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 118. RimKataMapComponent.RemoveInterceptionShotLink
 
-`private void RemoveInterceptionShotLink(Projectile shot)` · [1.6 L2864](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2864) · [1.7 L2864](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2864)
+`private void RemoveInterceptionShotLink(Projectile shot)` · [1.6 L2867](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2867) · [1.7 L2867](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2867)
 
 - **역할** 요격 발사체에 해당하는 연결을 찾아 제거합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11623,7 +11706,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 119. RimKataMapComponent.RemoveInterceptionShotLink
 
-`private void RemoveInterceptionShotLink(RimKataInterceptionShotLink link)` · [1.6 L2877](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2877) · [1.7 L2877](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2877)
+`private void RemoveInterceptionShotLink(RimKataInterceptionShotLink link)` · [1.6 L2880](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2880) · [1.7 L2880](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2880)
 
 - **역할** 요격 연결을 목록과 발사체·표적 양방향 인덱스에서 제거합니다.
 - **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
@@ -11633,7 +11716,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 120. RimKataMapComponent.RemoveInterceptionLinksForTarget
 
-`private void RemoveInterceptionLinksForTarget(Thing target)` · [1.6 L2901](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2901) · [1.7 L2901](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2901)
+`private void RemoveInterceptionLinksForTarget(Thing target)` · [1.6 L2904](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2904) · [1.7 L2904](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2904)
 
 - **역할** 특정 목표 투사체로 향하는 모든 요격 연결을 제거합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11644,7 +11727,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 121. RimKataMapComponent.AddInterceptionTargetIndex
 
-`private void AddInterceptionTargetIndex(RimKataInterceptionShotLink link)` · [1.6 L2918](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2918) · [1.7 L2918](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2918)
+`private void AddInterceptionTargetIndex(RimKataInterceptionShotLink link)` · [1.6 L2921](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2921) · [1.7 L2921](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2921)
 
 - **역할** 목표 투사체에서 자신을 향하는 요격 연결 목록을 조회할 역방향 인덱스를 추가합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -11654,7 +11737,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 122. RimKataMapComponent.SubscribeProjectileEvents
 
-`private void SubscribeProjectileEvents()` · [1.6 L2938](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2938) · [1.7 L2938](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2938)
+`private void SubscribeProjectileEvents()` · [1.6 L2941](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2941) · [1.7 L2941](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2941)
 
 - **역할** 맵의 물건 생성·제거 사건에 투사체 추적 알림을 연결합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11664,7 +11747,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 123. RimKataMapComponent.UnsubscribeProjectileEvents
 
-`private void UnsubscribeProjectileEvents()` · [1.6 L2950](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2950) · [1.7 L2950](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2950)
+`private void UnsubscribeProjectileEvents()` · [1.6 L2953](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2953) · [1.7 L2953](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2953)
 
 - **역할** 맵의 물건 생성·제거 사건에서 투사체 추적 알림을 해제합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11674,7 +11757,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 124. RimKataMapComponent.NotifyThingSpawned
 
-`private void NotifyThingSpawned(Thing thing)` · [1.6 L2962](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2962) · [1.7 L2962](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2962)
+`private void NotifyThingSpawned(Thing thing)` · [1.6 L2965](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2965) · [1.7 L2965](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2965)
 
 - **역할** 폭발 반경이 있고 요격 추적 조건을 만족하는 새 투사체만 발사 정보가 채워지는 다음 틱에 검증하도록 등록합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 2곳
@@ -11685,7 +11768,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 125. RimKataMapComponent.NotifyThingDespawned
 
-`private void NotifyThingDespawned(Thing thing)` · [1.6 L2980](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2980) · [1.7 L2980](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2980)
+`private void NotifyThingDespawned(Thing thing)` · [1.6 L2983](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:2983) · [1.7 L2983](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:2983)
 
 - **역할** 투사체 제거 시 요격 연결·검증·활성 목록을 정리하고 충돌 중이 아니면 남은 추적도 제거합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 2곳
@@ -11696,7 +11779,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 126. RimKataMapComponent.RegisterLaunchedExplosiveProjectile
 
-`internal void RegisterLaunchedExplosiveProjectile(Projectile projectile)` · [1.6 L3007](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3007) · [1.7 L3007](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3007)
+`internal void RegisterLaunchedExplosiveProjectile(Projectile projectile)` · [1.6 L3010](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3010) · [1.7 L3010](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3010)
 
 - **역할** 발사자와 비행 상태가 유효한 폭발 투사체를 활성 요격 목록에 등록하고 탐색 순회를 요청합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11707,7 +11790,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 127. RimKataMapComponent.RegisterExplosiveDodge
 
-`internal void RegisterExplosiveDodge(Projectile projectile)` · [1.6 L3031](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3031) · [1.7 L3031](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3031)
+`internal void RegisterExplosiveDodge(Projectile projectile)` · [1.6 L3034](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3034) · [1.7 L3034](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3034)
 
 - **역할** 해당 지도에서 폭발탄을 피할 표적이 확인되면 다음 틱의 회피 검증을 예약합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11717,7 +11800,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 128. RimKataMapComponent.DeferImpactForExplosiveDodge
 
-`internal bool DeferImpactForExplosiveDodge(Projectile projectile, Thing hitThing, bool blockedByShield)` · [1.6 L3046](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3046) · [1.7 L3046](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3046)
+`internal bool DeferImpactForExplosiveDodge(Projectile projectile, Thing hitThing, bool blockedByShield)` · [1.6 L3049](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3049) · [1.7 L3049](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3049)
 
 - **역할** 목표에 너무 빨리 도달한 폭발 투사체 충돌을 예약 회피 시점까지 미루고 다른 장애물 충돌은 그대로 둡니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11728,7 +11811,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 129. RimKataMapComponent.TickProjectileScheduler
 
-`private void TickProjectileScheduler()` · [1.6 L3074](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3074) · [1.7 L3074](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3074)
+`private void TickProjectileScheduler()` · [1.6 L3077](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3077) · [1.7 L3077](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3077)
 
 - **역할** 예약한 회피를 먼저 검사하고 요격 추적이 가능할 때만 폭발탄 이동을 확인하며 틱마다 대응 후보 한 명까지 탐색을 요청합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11739,7 +11822,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 130. RimKataMapComponent.ValidatePendingProjectiles
 
-`private void ValidatePendingProjectiles(int currentTick)` · [1.6 L3146](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3146) · [1.7 L3146](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3146)
+`private void ValidatePendingProjectiles(int currentTick)` · [1.6 L3149](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3149) · [1.7 L3149](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3149)
 
 - **역할** 예약 시각이 된 개별 회피를 처리한 뒤 요격 가능 여부를 별도로 판단해 새 폭발탄이 등록되면 대응자 탐색을 요청합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11750,7 +11833,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 131. RimKataMapComponent.RefreshActiveExplosiveProjectiles
 
-`private void RefreshActiveExplosiveProjectiles()` · [1.6 L3202](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3202) · [1.7 L3202](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3202)
+`private void RefreshActiveExplosiveProjectiles()` · [1.6 L3205](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3205) · [1.7 L3205](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3205)
 
 - **역할** 맵의 현재 폭발 투사체에서 활성 목록과 위치 기록을 재구성합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11761,7 +11844,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 132. RimKataMapComponent.DetectExplosiveProjectileCellChanges
 
-`private void DetectExplosiveProjectileCellChanges()` · [1.6 L3223](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3223) · [1.7 L3223](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3223)
+`private void DetectExplosiveProjectileCellChanges()` · [1.6 L3226](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3226) · [1.7 L3226](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3226)
 
 - **역할** 활성 폭발 투사체의 셀 이동을 감지하여 요격 탐색 순회를 요청합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11772,7 +11855,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 133. RimKataMapComponent.RequestProjectileWakeTraversal
 
-`private void RequestProjectileWakeTraversal()` · [1.6 L3257](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3257) · [1.7 L3257](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3257)
+`private void RequestProjectileWakeTraversal()` · [1.6 L3260](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3260) · [1.7 L3260](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3260)
 
 - **역할** 요격 탐색 순회를 시작하거나 진행 중 순회가 끝난 뒤 다시 돌도록 표시합니다.
 - **호출받음** 직접 5곳 · 메서드 그룹 참조 0곳
@@ -11782,7 +11865,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 134. RimKataMapComponent.StartProjectileWakeTraversal
 
-`private void StartProjectileWakeTraversal()` · [1.6 L3268](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3268) · [1.7 L3268](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3268)
+`private void StartProjectileWakeTraversal()` · [1.6 L3271](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3271) · [1.7 L3271](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3271)
 
 - **역할** 해당 지도에 등록된 자격자 중 유휴 상태에서 투사체에 대응할 수 있는 폰을 선별합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -11793,7 +11876,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 135. RimKataMapComponent.CanPotentiallyWakeForProjectile
 
-`private bool CanPotentiallyWakeForProjectile(Pawn pawn)` · [1.6 L3286](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3286) · [1.7 L3286](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3286)
+`private bool CanPotentiallyWakeForProjectile(Pawn pawn)` · [1.6 L3289](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3289) · [1.7 L3289](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3289)
 
 - **역할** 즉시 대응할 수 있고 어느 쪽 무기도 점사 중이 아닌 폰만 두 무기의 최대 사거리로 적대 투사체를 찾습니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11804,7 +11887,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 136. RimKataMapComponent.HasHostileProjectileInRange
 
-`internal bool HasHostileProjectileInRange(Pawn pawn, float rangeSquared)` · [1.6 L3329](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3329) · [1.7 L3329](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3329)
+`internal bool HasHostileProjectileInRange(Pawn pawn, float rangeSquared)` · [1.6 L3332](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3332) · [1.7 L3332](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3332)
 
 - **역할** 활성 목록에서 지정 범위 안의 유효 적대 폭발 투사체가 있는지 확인합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11815,7 +11898,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 137. RimKataMapComponent.PotentialProjectileWakeRange
 
-`private static float PotentialProjectileWakeRange(Pawn pawn, ThingWithComps weapon, Verb verb)` · [1.6 L3349](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3349) · [1.7 L3349](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3349)
+`private static float PotentialProjectileWakeRange(Pawn pawn, ThingWithComps weapon, Verb verb)` · [1.6 L3352](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3352) · [1.7 L3352](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3352)
 
 - **역할** 폰과 무기 Verb의 유휴 요격 깨우기 사거리를 공통 계산에 위임합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -11825,7 +11908,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 138. RimKataMapComponent.TryGetValidHostileProjectile
 
-`internal bool TryGetValidHostileProjectile(Pawn pawn, Verb verb, float rangeSquared, out Thing candidate)` · [1.6 L3360](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3360) · [1.7 L3360](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3360)
+`internal bool TryGetValidHostileProjectile(Pawn pawn, Verb verb, float rangeSquared, out Thing candidate)` · [1.6 L3363](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3363) · [1.7 L3363](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3363)
 
 - **역할** 지정 무기로 사거리·사선·예상 궤적 조건을 만족하는 적대 폭발 투사체 하나를 찾습니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -11835,7 +11918,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 139. RimKataMapComponent.AppendValidHostileProjectiles
 
-`internal void AppendValidHostileProjectiles(Pawn pawn, Verb verb, float rangeSquared, List<Thing> destination)` · [1.6 L3398](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3398) · [1.7 L3398](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3398)
+`internal void AppendValidHostileProjectiles(Pawn pawn, Verb verb, float rangeSquared, List<Thing> destination)` · [1.6 L3401](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3401) · [1.7 L3401](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3401)
 
 - **역할** 지정 무기로 실제 요격 가능한 적대 폭발 투사체들을 중복 없이 후보 목록에 추가합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11846,7 +11929,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 140. RimKataMapComponent.ClearProjectileScheduler
 
-`private void ClearProjectileScheduler(bool clearPending = true)` · [1.6 L3430](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3430) · [1.7 L3430](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3430)
+`private void ClearProjectileScheduler(bool clearPending = true)` · [1.6 L3433](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3433) · [1.7 L3433](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3433)
 
 - **역할** 투사체 검증·활성 목록·위치·깨우기 순회 상태를 정리하고 선택적으로 예약 검증을 유지합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -11856,7 +11939,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 141. RimKataMapComponent.RefreshWeatherRangeRevision
 
-`internal void RefreshWeatherRangeRevision(bool force = false)` · [1.6 L3443](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3443) · [1.7 L3443](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3443)
+`internal void RefreshWeatherRangeRevision(bool force = false)` · [1.6 L3446](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3446) · [1.7 L3446](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3446)
 
 - **역할** 틱당 한 번 날씨 사거리 상한 변화를 감지하여 사거리 캐시 리비전을 갱신합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -11866,7 +11949,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 142. RimKataMapComponent.ScheduleDraftedMeleeThreatClear
 
-`public void ScheduleDraftedMeleeThreatClear(Pawn pawn)` · [1.6 L3478](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3478) · [1.7 L3478](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3478)
+`public void ScheduleDraftedMeleeThreatClear(Pawn pawn)` · [1.6 L3481](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3481) · [1.7 L3481](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3481)
 
 - **역할** 해당 맵의 폰에게 전투 상태를 마련하고 다음 틱 근접 위협 해제를 예약합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11876,7 +11959,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 143. RimKataMapComponent.RequestTemporaryInactivityUpdate
 
-`internal void RequestTemporaryInactivityUpdate(Pawn pawn, bool inactive)` · [1.6 L3488](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3488) · [1.7 L3488](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3488)
+`internal void RequestTemporaryInactivityUpdate(Pawn pawn, bool inactive)` · [1.6 L3491](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3491) · [1.7 L3491](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3491)
 
 - **역할** 기존 폰 전투 상태에 일시 비활성을 반영하고 새 비활성 진입의 공격 정리를 예약합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11886,7 +11969,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 144. RimKataMapComponent.GetState
 
-`public RimKataPawnCombatState GetState(Pawn pawn, bool createIfMissing)` · [1.6 L3510](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3510) · [1.7 L3510](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3510)
+`public RimKataPawnCombatState GetState(Pawn pawn, bool createIfMissing)` · [1.6 L3513](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3513) · [1.7 L3513](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3513)
 
 - **역할** 폰의 전투 상태를 조회하고 요청 시 상태·소유자·존재 캐시·비활성 상태를 생성합니다.
 - **호출받음** 직접 65곳 · 메서드 그룹 참조 0곳
@@ -11897,7 +11980,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 145. RimKataMapComponent.IsDualEngagementActive
 
-`internal bool IsDualEngagementActive(Pawn pawn)` · [1.6 L3543](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3543) · [1.7 L3543](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3543)
+`internal bool IsDualEngagementActive(Pawn pawn)` · [1.6 L3546](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3546) · [1.7 L3546](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3546)
 
 - **역할** 해당 맵의 폰이 이중 무기 교전 중인지 기존 상태에서 확인합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -11907,7 +11990,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 146. RimKataMapComponent.RebuildStateIndex
 
-`private void RebuildStateIndex()` · [1.6 L3559](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3559) · [1.7 L3559](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3559)
+`private void RebuildStateIndex()` · [1.6 L3562](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3562) · [1.7 L3562](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3562)
 
 - **역할** 저장된 폰 상태를 기준으로 지도별 소유자와 작업·전투·자세·장비 연출의 조회 자료를 다시 연결합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -11918,7 +12001,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 147. RimKataMapComponent.RemoveStateAt
 
-`private void RemoveStateAt(int index)` · [1.6 L3595](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3595) · [1.7 L3595](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3595)
+`private void RemoveStateAt(int index)` · [1.6 L3598](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3598) · [1.7 L3598](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3598)
 
 - **역할** 전투 목록에서 폰 상태를 제거하며 반응 동작·발차기·지면 자세·작업 제어와 그 상태를 참조하는 표시 자료를 해제합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -11929,7 +12012,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 148. RimKataMapComponent.BeginRangedDodgeWindow
 
-`public void BeginRangedDodgeWindow(Pawn pawn, int durationTicks)` · [1.6 L3621](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3621) · [1.7 L3621](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3621)
+`public void BeginRangedDodgeWindow(Pawn pawn, int durationTicks)` · [1.6 L3624](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3624) · [1.7 L3624](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3624)
 
 - **역할** 원거리 회피 지연 창을 시작하고 해당 창의 추가 회피 사용 여부를 초기화합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11940,7 +12023,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 149. RimKataMapComponent.BeginOrRestartStandardDodgeVisual
 
-`public bool BeginOrRestartStandardDodgeVisual(Pawn pawn, int durationTicks, IntVec3 dodgeDirection)` · [1.6 L3633](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3633) · [1.7 L3633](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3633)
+`public bool BeginOrRestartStandardDodgeVisual(Pawn pawn, int durationTicks, IntVec3 dodgeDirection)` · [1.6 L3636](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3636) · [1.7 L3636](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3636)
 
 - **역할** 지정 시간과 방향으로 일반 회피 시각 상태를 시작하거나 재시작합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11951,7 +12034,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 150. RimKataMapComponent.BeginDodgeMovement
 
-`public bool BeginDodgeMovement(Pawn pawn, IntVec3 destination, IntVec3 combatDirection, bool resumeWasMoving, LocalTargetInfo resumeDestination, PathEndMode resumePathEndMode, Job movementJob, int failureStaggerTicks, float failureStaggerSpeedFactor, int dodgeWindowDurationTicks)` · [1.6 L3651](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3651) · [1.7 L3651](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3651)
+`public bool BeginDodgeMovement(Pawn pawn, IntVec3 destination, IntVec3 combatDirection, bool resumeWasMoving, LocalTargetInfo resumeDestination, PathEndMode resumePathEndMode, Job movementJob, int failureStaggerTicks, float failureStaggerSpeedFactor, int dodgeWindowDurationTicks)` · [1.6 L3654](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3654) · [1.7 L3654](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3654)
 
 - **역할** 회피 목적지·원래 경로·소유 작업·실패 효과를 기록하고 실제 회피 경로를 시작합니다. 동기 경로 도착·실패 호출 전에 실제 상태와 담당 작업을 작업 슬롯에 등록합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11962,7 +12045,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 151. RimKataMapComponent.TryFinishDodgeMovement
 
-`public bool TryFinishDodgeMovement(Pawn pawn, bool failed, bool force = false)` · [1.6 L3719](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3719) · [1.7 L3719](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3719)
+`public bool TryFinishDodgeMovement(Pawn pawn, bool failed, bool force = false)` · [1.6 L3722](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3722) · [1.7 L3722](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3722)
 
 - **역할** 회피 작업과 목적지 소유권을 검증하여 착지·실패 효과를 처리하고 원래 경로를 재개합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -11973,7 +12056,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 152. RimKataMapComponent.CancelFailedDodgeMovementStart
 
-`public void CancelFailedDodgeMovementStart(Pawn pawn)` · [1.6 L3805](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3805) · [1.7 L3805](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3805)
+`public void CancelFailedDodgeMovementStart(Pawn pawn)` · [1.6 L3808](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3808) · [1.7 L3808](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3808)
 
 - **역할** 기존 폰 상태에 회피 이동 시작 실패 정리를 요청합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -11983,7 +12066,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 153. RimKataMapComponent.IsDodgeMovementActive
 
-`public bool IsDodgeMovementActive(Pawn pawn)` · [1.6 L3813](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3813) · [1.7 L3813](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3813)
+`public bool IsDodgeMovementActive(Pawn pawn)` · [1.6 L3816](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3816) · [1.7 L3816](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3816)
 
 - **역할** 기존 전투 상태의 작업·경로 소유권을 검사하여 실제 회피 이동 활성 여부를 반환합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -11994,7 +12077,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 154. RimKataMapComponent.IsDodgeMotionBlocking
 
-`public bool IsDodgeMotionBlocking(Pawn pawn)` · [1.6 L3831](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3831) · [1.7 L3831](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3831)
+`public bool IsDodgeMotionBlocking(Pawn pawn)` · [1.6 L3834](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3834) · [1.7 L3834](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3834)
 
 - **역할** 기존 폰 상태의 회피 동작이 작업을 막는지 확인합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -12004,7 +12087,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 155. RimKataMapComponent.IsDodgeVisualLocked
 
-`public bool IsDodgeVisualLocked(Pawn pawn)` · [1.6 L3839](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3839) · [1.7 L3839](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3839)
+`public bool IsDodgeVisualLocked(Pawn pawn)` · [1.6 L3842](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3842) · [1.7 L3842](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3842)
 
 - **역할** 기존 폰 상태의 회피 시각 자세 잠금 여부를 확인합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -12014,7 +12097,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 156. RimKataMapComponent.IsDodgeMovementStartBlocked
 
-`public bool IsDodgeMovementStartBlocked(Pawn pawn)` · [1.6 L3847](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3847) · [1.7 L3847](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3847)
+`public bool IsDodgeMovementStartBlocked(Pawn pawn)` · [1.6 L3850](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3850) · [1.7 L3850](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3850)
 
 - **역할** 현재 회피 상태가 새 물리 회피 시작을 막는지 확인합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -12024,7 +12107,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 157. RimKataMapComponent.IsRangedDodgeDelayActive
 
-`public bool IsRangedDodgeDelayActive(Pawn pawn)` · [1.6 L3855](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3855) · [1.7 L3855](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3855)
+`public bool IsRangedDodgeDelayActive(Pawn pawn)` · [1.6 L3858](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3858) · [1.7 L3858](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3858)
 
 - **역할** 기존 폰 상태에서 원거리 회피 재시도 지연 창이 활성인지 확인합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -12034,7 +12117,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 158. RimKataMapComponent.CanTryAdditionalDodge
 
-`public bool CanTryAdditionalDodge(Pawn pawn)` · [1.6 L3863](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3863) · [1.7 L3863](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3863)
+`public bool CanTryAdditionalDodge(Pawn pawn)` · [1.6 L3866](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3866) · [1.7 L3866](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3866)
 
 - **역할** 현재 회피 창에 추가 회피 기회가 남아 있는지 확인합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -12044,7 +12127,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 159. RimKataMapComponent.TryBeginAdditionalDodge
 
-`public bool TryBeginAdditionalDodge(Pawn pawn, bool playTumble)` · [1.6 L3871](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3871) · [1.7 L3871](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3871)
+`public bool TryBeginAdditionalDodge(Pawn pawn, bool playTumble)` · [1.6 L3874](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3874) · [1.7 L3874](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3874)
 
 - **역할** 추가 회피 기회를 소비하고 요청 시 추가 구르기 시각 동작을 시작합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -12054,7 +12137,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 160. RimKataMapComponent.BeginImmediateTumble
 
-`public void BeginImmediateTumble(Pawn pawn)` · [1.6 L3893](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3893) · [1.7 L3893](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3893)
+`public void BeginImmediateTumble(Pawn pawn)` · [1.6 L3896](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3896) · [1.7 L3896](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3896)
 
 - **역할** 일반 회피 지연이나 추가 기회 소비 없이 즉시 구르기 시각 동작을 시작합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -12064,7 +12147,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 161. RimKataMapComponent.GetVisualSnapshot
 
-`public RimKataVisualSnapshot GetVisualSnapshot(Pawn pawn)` · [1.6 L3903](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3903) · [1.7 L3903](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3903)
+`public RimKataVisualSnapshot GetVisualSnapshot(Pawn pawn)` · [1.6 L3906](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3906) · [1.7 L3906](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3906)
 
 - **역할** 폰의 현재 전투 시각 스냅샷을 반환하고 상태가 없으면 기본값을 반환합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -12075,7 +12158,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 162. RimKataMapComponent.TryGetActiveVisualSnapshot
 
-`public bool TryGetActiveVisualSnapshot(Pawn pawn, out RimKataVisualSnapshot snapshot)` · [1.6 L3919](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3919) · [1.7 L3919](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3919)
+`public bool TryGetActiveVisualSnapshot(Pawn pawn, out RimKataVisualSnapshot snapshot)` · [1.6 L3922](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3922) · [1.7 L3922](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3922)
 
 - **역할** 활성 회피·튕김·회전·대응 자세가 있는 폰의 시각 스냅샷만 반환합니다. 새 자세만 활성인 경우에도 스냅샷을 반환합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -12086,7 +12169,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 163. RimKataMapComponent.TryGetRegisteredVisualSnapshot
 
-`internal bool TryGetRegisteredVisualSnapshot(RimKataPawnCombatState state, out RimKataVisualSnapshot snapshot)` · [1.6 L3945](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3945) · [1.7 L3945](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3945)
+`internal bool TryGetRegisteredVisualSnapshot(RimKataPawnCombatState state, out RimKataVisualSnapshot snapshot)` · [1.6 L3948](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3948) · [1.7 L3948](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3948)
 
 - **역할** 등록된 state의 owner/map 연결과 활성 연출을 기존 상태 잠금 안에서 확인하여 현재 스냅샷을 반환하며 상태 사전을 다시 검색하지 않습니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -12096,7 +12179,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 164. RimKataMapComponent.TryGetGunReadyTarget
 
-`public bool TryGetGunReadyTarget(Pawn pawn, out LocalTargetInfo target)` · [1.6 L3961](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3961) · [1.7 L3961](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3961)
+`public bool TryGetGunReadyTarget(Pawn pawn, out LocalTargetInfo target)` · [1.6 L3964](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3964) · [1.7 L3964](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3964)
 
 - **역할** 새 전투 상태를 만들지 않고 해당 폰의 기존 상태를 잠금 안에서 읽어 총기 준비 대상 판정에 전달합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -12106,7 +12189,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 165. RimKataMapComponent.TryGetGunReadyTarget
 
-`internal bool TryGetGunReadyTarget(Pawn pawn, RimKataPawnCombatState state, out LocalTargetInfo target)` · [1.6 L3969](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3969) · [1.7 L3969](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3969)
+`internal bool TryGetGunReadyTarget(Pawn pawn, RimKataPawnCombatState state, out LocalTargetInfo target)` · [1.6 L3972](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:3972) · [1.7 L3972](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:3972)
 
 - **역할** 현재 지도에 속한 전투 상태의 다음 조준 대상과 작업·근접·반응 자세 조건을 대조해 총기 준비 대상을 정합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -12116,7 +12199,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 166. RimKataMapComponent.MapComponentUpdate
 
-`public override void MapComponentUpdate()` · [1.6 L4063](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:4063) · [1.7 L4063](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:4063)
+`public override void MapComponentUpdate()` · [1.6 L4066](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:4066) · [1.7 L4066](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:4066)
 
 - **역할** 개발자 모드에서 현재 맵의 탐색 범위 디버그 표시를 그립니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -12127,7 +12210,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 167. RimKataMapComponent.IsLiveRimKataJobTarget
 
-`private static bool IsLiveRimKataJobTarget(Pawn pawn, Job job, Thing target)` · [1.6 L4074](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:4074) · [1.7 L4074](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:4074)
+`private static bool IsLiveRimKataJobTarget(Pawn pawn, Job job, Thing target)` · [1.6 L4077](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:4077) · [1.7 L4077](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:4077)
 
 - **역할** RimKata 공격 작업의 표적에 맵·생존·적대 또는 강제 공격 조건을 검사합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -12137,7 +12220,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 168. RimKataMapComponent.WithinAutomaticMovingFireRange
 
-`private static bool WithinAutomaticMovingFireRange(Pawn pawn, LocalTargetInfo target)` · [1.6 L4096](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:4096) · [1.7 L4096](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:4096)
+`private static bool WithinAutomaticMovingFireRange(Pawn pawn, LocalTargetInfo target)` · [1.6 L4099](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:4099) · [1.7 L4099](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:4099)
 
 - **역할** 이동 사격 준비 표적이 주·보조 무기의 최대 자동 후보 탐색 반경 안에 있는지 확인합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -12148,7 +12231,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 169. RimKataMapComponent.BeginDeflection
 
-`public void BeginDeflection(Pawn pawn, int durationTicks, int sign, ThingWithComps weapon, bool spin = false, int spinDurationTicks = 8)` · [1.6 L4118](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:4118) · [1.7 L4118](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:4118)
+`public void BeginDeflection(Pawn pawn, int durationTicks, int sign, ThingWithComps weapon, bool spin = false, int spinDurationTicks = 8)` · [1.6 L4121](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:4121) · [1.7 L4121](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:4121)
 
 - **역할** 무기 튕김을 시작·연장하고 선택적 공격자 회전을 현재 각도에서 이어가며 시각 참여를 갱신합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -12159,7 +12242,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 170. RimKataMapComponent.BeginResponsePose
 
-`public void BeginResponsePose(Pawn pawn, int durationTicks, float maximumAngle, int sign, LocalTargetInfo focus, ThingWithComps weapon, bool lookAtFocus)` · [1.6 L4161](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:4161) · [1.7 L4161](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:4161)
+`public void BeginResponsePose(Pawn pawn, int durationTicks, float maximumAngle, int sign, LocalTargetInfo focus, ThingWithComps weapon, bool lookAtFocus)` · [1.6 L4164](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:4164) · [1.7 L4164](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:4164)
 
 - **역할** 대응 자세의 시간·각도·방향·표적·무기를 설정하고 화재 상태에서는 새 자세를 막습니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -12170,7 +12253,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 171. RimKataMapComponent.BeginCloseCombatDodge
 
-`public void BeginCloseCombatDodge(Pawn pawn, int durationTicks)` · [1.6 L4205](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:4205) · [1.7 L4205](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:4205)
+`public void BeginCloseCombatDodge(Pawn pawn, int durationTicks)` · [1.6 L4208](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:4208) · [1.7 L4208](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:4208)
 
 - **역할** 폰의 전투 상태에 지정 시간의 근거리 회피 자세를 시작합니다.
 - **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
@@ -12180,7 +12263,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 172. RimKataMapComponent.EnterCloseCombat
 
-`public void EnterCloseCombat(Pawn pawn, Thing trigger)` · [1.6 L4213](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:4213) · [1.7 L4213](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:4213)
+`public void EnterCloseCombat(Pawn pawn, Thing trigger)` · [1.6 L4216](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:4216) · [1.7 L4216](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:4216)
 
 - **역할** 폰의 전투 상태에 근접전 진입 대상 참조를 기록합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -12190,7 +12273,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 173. RimKataMapComponent.CancelDeflectionSpin
 
-`public void CancelDeflectionSpin(Pawn pawn)` · [1.6 L4222](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:4222) · [1.7 L4222](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:4222)
+`public void CancelDeflectionSpin(Pawn pawn)` · [1.6 L4225](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:4225) · [1.7 L4225](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:4225)
 
 - **역할** 기존 폰 상태에서 진행 중인 공격자 튕김 회전을 취소합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -12200,7 +12283,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 174. RimKataMapComponent.IsCloseCombatActive
 
-`public bool IsCloseCombatActive(Pawn pawn)` · [1.6 L4236](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:4236) · [1.7 L4236](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:4236)
+`public bool IsCloseCombatActive(Pawn pawn)` · [1.6 L4239](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCombatState.cs:4239) · [1.7 L4239](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCombatState.cs:4239)
 
 - **역할** 기존 폰 상태에서 유효한 근접전이 활성인지 확인합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -12219,7 +12302,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 `internal static void Expect(string id, Type ownerType, string fallbackName, params string[] parts)` · [1.6 L34](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCompatibilityCatalog.cs:34) · [1.7 L34](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCompatibilityCatalog.cs:34)
 
 - **역할** 감지한 타입이 속한 모드 이름을 찾아 호환 항목과 설치할 세부 기능을 등록합니다.
-- **호출받음** 직접 21곳 · 메서드 그룹 참조 0곳
+- **호출받음** 직접 23곳 · 메서드 그룹 참조 0곳
 - **내부 호출** [RimKataCompatibilityCatalog.ExpectParts(RimKataCompatibilityCatalog.Installation, string\[\])](#m-3187)
 - **외부 호출** `System.Collections.Generic.Dictionary<TKey, TValue>.ContainsKey(TKey)` · `Verse.GenCollection.FirstOrDefault<T>(System.Collections.Generic.List<T>, System.Predicate<T>)` · `System.Collections.Generic.List<T>.Contains(T)` · `System.Collections.Generic.Dictionary<TKey, TValue>.Add(TKey, TValue)`
 
@@ -12251,7 +12334,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 `internal static void Set(string id, string part, bool applied = true)` · [1.6 L66](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataCompatibilityCatalog.cs:66) · [1.7 L66](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataCompatibilityCatalog.cs:66)
 
 - **역할** 미리 등록한 모드와 세부 기능에 한해서 패치 적용 결과를 갱신합니다.
-- **호출받음** 직접 61곳 · 메서드 그룹 참조 0곳
+- **호출받음** 직접 65곳 · 메서드 그룹 참조 0곳
 - **외부 호출** `System.Collections.Generic.Dictionary<TKey, TValue>.TryGetValue(TKey, out TValue)` · `System.Collections.Generic.Dictionary<TKey, TValue>.ContainsKey(TKey)`
 
 <a id="m-3189"></a>
@@ -16195,7 +16278,8 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 `public static bool TryQueuePhysicalMeleeAttack(Pawn pawn, Thing target)` · [1.6 L55](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDraftedFire.cs:55) · [1.7 L55](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDraftedFire.cs:55)
 
 - **역할** 제압 참가자의 전용 근접 대응을 우선 처리하고 일반 대상·무기·강제 명령·즉시 도달 조건으로 근접 요청을 등록합니다.
-- **호출받음** 직접 5곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.6** 직접 5곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.7** 직접 6곳 · 메서드 그룹 참조 0곳
 - **내부 호출** [RimKataPerspectiveShiftCompat.BlocksAutomaticAttack(Verse.Pawn)](#m-3844) · [RimKataSubdueCombat.TryHandleMeleeAttempt(Verse.Pawn, Verse.Thing)](#m-2617) · [RimKataDualWeaponController.UsesVanillaAutomaticTarget(Verse.Pawn, Verse.Thing, RimKataPawnCombatState)](#m-0941) · [RimKataDraftedFireController.CanControllerPrerequisites(Verse.Pawn)](#m-0847) · [RimKataDualWeaponController.HasUsableWeapon(Verse.Pawn, bool, bool)](#m-1020) · [RimKataDraftedFireController.StateFor(Verse.Pawn, bool)](#m-0850) · [RimKataPawnCombatState.TryGetForcedAttackRequestContext(Verse.Thing, out bool, out bool)](#m-0539) · [RimKataTargeting.IsAutomaticEnemy(Verse.Pawn, Verse.Thing)](#m-1957) · [RimKataTargeting.IsPawnTargetStateValid(Verse.Pawn, bool)](#m-1961) · [RimKataDualWeaponController.ResolveImmediateCloseTarget(Verse.Pawn, RimKataPawnCombatState, Verse.Thing, bool, bool, bool, bool)](#m-1022) · [RimKataPawnCombatState.RequestCloseAttack(Verse.Thing, bool)](#m-0536)
 - **외부 호출** `Verse.ReachabilityImmediate.CanReachImmediate(Verse.Pawn, Verse.LocalTargetInfo, Verse.AI.PathEndMode)`
 
@@ -16206,7 +16290,8 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 `public static void NotifyTargetedByHostile(Pawn target, Pawn attacker)` · [1.6 L116](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDraftedFire.cs:116) · [1.7 L116](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDraftedFire.cs:116)
 
 - **역할** 소집된 표적의 스폰·생존과 공격자의 지도 일치를 먼저 확인한 뒤 자격·적대·대응 조건을 검증합니다.
-- **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.6** 직접 3곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.7** 직접 4곳 · 메서드 그룹 참조 0곳
 - **내부 호출** [RimKataEligibilityCache.IsCachedQualifiedPawn(Verse.Pawn)](#m-1170) · [RimKataTargeting.IsAutomaticEnemy(Verse.Pawn, Verse.Thing)](#m-1957) · [RimKataTargeting.IsPawnTargetStateValid(Verse.Pawn, bool)](#m-1961) · [RimKataDraftedFireController.CanControllerPrerequisites(Verse.Pawn)](#m-0847) · [RimKataDraftedFireController.StateFor(Verse.Pawn, bool)](#m-0850) · [RimKataPawnCombatState.NotifyIncomingThreat(Verse.Pawn)](#m-0535)
 
 <a id="m-0847"></a>
@@ -19035,16 +19120,16 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 `private static void FinishCycleAction(RimKataNativeAttack attack, bool acted, bool cancelled, out Thing promotedAutomaticTarget, ref CycleVerbAvailability availability)` · [1.6 L7478](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:7478) · [1.7 L7478](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:7478)
 
-- **역할** 완료된 네이티브 공격을 쿨다운·후속 후보·표적 전환에 반영합니다.
+- **역할** 완료한 공격의 슬롯에 쿨다운·후속 후보·표적 전환을 반영합니다. 1.7의 밀리라 제국 전용 회복 시간이 있으면 우선하고, 나머지는 해당 요청의 연타 결과 또는 일반 쿨다운을 사용합니다.
 - **세부 동작** 부드러운 조준 전환이 허용될 때만 기존 발사 표적이 정리되기 전에 시작각을 캡처하고 쿨다운 중 회전 시간을 기록합니다. 공격 주기는 유지합니다. 마지막 난사 셀을 시각 조준에 남기고 다음 셀 후보도 기존 쿨다운 흐름에서 승격합니다. 추가 근접공격의 완료 쿨다운은 실제 공격 Verb 대신 요청의 CooldownVerb(원거리 슬롯 cycleVerb)를 사용합니다. 피해·실제 근접 판정은 원본 actionVerb를 유지합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
-- **내부 호출** [RimKataDualWeaponController.AllowsNonRandomMovingSearch(Verse.Pawn)](#m-0918) · [RimKataDualWeaponController.BindCurrentWeapons(Verse.Pawn, RimKataPawnCombatState, bool)](#m-1064) · [RimKataDualWeaponController.ApplyInterruptedBurstCooldown(Verse.Pawn, RimKataWeaponCycleState, Verse.Verb)](#m-1097) · [RimKataWeaponCycleState.ClearPlan(bool)](#m-0884) ×2 · [RimKataWeaponCycleState.StampNativeActionTick()](#m-0882) · [RimKataDualWeaponController.RecordFirstFiredWeapon(RimKataPawnCombatState, Verse.ThingWithComps)](#m-1013) · [RimKataCombatMath.CooldownTicksForSingleShot(Verse.Verb, Verse.Pawn, bool)](#m-0472) · [RimKataTargetAccess.SettingsFor(Verse.Pawn)](#m-1949) · [RimKataDualWeaponRenderUtility.AngleToTarget(Verse.Pawn, Verse.ThingWithComps, Verse.LocalTargetInfo, float)](#m-2036) · [RimKataSharedTargetSearch.Begin(Verse.Pawn, RimKataPawnCombatState, Verse.IntVec3)](#m-1874) · [RimKataTargeting.IsProjectile(Verse.Thing)](#m-1955) · [RimKataSharedTargetSearch.IsLiveRegisteredCandidate(Verse.Pawn, Verse.Thing)](#m-1904) · [RimKataDualWeaponController.EvictAutomaticCandidate(Verse.Pawn, RimKataPawnCombatState, RimKataWeaponCycleState, Verse.Thing, bool)](#m-1079) · [RimKataDualWeaponController.TryCacheSharedCandidate(Verse.Pawn, RimKataPawnCombatState, RimKataWeaponCycleState, Verse.Thing, bool?, Verse.Verb, ref RimKataDualWeaponController.CycleVerbAvailability)](#m-0960) · [RimKataDualWeaponController.TryPromoteCachedCandidate(Verse.Pawn, RimKataPawnCombatState, RimKataWeaponCycleState, Verse.Verb, bool, bool, bool, bool, out Verse.Thing, ref RimKataDualWeaponController.CycleVerbAvailability)](#m-1078)
+- **내부 호출** [RimKataDualWeaponController.AllowsNonRandomMovingSearch(Verse.Pawn)](#m-0918) · [RimKataDualWeaponController.BindCurrentWeapons(Verse.Pawn, RimKataPawnCombatState, bool)](#m-1064) · [RimKataDualWeaponController.ApplyInterruptedBurstCooldown(Verse.Pawn, RimKataWeaponCycleState, Verse.Verb)](#m-1097) · [RimKataWeaponCycleState.ClearPlan(bool)](#m-0884) ×2 · [RimKataWeaponCycleState.StampNativeActionTick()](#m-0882) · [RimKataDualWeaponController.RecordFirstFiredWeapon(RimKataPawnCombatState, Verse.ThingWithComps)](#m-1013) · [RimKataNativeAttack.RecoveryTicks(Verse.Verb)](#m-4981) · [RimKataTargetAccess.SettingsFor(Verse.Pawn)](#m-1949) · [RimKataDualWeaponRenderUtility.AngleToTarget(Verse.Pawn, Verse.ThingWithComps, Verse.LocalTargetInfo, float)](#m-2036) · [RimKataSharedTargetSearch.Begin(Verse.Pawn, RimKataPawnCombatState, Verse.IntVec3)](#m-1874) · [RimKataTargeting.IsProjectile(Verse.Thing)](#m-1955) · [RimKataSharedTargetSearch.IsLiveRegisteredCandidate(Verse.Pawn, Verse.Thing)](#m-1904) · [RimKataDualWeaponController.EvictAutomaticCandidate(Verse.Pawn, RimKataPawnCombatState, RimKataWeaponCycleState, Verse.Thing, bool)](#m-1079) · [RimKataDualWeaponController.TryCacheSharedCandidate(Verse.Pawn, RimKataPawnCombatState, RimKataWeaponCycleState, Verse.Thing, bool?, Verse.Verb, ref RimKataDualWeaponController.CycleVerbAvailability)](#m-0960) · [RimKataDualWeaponController.TryPromoteCachedCandidate(Verse.Pawn, RimKataPawnCombatState, RimKataWeaponCycleState, Verse.Verb, bool, bool, bool, bool, out Verse.Thing, ref RimKataDualWeaponController.CycleVerbAvailability)](#m-1078)
 
 <a id="m-1076"></a>
 
 ### 237. RimKataDualWeaponController.TryPromoteAutomaticJobTarget
 
-`private static bool TryPromoteAutomaticJobTarget(Pawn pawn, RimKataPawnCombatState state, Thing assignedTarget, bool playerForced, Thing primaryCandidate, Thing secondaryCandidate, bool? randomAttackEnabled, out Thing promotedTarget)` · [1.6 L7620](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:7620) · [1.7 L7620](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:7620)
+`private static bool TryPromoteAutomaticJobTarget(Pawn pawn, RimKataPawnCombatState state, Thing assignedTarget, bool playerForced, Thing primaryCandidate, Thing secondaryCandidate, bool? randomAttackEnabled, out Thing promotedTarget)` · [1.6 L7620](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:7620) · [1.7 L7621](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:7621)
 
 - **역할** 현재 자동 Job 대상이 유효 범위를 잃으면 교전 주도 무기의 후속 후보를 우선해 교체합니다. 바닥 난사 작업의 지정 셀을 자동 Thing 작업 표적으로 덮어쓰지 않습니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -19054,7 +19139,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 238. RimKataDualWeaponController.TryPromoteAutomaticJobCandidate
 
-`private static bool TryPromoteAutomaticJobCandidate(Pawn pawn, JobDriver_RimKataAttack driver, Thing candidate)` · [1.6 L7685](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:7685) · [1.7 L7685](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:7685)
+`private static bool TryPromoteAutomaticJobCandidate(Pawn pawn, JobDriver_RimKataAttack driver, Thing candidate)` · [1.6 L7685](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:7685) · [1.7 L7686](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:7686)
 
 - **역할** 후보가 자동 탐색 반경 안에 있을 때 Job 드라이버의 자동 대상 승격을 요청합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -19064,7 +19149,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 239. RimKataDualWeaponController.TryPromoteCachedCandidate
 
-`private static bool TryPromoteCachedCandidate(Pawn pawn, RimKataPawnCombatState state, RimKataWeaponCycleState cycle, Verb verb, bool killIncappedTarget, bool closeCombatContext, bool requestRefill, bool automaticRangeRequired, out Thing promotedAutomaticTarget, ref CycleVerbAvailability availability)` · [1.6 L7695](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:7695) · [1.7 L7695](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:7695)
+`private static bool TryPromoteCachedCandidate(Pawn pawn, RimKataPawnCombatState state, RimKataWeaponCycleState cycle, Verb verb, bool killIncappedTarget, bool closeCombatContext, bool requestRefill, bool automaticRangeRequired, out Thing promotedAutomaticTarget, ref CycleVerbAvailability availability)` · [1.6 L7695](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:7695) · [1.7 L7696](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:7696)
 
 - **역할** 캐시 후보를 일반·요격 계획으로 승격하고 실패한 일반 후보를 축출합니다. 난사 후보 셀을 계획으로 승격하고 쿨다운 중 부드러운 조준 전환 셀을 준비합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -19074,7 +19159,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 240. RimKataDualWeaponController.EvictAutomaticCandidate
 
-`private static bool EvictAutomaticCandidate(Pawn pawn, RimKataPawnCombatState state, RimKataWeaponCycleState cycle, Thing target, bool requestRefill)` · [1.6 L7798](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:7798) · [1.7 L7798](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:7798)
+`private static bool EvictAutomaticCandidate(Pawn pawn, RimKataPawnCombatState state, RimKataWeaponCycleState cycle, Thing target, bool requestRefill)` · [1.6 L7798](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:7798) · [1.7 L7799](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:7799)
 
 - **역할** 자동 후보 축출과 재충전 요청을 공유 탐색에 위임합니다.
 - **호출받음** 직접 8곳 · 메서드 그룹 참조 0곳
@@ -19084,7 +19169,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 241. RimKataDualWeaponController.ResolveOpeningSupportBonus
 
-`private static int ResolveOpeningSupportBonus(Pawn pawn, RimKataPawnCombatState state, RimKataWeaponCycleState cycle)` · [1.6 L7813](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:7813) · [1.7 L7813](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:7813)
+`private static int ResolveOpeningSupportBonus(Pawn pawn, RimKataPawnCombatState state, RimKataWeaponCycleState cycle)` · [1.6 L7813](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:7813) · [1.7 L7814](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:7814)
 
 - **역할** 교전 주도 무기 이외의 무기에 첫 공격 지원 지연을 한 번 계산해 부여합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -19095,7 +19180,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 242. RimKataDualWeaponController.RearmOpeningOwnerIfBothWaiting
 
-`private static void RearmOpeningOwnerIfBothWaiting(RimKataPawnCombatState state)` · [1.6 L7868](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:7868) · [1.7 L7868](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:7868)
+`private static void RearmOpeningOwnerIfBothWaiting(RimKataPawnCombatState state)` · [1.6 L7868](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:7868) · [1.7 L7869](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:7869)
 
 - **역할** 양쪽 무기 모두 준비·실행·재사용 대기와 전투 작업이 끝나면 교전 주도 무기와 지원 지연 기록을 초기화합니다.
 - **호출받음** 직접 5곳 · 메서드 그룹 참조 0곳
@@ -19105,7 +19190,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 243. RimKataDualWeaponController.ResetOpeningOwner
 
-`private static void ResetOpeningOwner(RimKataPawnCombatState state)` · [1.6 L7881](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:7881) · [1.7 L7881](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:7881)
+`private static void ResetOpeningOwner(RimKataPawnCombatState state)` · [1.6 L7881](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:7881) · [1.7 L7882](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:7882)
 
 - **역할** 두 슬롯의 교전 시작 무기와 추가 조준 시간 소비 상태를 함께 지워 다음 교전의 첫 사격 순서를 다시 정합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -19115,7 +19200,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 244. RimKataDualWeaponController.IsOpeningCycleIdle
 
-`private static bool IsOpeningCycleIdle(RimKataWeaponCycleState cycle)` · [1.6 L7893](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:7893) · [1.7 L7893](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:7893)
+`private static bool IsOpeningCycleIdle(RimKataWeaponCycleState cycle)` · [1.6 L7893](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:7893) · [1.7 L7894](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:7894)
 
 - **역할** 조준·재사용 대기·원본 요청·전투 동작이 모두 끝나 첫 공격 순서를 재설정할 수 있는지 확인합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -19125,7 +19210,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 245. RimKataDualWeaponController.PrepareFocusedTarget
 
-`private static bool PrepareFocusedTarget(Pawn pawn, RimKataWeaponCycleState cycle, Verb verb, bool closeCombatContext, ref CycleVerbAvailability availability)` · [1.6 L7903](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:7903) · [1.7 L7903](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:7903)
+`private static bool PrepareFocusedTarget(Pawn pawn, RimKataWeaponCycleState cycle, Verb verb, bool closeCombatContext, ref CycleVerbAvailability availability)` · [1.6 L7903](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:7903) · [1.7 L7904](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:7904)
 
 - **역할** 무효 집중 목표는 해제하고 유효한 집중 목표를 일반 후보보다 우선해 계획·시각에 반영합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -19136,7 +19221,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 246. RimKataDualWeaponController.FocusedTargetUsableNow
 
-`private static bool FocusedTargetUsableNow(Pawn pawn, RimKataWeaponCycleState cycle, Verb verb, bool closeCombatContext)` · [1.6 L7991](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:7991) · [1.7 L7991](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:7991)
+`private static bool FocusedTargetUsableNow(Pawn pawn, RimKataWeaponCycleState cycle, Verb verb, bool closeCombatContext)` · [1.6 L7991](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:7991) · [1.7 L7992](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:7992)
 
 - **역할** Verb 가용성 재사용 정보를 준비해 집중 목표의 현재 실행 가능성을 확인합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -19146,7 +19231,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 247. RimKataDualWeaponController.FocusedTargetUsableNow
 
-`private static bool FocusedTargetUsableNow(Pawn pawn, RimKataWeaponCycleState cycle, Verb verb, bool closeCombatContext, ref CycleVerbAvailability availability)` · [1.6 L8002](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8002) · [1.7 L8002](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8002)
+`private static bool FocusedTargetUsableNow(Pawn pawn, RimKataWeaponCycleState cycle, Verb verb, bool closeCombatContext, ref CycleVerbAvailability availability)` · [1.6 L8002](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8002) · [1.7 L8003](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8003)
 
 - **역할** 집중 목표를 강제 대상으로 취급해 현재 Verb·근접 문맥에서의 공격 가능성을 확인합니다.
 - **호출받음** 직접 5곳 · 메서드 그룹 참조 0곳
@@ -19156,7 +19241,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 248. RimKataDualWeaponController.PromoteApproachingShotToCloseContext
 
-`private static void PromoteApproachingShotToCloseContext(Pawn pawn, RimKataWeaponCycleState cycle, Verb verb, bool closeCombatContext)` · [1.6 L8022](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8022) · [1.7 L8022](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8022)
+`private static void PromoteApproachingShotToCloseContext(Pawn pawn, RimKataWeaponCycleState cycle, Verb verb, bool closeCombatContext)` · [1.6 L8022](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8022) · [1.7 L8023](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8023)
 
 - **역할** 접근해 접촉 범위에 들어온 원거리 계획을 근접 공격 문맥으로 전환합니다. 난사 셀 계획은 Thing 대상의 근접 사격 전환에서 제외합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -19166,7 +19251,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 249. RimKataDualWeaponController.SetCandidate
 
-`private static void SetCandidate(Pawn pawn, RimKataWeaponCycleState cycle, Thing target, bool interception, bool closeAttack, bool closeContext, bool updateVisualTarget)` · [1.6 L8045](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8045) · [1.7 L8045](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8045)
+`private static void SetCandidate(Pawn pawn, RimKataWeaponCycleState cycle, Thing target, bool interception, bool closeAttack, bool closeContext, bool updateVisualTarget)` · [1.6 L8045](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8045) · [1.7 L8046](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8046)
 
 - **역할** 표적 변경 시 남은 재사용 대기시간에 맞춰 회전을 예약하고 시각 표적 갱신을 요청한 경우에만 이전 난사 표시를 지웁니다.
 - **호출받음** 직접 7곳 · 메서드 그룹 참조 0곳
@@ -19176,7 +19261,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 250. RimKataDualWeaponController.TrySetKnownTarget
 
-`private static bool TrySetKnownTarget(Pawn pawn, RimKataWeaponCycleState cycle, Verb verb, Thing assignedTarget, bool playerForced, bool killIncappedTarget, bool closeCombatContext, bool automaticRangeRequired, bool updateVisualTarget, ref CycleVerbAvailability availability)` · [1.6 L8095](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8095) · [1.7 L8095](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8095)
+`private static bool TrySetKnownTarget(Pawn pawn, RimKataWeaponCycleState cycle, Verb verb, Thing assignedTarget, bool playerForced, bool killIncappedTarget, bool closeCombatContext, bool automaticRangeRequired, bool updateVisualTarget, ref CycleVerbAvailability availability)` · [1.6 L8095](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8095) · [1.7 L8096](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8096)
 
 - **역할** 알려진 대상의 자격·사거리·명중 가능성을 확인해 무기 공격 계획으로 설정합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -19186,7 +19271,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 251. RimKataDualWeaponController.CanAssignInterceptionTarget
 
-`private static bool CanAssignInterceptionTarget(Pawn pawn, RimKataWeaponCycleState cycle, Verb verb, Thing target, ref CycleVerbAvailability availability)` · [1.6 L8167](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8167) · [1.7 L8167](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8167)
+`private static bool CanAssignInterceptionTarget(Pawn pawn, RimKataWeaponCycleState cycle, Verb verb, Thing target, ref CycleVerbAvailability availability)` · [1.6 L8167](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8167) · [1.7 L8168](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8168)
 
 - **역할** 기존 집중·공격 작업을 방해하지 않으면서 대상의 요격 계획 배정 가능성을 확인합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -19197,7 +19282,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 252. RimKataDualWeaponController.ValidPlan
 
-`private static bool ValidPlan(Pawn pawn, RimKataWeaponCycleState cycle, Verb verb, Thing assignedTarget, bool playerForced, bool killIncappedTarget, bool closeCombatContext, ref CycleVerbAvailability availability)` · [1.6 L8228](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8228) · [1.7 L8228](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8228)
+`private static bool ValidPlan(Pawn pawn, RimKataWeaponCycleState cycle, Verb verb, Thing assignedTarget, bool playerForced, bool killIncappedTarget, bool closeCombatContext, ref CycleVerbAvailability availability)` · [1.6 L8228](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8228) · [1.7 L8229](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8229)
 
 - **역할** 실행 직전 요격·명시 목표·Pawn 상태·근접 문맥과 현재 명중 가능성으로 계획을 검증합니다. 난사 셀은 현재 폰 위치와 사거리로 재검증하되 같은 호출의 동일 Verb·셀 확인 결과를 재사용합니다.
 - **호출받음** 직접 5곳 · 메서드 그룹 참조 0곳
@@ -19207,7 +19292,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 253. RimKataDualWeaponController.PermanentlyInvalidCycleTarget
 
-`private static bool PermanentlyInvalidCycleTarget(Pawn pawn, Thing target, Thing assignedTarget, bool playerForced, bool killIncappedTarget, bool interception)` · [1.6 L8303](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8303) · [1.7 L8303](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8303)
+`private static bool PermanentlyInvalidCycleTarget(Pawn pawn, Thing target, Thing assignedTarget, bool playerForced, bool killIncappedTarget, bool interception)` · [1.6 L8303](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8303) · [1.7 L8304](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8304)
 
 - **역할** 대상의 소멸·맵 이탈·적대성·무력화 또는 요격 종료로 영구 무효 상태인지 판정합니다.
 - **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
@@ -19217,7 +19302,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 254. RimKataDualWeaponController.VerbUsable
 
-`internal static bool VerbUsable(Pawn pawn, Verb verb, bool closeCombatContext)` · [1.6 L8340](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8340) · [1.7 L8340](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8340)
+`internal static bool VerbUsable(Pawn pawn, Verb verb, bool closeCombatContext)` · [1.6 L8340](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8340) · [1.7 L8341](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8341)
 
 - **역할** 근접·근접 총격·대체 물리 공격·일반 사격별 Verb 사용 가능 조건을 확인합니다.
 - **호출받음** 직접 14곳 · 메서드 그룹 참조 0곳
@@ -19228,7 +19313,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 255. RimKataDualWeaponController.UsesPhysicalMeleeAction
 
-`private static bool UsesPhysicalMeleeAction(Pawn pawn, Verb slotVerb, bool closeCombatContext)` · [1.6 L8361](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8361) · [1.7 L8361](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8361)
+`private static bool UsesPhysicalMeleeAction(Pawn pawn, Verb slotVerb, bool closeCombatContext)` · [1.6 L8361](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8361) · [1.7 L8362](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8362)
 
 - **역할** 근접 총격 설정이나 자유 사격 금지 때문에 원거리 슬롯이 물리 근접 공격을 해야 하는지 판정합니다.
 - **호출받음** 직접 6곳 · 메서드 그룹 참조 0곳
@@ -19238,7 +19323,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 256. RimKataDualWeaponController.IsRangedCycleAction
 
-`internal static bool IsRangedCycleAction(Pawn pawn, RimKataWeaponCycleState cycle, bool closeCombatContext)` · [1.6 L8373](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8373) · [1.7 L8373](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8373)
+`internal static bool IsRangedCycleAction(Pawn pawn, RimKataWeaponCycleState cycle, bool closeCombatContext)` · [1.6 L8373](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8373) · [1.7 L8374](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8374)
 
 - **역할** 현재 계획된 행동 또는 기존 바인딩 기준으로 사이클의 실제 공격이 원거리인지 판정합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -19248,7 +19333,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 257. RimKataDualWeaponController.ResolveCycleActionVerb
 
-`private static Verb ResolveCycleActionVerb(Pawn pawn, RimKataPawnCombatState state, RimKataWeaponCycleState cycle, Verb slotVerb, bool closeCombatContext)` · [1.6 L8383](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8383) · [1.7 L8383](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8383)
+`private static Verb ResolveCycleActionVerb(Pawn pawn, RimKataPawnCombatState state, RimKataWeaponCycleState cycle, Verb slotVerb, bool closeCombatContext)` · [1.6 L8383](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8383) · [1.7 L8384](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8384)
 
 - **역할** 근접 무기는 구조물 작업의 선택을 보존하거나 해당 무기의 가중치 선택을 수행하고, 물리 근접으로 전환할 원거리 무기는 기존 대체 Verb 규칙을 적용합니다.
 - **세부 동작** closeFire ON의 일반 근접 계획에서 사격과 추가 근접공격 그룹을 각 50%로 선택하고 추가 그룹 안은 기존 VerbEntry 가중치를 사용합니다. 사용 가능한 추가 후보가 없으면 사격을 유지하며 한번 고른 인덱스는 해당 계획 동안 보존합니다. 기어 사격·제압·반응·사냥 전용 실행에는 이 그룹 선택을 추가하지 않습니다.
@@ -19260,7 +19345,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 258. RimKataDualWeaponController.CanPlanCloseFireMelee
 
-`private static bool CanPlanCloseFireMelee(Pawn pawn, RimKataPawnCombatState state, RimKataWeaponCycleState cycle, bool closeCombatContext)` · [1.6 L8432](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8432) · [1.7 L8432](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8432)
+`private static bool CanPlanCloseFireMelee(Pawn pawn, RimKataPawnCombatState state, RimKataWeaponCycleState cycle, bool closeCombatContext)` · [1.6 L8432](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8432) · [1.7 L8433](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8433)
 
 - **역할** 준비된 추가 근접공격·허용 슬롯·일반 근접 계획·실제 목표·종족 근접 허용을 확인합니다.
 - **세부 동작** 요격·난사 셀·groundPose.VisualActive는 제외합니다. closeFire 및 기존 물리 근접 전환 조건은 호출부의 UsesPhysicalMeleeAction과 함께 판단합니다.
@@ -19271,7 +19356,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 259. RimKataDualWeaponController.ReadyToAct
 
-`private static bool ReadyToAct(RimKataWeaponCycleState cycle)` · [1.6 L8441](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8441) · [1.7 L8441](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8441)
+`private static bool ReadyToAct(RimKataWeaponCycleState cycle)` · [1.6 L8441](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8441) · [1.7 L8442](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8442)
 
 - **역할** 무기·계획·쿨다운·예열·바닐라 실행·대응 적용 틱 조건으로 즉시 공격 가능 여부를 확인합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -19281,7 +19366,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 260. RimKataDualWeaponController.HandleInvalidPlanAtExecution
 
-`private static void HandleInvalidPlanAtExecution(Pawn pawn, RimKataPawnCombatState state, RimKataWeaponCycleState cycle, Verb verb, Thing assignedTarget, bool playerForced, bool killIncappedTarget, bool closeCombatContext, bool allowAutomaticRangedFire)` · [1.6 L8451](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8451) · [1.7 L8451](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8451)
+`private static void HandleInvalidPlanAtExecution(Pawn pawn, RimKataPawnCombatState state, RimKataWeaponCycleState cycle, Verb verb, Thing assignedTarget, bool playerForced, bool killIncappedTarget, bool closeCombatContext, bool allowAutomaticRangedFire)` · [1.6 L8451](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8451) · [1.7 L8452](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8452)
 
 - **역할** 실행 시 무효해진 계획을 정리하고 명시 목표가 아닌 일반 후보는 축출합니다. 난사 계획이 유효하지 않으면 중단 쿨다운을 적용하고 계획을 비웁니다.
 - **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
@@ -19291,7 +19376,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 261. RimKataDualWeaponController.ApplyInterruptedBurstCooldown
 
-`private static void ApplyInterruptedBurstCooldown(Pawn pawn, RimKataWeaponCycleState cycle, Verb verb)` · [1.6 L8487](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8487) · [1.7 L8487](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8487)
+`private static void ApplyInterruptedBurstCooldown(Pawn pawn, RimKataWeaponCycleState cycle, Verb verb)` · [1.6 L8487](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8487) · [1.7 L8488](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8488)
 
 - **역할** 이미 발사한 바닐라 연사를 중단할 때 최소 무기 쿨다운을 사이클에 반영합니다. 이미 발동한 추가 근접공격이 중단되는 경우에도 요청의 원거리 슬롯 CooldownVerb 기준 쿨다운을 보존합니다.
 - **호출받음** 직접 12곳 · 메서드 그룹 참조 0곳
@@ -19302,17 +19387,18 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 262. RimKataDualWeaponController.IsVanillaAutomaticWeaponBusy
 
-`private static bool IsVanillaAutomaticWeaponBusy(Pawn pawn, RimKataPawnCombatState state, RimKataWeaponCycleState cycle)` · [1.6 L8502](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8502) · [1.7 L8502](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8502)
+`private static bool IsVanillaAutomaticWeaponBusy(Pawn pawn, RimKataPawnCombatState state, RimKataWeaponCycleState cycle)` · [1.6 L8502](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8502) · [1.7 L8503](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8503)
 
-- **역할** 원본 동작이나 RoE 이동 사격이 무기를 사용 중인지 확인하고 바닐라 자동 표적의 공격 자세·연사도 검사합니다.
+- **역할** 원본 동작이나 RoE 이동 사격이 무기를 사용 중인지 확인하고 바닐라 자동 표적의 공격 자세·연사도 검사합니다. 1.7에서는 밀리라의 주 무기 동작과 연계 가능 시점도 확인합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
-- **내부 호출** [RimKataNativeAttack.IsOriginalCastBusy(Verse.Verb)](#m-3788) · [RimKataRulesOfEngagementMovingFire.PreservesNativeMovingFire(Verse.Pawn, Verse.Verb)](#m-4059) ×2 · [RimKataWeaponExecutionRuntime.RequiresOriginalCast(Verse.Verb)](#m-4695) ×2 · [RimKataDualWeaponController.UsesVanillaAutomaticTarget(Verse.Pawn, Verse.Thing, RimKataPawnCombatState)](#m-0941) ×2
+- **내부 호출 · 1.6** [RimKataNativeAttack.IsOriginalCastBusy(Verse.Verb)](#m-3788) · [RimKataRulesOfEngagementMovingFire.PreservesNativeMovingFire(Verse.Pawn, Verse.Verb)](#m-4059) ×2 · [RimKataWeaponExecutionRuntime.RequiresOriginalCast(Verse.Verb)](#m-4695) ×2 · [RimKataDualWeaponController.UsesVanillaAutomaticTarget(Verse.Pawn, Verse.Thing, RimKataPawnCombatState)](#m-0941) ×2
+- **내부 호출 · 1.7** [RimKataNativeAttack.IsOriginalCastBusy(Verse.Verb)](#m-3788) · [RimKataMiliraCompat.PrimaryBusy(Verse.Pawn, Verse.ThingWithComps)](#m-4866) · [RimKataRulesOfEngagementMovingFire.PreservesNativeMovingFire(Verse.Pawn, Verse.Verb)](#m-4059) ×2 · [RimKataWeaponExecutionRuntime.RequiresOriginalCast(Verse.Verb)](#m-4695) ×2 · [RimKataDualWeaponController.UsesVanillaAutomaticTarget(Verse.Pawn, Verse.Thing, RimKataPawnCombatState)](#m-0941) ×2
 
 <a id="m-1099"></a>
 
 ### 263. RimKataDualWeaponController.StanceBlocksRimKata
 
-`private static bool StanceBlocksRimKata(Pawn pawn)` · [1.6 L8537](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8537) · [1.7 L8537](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8537)
+`private static bool StanceBlocksRimKata(Pawn pawn)` · [1.6 L8537](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8537) · [1.7 L8539](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8539)
 
 - **역할** 기절 또는 바닐라 소방 Verb의 진행 자세를 기존 공격 실행 경계에서 차단합니다. 소방 자세 종료 후 자동으로 해제됩니다.
 - **호출받음** 직접 6곳 · 메서드 그룹 참조 0곳
@@ -19322,7 +19408,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 264. RimKataDualWeaponController.MovementBlocksFire
 
-`private static bool MovementBlocksFire(Pawn pawn, RimKataPawnCombatState state)` · [1.6 L8543](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8543) · [1.7 L8543](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8543)
+`private static bool MovementBlocksFire(Pawn pawn, RimKataPawnCombatState state)` · [1.6 L8543](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8543) · [1.7 L8545](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8545)
 
 - **역할** 림카타 회피 이동은 허용하고 이동 사격이 꺼진 일반 이동을 발사 제한으로 판정합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -19332,7 +19418,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 265. RimKataDualWeaponController.InterruptMovingFireOutsideAutomaticRange
 
-`private static bool InterruptMovingFireOutsideAutomaticRange(Pawn pawn, RimKataPawnCombatState state, RimKataWeaponCycleState cycle, Verb verb, Thing target, bool requestRefill, bool? randomAttackEnabled = null)` · [1.6 L8558](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8558) · [1.7 L8558](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8558)
+`private static bool InterruptMovingFireOutsideAutomaticRange(Pawn pawn, RimKataPawnCombatState state, RimKataWeaponCycleState cycle, Verb verb, Thing target, bool requestRefill, bool? randomAttackEnabled = null)` · [1.6 L8558](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8558) · [1.7 L8560](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8560)
 
 - **역할** 이동 중 자동 반경을 벗어난 목표의 예외를 확인하고 계획·후보·조준을 정리하며 실제 대기 복귀 시 일반 후보 정리를 알립니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -19343,7 +19429,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 266. RimKataDualWeaponController.InterruptCycleForFireBeating
 
-`private static void InterruptCycleForFireBeating(Pawn pawn, RimKataWeaponCycleState cycle)` · [1.6 L8635](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8635) · [1.7 L8635](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8635)
+`private static void InterruptCycleForFireBeating(Pawn pawn, RimKataWeaponCycleState cycle)` · [1.6 L8635](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8635) · [1.7 L8637](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8637)
 
 - **역할** 소방 시작으로 사격 계획·준비시간·조준 표시를 취소하되 이미 발사한 점사의 쿨다운과 명시 표적·자동 후보·무기 바인딩은 보존합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -19353,7 +19439,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 267. RimKataDualWeaponController.InterruptCycleForMovement
 
-`private static void InterruptCycleForMovement(Pawn pawn, RimKataWeaponCycleState cycle)` · [1.6 L8647](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8647) · [1.7 L8647](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8647)
+`private static void InterruptCycleForMovement(Pawn pawn, RimKataWeaponCycleState cycle)` · [1.6 L8647](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8647) · [1.7 L8649](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8649)
 
 - **역할** 이동으로 공격 계획을 중단하며 발사한 연사의 쿨다운과 미발사 오프닝 초기화를 반영합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -19363,7 +19449,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 268. RimKataDualWeaponController.TargetInfo
 
-`private static LocalTargetInfo TargetInfo(RimKataWeaponCycleState cycle)` · [1.6 L8671](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8671) · [1.7 L8671](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8671)
+`private static LocalTargetInfo TargetInfo(RimKataWeaponCycleState cycle)` · [1.6 L8671](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8671) · [1.7 L8673](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8673)
 
 - **역할** 현재 계획 대상을 실행용 LocalTargetInfo로 변환합니다. 난사 계획은 끝 셀의 LocalTargetInfo로 반환합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -19373,7 +19459,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 269. RimKataDualWeaponController.UpdateBodyAimStance
 
-`internal static void UpdateBodyAimStance(Pawn pawn, RimKataPawnCombatState state)` · [1.6 L8685](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8685) · [1.7 L8685](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8685)
+`internal static void UpdateBodyAimStance(Pawn pawn, RimKataPawnCombatState state)` · [1.6 L8685](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8685) · [1.7 L8687](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8687)
 
 - **역할** 대응 포즈·기절과 우선 조준 사이클을 반영해 림카타 몸 조준 자세를 유지·교체·해제합니다.
 - **호출받음** 직접 6곳 · 메서드 그룹 참조 0곳
@@ -19384,7 +19470,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 270. RimKataDualWeaponController.NotifyBodyAimEnded
 
-`internal static void NotifyBodyAimEnded(Pawn pawn, RimKataPawnCombatState state = null)` · [1.6 L8765](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8765) · [1.7 L8765](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8765)
+`internal static void NotifyBodyAimEnded(Pawn pawn, RimKataPawnCombatState state = null)` · [1.6 L8765](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8765) · [1.7 L8767](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8767)
 
 - **역할** 몸 조준이 실제 이동 자세로 끝났고 바닐라 공격·다음 조준·공격 가능한 일반 후보가 없으면 두 슬롯의 일반 후보를 정리하고 교전 상태를 갱신합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -19394,7 +19480,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 271. RimKataDualWeaponController.HasShootableOrdinaryCandidate
 
-`private static bool HasShootableOrdinaryCandidate(Pawn pawn, RimKataPawnCombatState state, RimKataWeaponCycleState cycle)` · [1.6 L8791](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8791) · [1.7 L8791](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8791)
+`private static bool HasShootableOrdinaryCandidate(Pawn pawn, RimKataPawnCombatState state, RimKataWeaponCycleState cycle)` · [1.6 L8791](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8791) · [1.7 L8793](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8793)
 
 - **역할** 해당 슬롯의 Pawn 캐시와 일반 후보 중 현재 사격 또는 근접 도달이 가능한 대상이 하나라도 있는지 확인합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -19404,7 +19490,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 272. RimKataDualWeaponController.ClearIdleOrdinaryCandidates
 
-`private static void ClearIdleOrdinaryCandidates(RimKataPawnCombatState state, RimKataWeaponCycleState cycle)` · [1.6 L8810](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8810) · [1.7 L8810](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8810)
+`private static void ClearIdleOrdinaryCandidates(RimKataPawnCombatState state, RimKataWeaponCycleState cycle)` · [1.6 L8810](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8810) · [1.7 L8812](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8812)
 
 - **역할** 이전 일반 후보의 탐색 중복 ID와 무기 후보를 지우되 예약된 링·이동 적 후보와 발사체 캐시는 보존합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -19415,7 +19501,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 273. RimKataDualWeaponController.ReconcileRimKataAim
 
-`private static bool ReconcileRimKataAim(Pawn pawn, LocalTargetInfo target, Verb verb)` · [1.6 L8825](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8825) · [1.7 L8825](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8825)
+`private static bool ReconcileRimKataAim(Pawn pawn, LocalTargetInfo target, Verb verb)` · [1.6 L8825](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8825) · [1.7 L8827](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8827)
 
 - **역할** 같은 목표·Verb의 조준 자세를 연장하고 유효한 대체가 없으면 이동 자세로 해제하며 다음 목표가 없을 때 일반 후보 정리를 알립니다.
 - **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
@@ -19426,7 +19512,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 274. RimKataDualWeaponController.ChooseBodyAimCycle
 
-`private static RimKataWeaponCycleState ChooseBodyAimCycle(Pawn pawn, RimKataPawnCombatState state, out RimKataWeaponVisualData visual)` · [1.6 L8853](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8853) · [1.7 L8853](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8853)
+`private static RimKataWeaponCycleState ChooseBodyAimCycle(Pawn pawn, RimKataPawnCombatState state, out RimKataWeaponVisualData visual)` · [1.6 L8853](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8853) · [1.7 L8855](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8855)
 
 - **역할** 유효한 목표를 가진 양쪽 사이클 중 쿨다운과 예상 예열이 짧은 쪽을 몸 조준 담당으로 고릅니다. 유효한 난사 조준 셀도 몸체 조준 사이클 선택에 포함합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -19437,7 +19523,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 275. RimKataDualWeaponController.CombatVerbForAim
 
-`private static Verb CombatVerbForAim(Pawn pawn, RimKataPawnCombatState state, RimKataWeaponCycleState cycle)` · [1.6 L8911](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8911) · [1.7 L8911](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8911)
+`private static Verb CombatVerbForAim(Pawn pawn, RimKataPawnCombatState state, RimKataWeaponCycleState cycle)` · [1.6 L8911](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8911) · [1.7 L8913](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8913)
 
 - **역할** 조준 표시에서 현재 바인딩을 재사용하거나 무기의 전투 Verb를 조회합니다.
 - **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
@@ -19447,7 +19533,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 276. RimKataDualWeaponController.CycleForWeapon
 
-`private static RimKataWeaponCycleState CycleForWeapon(RimKataPawnCombatState state, ThingWithComps weapon)` · [1.6 L8927](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8927) · [1.7 L8927](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8927)
+`private static RimKataWeaponCycleState CycleForWeapon(RimKataPawnCombatState state, ThingWithComps weapon)` · [1.6 L8927](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8927) · [1.7 L8929](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8929)
 
 - **역할** 지정 무기 참조에 해당하는 주무기 또는 부무기 사이클을 반환합니다.
 - **호출받음** 직접 19곳 · 메서드 그룹 참조 0곳
@@ -19457,7 +19543,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 277. RimKataDualWeaponController.StateFor
 
-`private static RimKataPawnCombatState StateFor(Pawn pawn, bool create)` · [1.6 L8946](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8946) · [1.7 L8946](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8946)
+`private static RimKataPawnCombatState StateFor(Pawn pawn, bool create)` · [1.6 L8946](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8946) · [1.7 L8948](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8948)
 
 - **역할** 맵 컴포넌트에서 Pawn의 전투 상태를 조회하거나 생성합니다.
 - **호출받음** 직접 59곳 · 메서드 그룹 참조 0곳
@@ -19468,7 +19554,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 278. Patch_Verb_TryStartCastOn_RimKataOpening.Prefix
 
-`public static bool Prefix(Verb __instance, LocalTargetInfo __0, ref bool __result, out RimKataVanillaOpeningAttempt __state)` · [1.6 L8968](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8968) · [1.7 L8968](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8968)
+`public static bool Prefix(Verb __instance, LocalTargetInfo __0, ref bool __result, out RimKataVanillaOpeningAttempt __state)` · [1.6 L8968](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:8968) · [1.7 L8970](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:8970)
 
 - **역할** Verb 발사 시작 전에 중복 실행을 억제하고 오프닝 인수·단발 준비 데이터를 설정합니다. 등록된 기어 사격 Verb는 전용 스케줄러의 허용 여부로 진입을 결정합니다.
 - **패치 선언** `HarmonyPatch( typeof(Verb), nameof(Verb.TryStartCastOn), new Type[] { typeof(LocalTargetInfo), typeof(LocalTargetInfo), typeof(bool), typeof(bool), typeof(bool), typeof(bool) })`
@@ -19479,7 +19565,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 279. Patch_Verb_TryStartCastOn_RimKataOpening.Postfix
 
-`public static void Postfix(Verb __instance, LocalTargetInfo __0, bool __result, RimKataVanillaOpeningAttempt __state)` · [1.6 L9013](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:9013) · [1.7 L9013](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:9013)
+`public static void Postfix(Verb __instance, LocalTargetInfo __0, bool __result, RimKataVanillaOpeningAttempt __state)` · [1.6 L9013](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:9013) · [1.7 L9015](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:9015)
 
 - **역할** Verb 발사 시작 성공 시 준비된 오프닝을 확정하고 임시 오프닝 표식을 정리합니다. 기어 사격은 직립 폰의 준비·자세 후처리에 등록하지 않습니다.
 - **패치 선언** `HarmonyPatch( typeof(Verb), nameof(Verb.TryStartCastOn), new Type[] { typeof(LocalTargetInfo), typeof(LocalTargetInfo), typeof(bool), typeof(bool), typeof(bool), typeof(bool) })`
@@ -19490,7 +19576,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 280. Patch_Verb_TryStartCastOn_RimKataOpening.Finalizer
 
-`public static Exception Finalizer(Verb __instance, Exception __exception)` · [1.6 L9043](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:9043) · [1.7 L9043](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:9043)
+`public static Exception Finalizer(Verb __instance, Exception __exception)` · [1.6 L9043](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:9043) · [1.7 L9045](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:9045)
 
 - **역할** 발사 시작 처리에 예외가 나도 임시 오프닝 표식을 정리하고 예외를 보존합니다. 기어 사격은 직립 폰의 발사 문맥 후처리를 통과하지 않습니다.
 - **패치 선언** `HarmonyPatch( typeof(Verb), nameof(Verb.TryStartCastOn), new Type[] { typeof(LocalTargetInfo), typeof(LocalTargetInfo), typeof(bool), typeof(bool), typeof(bool), typeof(bool) })`
@@ -19501,7 +19587,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 281. Patch_PawnDraftController_RimKataCycleReset.Prefix
 
-`public static void Prefix(Pawn_DraftController __instance, out bool __state)` · [1.6 L9060](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:9060) · [1.7 L9060](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:9060)
+`public static void Prefix(Pawn_DraftController __instance, out bool __state)` · [1.6 L9060](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:9060) · [1.7 L9062](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:9062)
 
 - **역할** Drafted 변경 전 기존 소집 상태를 저장합니다.
 - **패치 선언** `HarmonyPatch( typeof(Pawn_DraftController), nameof(Pawn_DraftController.Drafted), MethodType.Setter)`
@@ -19512,7 +19598,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 282. Patch_PawnDraftController_RimKataCycleReset.Postfix
 
-`public static void Postfix(Pawn_DraftController __instance, bool __0, bool __state)` · [1.6 L9065](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:9065) · [1.7 L9065](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:9065)
+`public static void Postfix(Pawn_DraftController __instance, bool __0, bool __state)` · [1.6 L9065](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:9065) · [1.7 L9067](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:9067)
 
 - **역할** Drafted 값이 실제로 바뀌면 컨트롤러에 소집 변경을 통지합니다.
 - **패치 선언** `HarmonyPatch( typeof(Pawn_DraftController), nameof(Pawn_DraftController.Drafted), MethodType.Setter)`
@@ -19523,7 +19609,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 283. Patch_PawnStanceTracker_RimKataCooldown.Prefix
 
-`public static bool Prefix(Stance newStance, Pawn ___pawn)` · [1.6 L9083](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:9083) · [1.7 L9083](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:9083)
+`public static bool Prefix(Stance newStance, Pawn ___pawn)` · [1.6 L9083](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:9083) · [1.7 L9085](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:9085)
 
 - **역할** 림카타가 바닐라 근접 쿨다운을 인수하면 해당 Stance_Cooldown 설정을 막습니다.
 - **패치 선언** `HarmonyPatch(typeof(Pawn_StanceTracker), nameof(Pawn_StanceTracker.SetStance))`
@@ -19534,7 +19620,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 284. Patch_StanceWarmup_RimKataPendingFollowupAim.Postfix
 
-`public static void Postfix(Stance_Warmup __instance)` · [1.6 L9114](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:9114) · [1.7 L9114](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:9114)
+`public static void Postfix(Stance_Warmup __instance)` · [1.6 L9114](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:9114) · [1.7 L9116](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:9116)
 
 - **역할** 바닐라 예열 자세 완료 후 예약된 전용 후속 Job의 조준을 갱신합니다.
 - **패치 선언** `HarmonyPatch(typeof(Stance_Warmup), "Expire")`
@@ -19545,7 +19631,7 @@ CE 탄도·빗나감·요격·튕긴 탄 처리 · [1.6](C:/Users/user/Documents
 
 ### 285. Patch_StanceCooldown_RimKataPendingFollowupAim.Postfix
 
-`public static void Postfix(Stance_Busy __instance)` · [1.6 L9127](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:9127) · [1.7 L9127](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:9127)
+`public static void Postfix(Stance_Busy __instance)` · [1.6 L9127](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataDualWeaponController.cs:9127) · [1.7 L9129](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataDualWeaponController.cs:9129)
 
 - **역할** 바닐라 쿨다운 자세 완료 후 예약된 전용 후속 Job의 조준을 갱신합니다.
 - **패치 선언** `HarmonyPatch(typeof(Stance_Busy), "Expire")`
@@ -20703,7 +20789,8 @@ DAC 스친 피해·직접 반격·부분 방어 피해의 판정 재사용·기�
 `internal static bool IsCachedQualifiedPawn(Pawn pawn)` · [1.6 L133](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataEligibilityCache.cs:133) · [1.7 L133](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataEligibilityCache.cs:133)
 
 - **역할** 현재 자격 게시 결과를 읽습니다. 이 조회 자체는 스폰·생존 여부를 제한하지 않습니다.
-- **호출받음** 직접 110곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.6** 직접 112곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.7** 직접 115곳 · 메서드 그룹 참조 0곳
 - **내부 호출** [RimKataEligibilityCache.TryGetEntry(Verse.Pawn, out RimKataEligibilityCache.Entry)](#m-1200)
 
 <a id="m-1171"></a>
@@ -22552,7 +22639,8 @@ DAC 스친 피해·직접 반격·부분 방어 피해의 판정 재사용·기�
 `public static bool IsWeaponEnabled(ThingDef def)` · [1.6 L55](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataEquipmentUtility.cs:55) · [1.7 L55](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataEquipmentUtility.cs:55)
 
 - **역할** 무기 정의가 허용 무기 캐시에 포함되는지 확인합니다.
-- **호출받음** 직접 52곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.6** 직접 53곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.7** 직접 54곳 · 메서드 그룹 참조 0곳
 - **내부 호출** [RimKataEquipmentUtility.EnsureCaches()](#m-1239)
 - **외부 호출** `System.Collections.Generic.HashSet<T>.Contains(T)`
 
@@ -23012,7 +23100,7 @@ DAC 스친 피해·직접 반격·부분 방어 피해의 판정 재사용·기�
 `internal static bool Enabled(Pawn pawn, RimKataCombatFeature feature)` · [1.6 L126](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataFeatureAccess.cs:126) · [1.7 L126](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataFeatureAccess.cs:126)
 
 - **역할** 자동 제압은 제압을 먼저 확인합니다. 제약 해제와 기능별 조건을 우선하며, 조건을 지정하지 않은 기능에만 일반 플래그와 공통 자격을 적용합니다.
-- **호출받음** 직접 119곳 · 메서드 그룹 참조 0곳
+- **호출받음** 직접 120곳 · 메서드 그룹 참조 0곳
 - **내부 호출** [RimKataEligibility.FactionEffectsEnabled(Verse.Pawn)](#m-1151) · [RimKataFeatureAccess.Enabled(Verse.Pawn, RimKataCombatFeature)](#m-3448) · [RimKataTargetAccess.SettingsFor(Verse.Pawn)](#m-1949) · [RimKataFeatureAccess.ForSettings(RimKataSettings)](#m-3444) · [RimKataTargetAccess.IsEnabled(Verse.Pawn)](#m-1948) · [RimKataFeatureAccess.RawEnabled(RimKataSettings, RimKataCombatFeature)](#m-3449) ×2 · [RimKataFeatureAccess.RefreshPawn(Verse.Pawn)](#m-3453) · [RimKataEligibility.HasRimKataAccess(Verse.Pawn)](#m-1148)
 - **외부 호출** `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.TryGetValue(TKey, out TValue)` ×2
 
@@ -26103,7 +26191,8 @@ DAC 스친 피해·직접 반격·부분 방어 피해의 판정 재사용·기�
 `internal static Matrix4x4 TransformEquipment(Pawn pawn, Matrix4x4 matrix)` · [1.6 L250](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataGroundPoseRender.cs:250) · [1.7 L250](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataGroundPoseRender.cs:250)
 
 - **역할** 지정한 폰의 발차기나 날아차기 변환을 먼저 확인하고 현재 장비 또는 게시된 자세의 프레임에 맞춰 장비 행렬 보정을 위임합니다.
-- **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.6** 직접 2곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.7** 직접 3곳 · 메서드 그룹 참조 0곳
 - **내부 호출** [RimKataWorldRenderContext.TryKick(Verse.Pawn, out RimKataKickVisual)](#m-3006) · [RimKataKickRender.TransformEquipment(Verse.Pawn, UnityEngine.Matrix4x4)](#m-2994) · [RimKataWorldRenderContext.TryFlyingKick(Verse.Pawn, out RimKataFlyingKickVisual)](#m-2941) · [RimKataFlyingKickRender.TransformEquipment(Verse.Pawn, UnityEngine.Matrix4x4)](#m-2932) ×2 · [RimKataGroundPoseRender.EntryFor(Verse.Pawn)](#m-2477) · [RimKataReactiveRender.TransformEquipment(Verse.Pawn, UnityEngine.Matrix4x4)](#m-2554) · [RimKataBreachRender.TransformEquipment(Verse.Pawn, UnityEngine.Matrix4x4)](#m-2296) · [RimKataGroundPoseRender.TransformEquipment(in RimKataGroundPoseRender.Frame, UnityEngine.Matrix4x4, bool)](#m-1379) ×2 · [RimKataGroundPoseRender.ReadFrame(Verse.Pawn, RimKataGroundPoseRender.FrameEntry)](#m-2478)
 
 <a id="m-1379"></a>
@@ -28469,9 +28558,1586 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 - **외부 호출** `UnityEngine.Shader.PropertyToID(string)` · `UnityEngine.Material.HasProperty(int)` · `UnityEngine.Material.GetTexture(int)` · `UnityEngine.MaterialPropertyBlock.Clear()` · `UnityEngine.MaterialPropertyBlock.SetColor(int, UnityEngine.Color)` ×2 · `UnityEngine.MaterialPropertyBlock.SetTexture(int, UnityEngine.Texture)` ×2
 - **델리게이트 호출** `System.Func<T1, T2, TResult>.Invoke(T1, T2)` ×3 · `System.Func<TResult>.Invoke()` · `System.Action<T1, T2>.Invoke(T1, T2)` · `RimKataMeleeAnimationWeaponDraw.Split.Invoke(object, int, ref UnityEngine.Matrix4x4, UnityEngine.MaterialPropertyBlock, object, int, ref int, ref UnityEngine.Texture2D)`
 
+<a id="file-rimkatamiliraapi"></a>
+
+## 120. RimKataMiliraApi.cs
+
+Ariandel 근접 공격과 연속 공격 구간·타격 사건의 연결 · 1.7 전용 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraApi.cs) 14개 · [목차](#files)
+
+<a id="m-4841"></a>
+
+### 001. RimKataMiliraApi.Require (1.7 전용)
+
+`internal static Type Require(string type)` · [1.7 L28](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraApi.cs:28)
+
+- **역할** 활성 모드에서 AriandelLibrary.AnimFw에 속하는 형식을 찾고 필수 형식이 없으면 설치 단계에 실패를 알립니다.
+- **호출받음** 직접 27곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataActiveModTypes.Find(string)](#m-3138)
+
+<a id="m-4842"></a>
+
+### 002. RimKataMiliraApi.Bind (1.7 전용)
+
+`internal static void Bind()` · [1.7 L31](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraApi.cs:31)
+
+- **역할** 설치 시 클립 공격을 제공하는 동사의 계약과 준비 함수, 연계 구간·방향·타격 도구 선택 및 무기 효과에 필요한 Ariandel 멤버를 연결합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraApi.Require(string)](#m-4841) ×14 · [RimKataMiliraApi.Property(System.Type, string)](#m-4844) ×9 · [RimKataMiliraApi.Method(System.Type, string)](#m-4843) ×17 · [RimKataMiliraApi.Constructor(string, int)](#m-4846) ×4 · [RimKataMiliraApi.Field(System.Type, string)](#m-4845) ×14
+- **외부 호출** `System.Reflection.MethodInfo.CreateDelegate<T>()` ×2 · `System.Linq.Expressions.Expression.Parameter(System.Type)` · `System.Linq.Expressions.Expression.Convert(System.Linq.Expressions.Expression, System.Type)` · `System.Linq.Expressions.Expression<TDelegate>.Compile()` ×2 · `System.Linq.Expressions.Expression.Lambda<TDelegate>(System.Linq.Expressions.Expression, params System.Linq.Expressions.ParameterExpression[]?)` ×2 · `System.Linq.Expressions.Expression.Property(System.Linq.Expressions.Expression, string)` ×4 · `System.Linq.Expressions.Expression.AndAlso(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` ×2 · `System.Linq.Expressions.Expression.Not(System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.NotEqual(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.Constant(object?)` · `HarmonyLib.AccessTools.DeclaredMethod(System.Type, string, System.Type[], System.Type[])`
+
+<a id="m-4843"></a>
+
+### 003. RimKataMiliraApi.Method (1.7 전용)
+
+`private static MethodInfo Method(Type type, string name)` · [1.7 L99](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraApi.cs:99)
+
+- **역할** 요청한 형식이 직접 선언한 메서드를 찾고 누락된 형식과 메서드 이름을 예외에 담습니다.
+- **호출받음** 직접 17곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `HarmonyLib.AccessTools.DeclaredMethod(System.Type, string, System.Type[], System.Type[])`
+
+<a id="m-4844"></a>
+
+### 004. RimKataMiliraApi.Property (1.7 전용)
+
+`private static PropertyInfo Property(Type type, string name)` · [1.7 L101](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraApi.cs:101)
+
+- **역할** 원본 동작 상태나 타격 결과를 읽을 프로퍼티를 찾고 누락되면 해당 이름을 알립니다.
+- **호출받음** 직접 9곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `HarmonyLib.AccessTools.Property(System.Type, string)`
+
+<a id="m-4845"></a>
+
+### 005. RimKataMiliraApi.Field (1.7 전용)
+
+`private static FieldInfo Field(Type type, string name)` · [1.7 L103](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraApi.cs:103)
+
+- **역할** 클립·연결 구간·타격 설정의 필드를 이름으로 찾고 필드가 없으면 연결을 중단합니다.
+- **호출받음** 직접 14곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `HarmonyLib.AccessTools.Field(System.Type, string)`
+
+<a id="m-4846"></a>
+
+### 006. RimKataMiliraApi.Constructor (1.7 전용)
+
+`private static ConstructorInfo Constructor(string name, int count)` · [1.7 L105](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraApi.cs:105)
+
+- **역할** 동작 요청과 타격 문맥 등 외부 객체를 만들 생성자를 인자 개수로 고릅니다.
+- **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraApi.Require(string)](#m-4841)
+- **외부 호출** `System.Collections.Generic.List<T>.Find(System.Predicate<T>)` · `HarmonyLib.AccessTools.GetDeclaredConstructors(System.Type, bool?)` · `System.Reflection.MethodBase.GetParameters()`
+
+<a id="m-4847"></a>
+
+### 007. RimKataMiliraApi.OffHandPredicate (1.7 전용)
+
+`internal static Func<PawnRenderNode, bool> OffHandPredicate()` · [1.7 L109](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraApi.cs:109)
+
+- **역할** 외부 렌더 노드 중 보조 손을 담당하는 AnimFw_OffHand만 골라내는 함수를 미리 만듭니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraApi.Require(string)](#m-4841)
+- **외부 호출** `System.Linq.Expressions.Expression.Parameter(System.Type)` · `System.Linq.Expressions.Expression.Property(System.Linq.Expressions.Expression, string)` · `System.Linq.Expressions.Expression.Convert(System.Linq.Expressions.Expression, System.Type)` · `System.Linq.Expressions.Expression<TDelegate>.Compile()` · `System.Linq.Expressions.Expression.Lambda<TDelegate>(System.Linq.Expressions.Expression, params System.Linq.Expressions.ParameterExpression[]?)` · `System.Linq.Expressions.Expression.AndAlso(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` ×2 · `System.Linq.Expressions.Expression.TypeIs(System.Linq.Expressions.Expression, System.Type)` · `System.Linq.Expressions.Expression.NotEqual(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.Constant(object?)` ×2 · `System.Linq.Expressions.Expression.Equal(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.Field(System.Linq.Expressions.Expression, string)`
+
+<a id="m-4848"></a>
+
+### 008. RimKataMiliraApi.Supports (1.7 전용)
+
+`internal static bool Supports(Verb verb, ThingDef weapon)` · [1.7 L119](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraApi.cs:119)
+
+- **역할** 동사가 원본의 클립 공격 인터페이스를 구현하고 실제로 클립을 사용하며 해당 무기의 공격 정보가 준비됐는지 확인합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `System.Type.IsInstanceOfType(object?)` · `System.Reflection.PropertyInfo.GetValue(object?)` ×2 · `System.Reflection.MethodBase.Invoke(object?, object?[]?)`
+
+<a id="m-4890"></a>
+
+### 009. RimKataMiliraApi.PrepareSecondarySource (1.7 전용)
+
+`internal static void PrepareSecondarySource(Verb verb)` · [1.7 L123](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraApi.cs:123)
+
+- **역할** 부 슬롯의 공격 동사에 원본의 클립 공격 준비 함수를 실행해 이번 시도에 필요한 상태를 적용합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `System.Reflection.MethodBase.Invoke(object?, object?[]?)`
+
+<a id="m-4849"></a>
+
+### 010. RimKataMiliraApi.StartPrimary (1.7 전용)
+
+`internal static bool StartPrimary(Pawn pawn, Verb verb, LocalTargetInfo target, object predecessor)` · [1.7 L125](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraApi.cs:125)
+
+- **역할** 첫 공격은 원본 일반 공격으로 시작합니다. 연속 공격은 앞 동작과 조준 방향을 전달하며 시작을 거절당하면 만든 작업 호스트를 정리합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `System.Reflection.MethodBase.Invoke(object?, object?[]?)` ×3 · `System.Reflection.ConstructorInfo.Invoke(object?[]?)` ×2 · `object.ToString()`
+- **델리게이트 호출** `System.Func<T1, T2, T3, TResult>.Invoke(T1, T2, T3)`
+
+<a id="m-4850"></a>
+
+### 011. RimKataMiliraApi.PrimaryInterval (1.7 전용)
+
+`internal static int PrimaryInterval(object run)` · [1.7 L145](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraApi.cs:145)
+
+- **역할** 원본에서 실행 중인 주 무기의 클립과 조정된 동작 길이로 다음 공격 가능 시점까지 남길 간격을 구합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraApi.Window(object, float, out object, out int, out int)](#m-4851)
+- **외부 호출** `System.Reflection.PropertyInfo.GetValue(object?)` ×3
+
+<a id="m-4851"></a>
+
+### 012. RimKataMiliraApi.Window (1.7 전용)
+
+`private static int Window(object clip, float scaled, out object link, out int startTick, out int endTick)` · [1.7 L151](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraApi.cs:151)
+
+- **역할** 다음 공격이 연결되는 첫 구간을 읽어 실제 동작 길이에 맞춘 시작·종료 틱을 구합니다. 연결 구간이 없으면 클립 전체 길이를 사용합니다.
+- **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `System.Reflection.FieldInfo.GetValue(object?)` ×6 · `System.Type.IsInstanceOfType(object?)` · `System.Math.Ceiling(double)` ×3 · `System.Math.Max(int, int)` ×2
+
+<a id="m-4852"></a>
+
+### 013. RimKataMiliraApi.Prepare (1.7 전용)
+
+`internal static bool Prepare(RimKataMiliraAttack action, Pawn pawn, ThingWithComps weapon, LocalTargetInfo target, int now)` · [1.7 L170](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraApi.cs:170)
+
+- **역할** 부 무기의 현재 형태와 연계 이력으로 단일 타격 클립을 고릅니다. 타격 설정 사본에서 몸의 전진을 끄고 타격·회복·연계 종료 틱을 정합니다. 연출에는 같은 방향과 반전 여부, 반올림 전 재생 시간을 넘깁니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraApi.Window(object, float, out object, out int, out int)](#m-4851) · [RimKataMiliraMotion.Begin(Verse.Pawn, Verse.ThingWithComps, Verse.Rot4, float, object, bool)](#m-4876)
+- **외부 호출** `System.Reflection.MethodBase.Invoke(object?, object?[]?)` ×8 · `System.Reflection.PropertyInfo.GetValue(object?)` ×3 · `System.Reflection.FieldInfo.GetValue(object?)` ×5 · `System.Type.IsInstanceOfType(object?)` · `float.IsFinite(float)` · `System.Reflection.FieldInfo.SetValue(object?, object?)` · `System.Reflection.ConstructorInfo.Invoke(object?[]?)` · `System.Math.Ceiling(double)`
+
+<a id="m-4853"></a>
+
+### 014. RimKataMiliraApi.Impact (1.7 전용)
+
+`internal static void Impact(RimKataMiliraAttack action, Pawn pawn, ThingWithComps weapon, Verb_MeleeAttack verb, Thing target)` · [1.7 L220](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraApi.cs:220)
+
+- **역할** 타격 틱에 원본의 도구 선택 규칙으로 부 무기의 근접 동사를 고릅니다. 시전자와 장비가 일치하면 원본에 대상 수집과 타격을 맡기고, 무기가 남아 있는 경우 타격음과 부품별 접촉 알림을 처리합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `System.Reflection.ConstructorInfo.Invoke(object?[]?)` · `Verse.IntVec3.ToVector3Shifted()` · `System.Reflection.MethodBase.Invoke(object?, object?[]?)` ×4 · `System.Reflection.FieldInfo.GetValue(object?)` ×3 · `System.Reflection.PropertyInfo.GetValue(object?)` · `System.Type.IsInstanceOfType(object?)` ×3 · `Verse.SoundDefHelper.NullOrUndefined(Verse.SoundDef)` · `Verse.Sound.SoundStarter.PlayOneShot(Verse.SoundDef, Verse.Sound.SoundInfo)`
+
+<a id="file-rimkatamiliraarts"></a>
+
+## 121. RimKataMiliraArts.cs
+
+밀리라 부 슬롯의 기술 등록·시전 무기 확인·이동 기술 예약 · 1.7 전용 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArts.cs) 20개 · [목차](#files)
+
+<a id="m-4910"></a>
+
+### 001. RimKataMiliraArts.Require (1.7 전용)
+
+`private static Type Require(string name)` · [1.7 L28](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArts.cs:28)
+
+- **역할** 활성 모드에서 기술 등록·시전에 필요한 형식을 찾고 누락된 형식명을 예외에 담습니다.
+- **호출받음** 직접 19곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataActiveModTypes.Find(string)](#m-3138)
+
+<a id="m-4911"></a>
+
+### 002. RimKataMiliraArts.Apply (1.7 전용)
+
+`internal static void Apply(Harmony harmony)` · [1.7 L31](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArts.cs:31)
+
+- **역할** 밀리라 부 슬롯의 기술 등록과 실행을 Ariandel에 연결합니다. 이 연결이 끝나면 오다치 능력, 수동 명령 예약, 기술 동작과 기즈모 표기를 각각 설치합니다. 표시 패치에 실패해도 기술 시전은 유지합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraArts.Require(string)](#m-4910) ×19 · [RimKataMiliraArts.Property(System.Type, string)](#m-4913) ×3 · [RimKataMiliraArts.Method(System.Type, string, System.Type\[\])](#m-4912) ×10 · [RimKataMiliraArts.Field(System.Type, string)](#m-4914) ×4 · [RimKataMiliraOdachi.Apply(HarmonyLib.Harmony)](#m-4937) · [RimKataMiliraArts.ConnectOrders(HarmonyLib.Harmony)](#m-4945) · [RimKataMiliraArtVisual.Apply(HarmonyLib.Harmony)](#m-4925) · [RimKataStartupPatches.Patch(HarmonyLib.Harmony, System.Reflection.MethodBase, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod)](#m-4307)
+- **외부 호출** `System.Linq.Expressions.Expression.Parameter(System.Type)` · `System.Linq.Expressions.Expression.Variable(System.Type)` · `System.Linq.Expressions.Expression<TDelegate>.Compile()` · `System.Linq.Expressions.Expression.Lambda<TDelegate>(System.Linq.Expressions.Expression, params System.Linq.Expressions.ParameterExpression[]?)` · `System.Linq.Expressions.Expression.Block(System.Collections.Generic.IEnumerable<System.Linq.Expressions.ParameterExpression>?, params System.Linq.Expressions.Expression[])` · `System.Linq.Expressions.Expression.Assign(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.Call(System.Reflection.MethodInfo, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.Condition(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.ReferenceEqual(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.Constant(object?, System.Type)` ×2 · `System.Linq.Expressions.Expression.Property(System.Linq.Expressions.Expression, string)` · `Hook(System.Reflection.MethodInfo, string, HarmonyLib.HarmonyPatchType)` ×6 · `HarmonyLib.Harmony.Unpatch(System.Reflection.MethodBase, System.Reflection.MethodInfo)` · `Verse.Log.Message(string)` ×2 · `Verse.Log.Warning(string)` · `System.Collections.Generic.List<T>.Add(T)`
+
+<a id="m-4912"></a>
+
+### 003. RimKataMiliraArts.Method (1.7 전용)
+
+`private static MethodInfo Method(Type type, string name, Type[] args = null)` · [1.7 L115](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArts.cs:115)
+
+- **역할** 기술 처리 형식이 직접 선언한 메서드를 이름과 필요한 경우 매개변수로 찾습니다.
+- **호출받음** 직접 10곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `HarmonyLib.AccessTools.DeclaredMethod(System.Type, string, System.Type[], System.Type[])`
+
+<a id="m-4913"></a>
+
+### 004. RimKataMiliraArts.Property (1.7 전용)
+
+`private static PropertyInfo Property(Type type, string name)` · [1.7 L117](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArts.cs:117)
+
+- **역할** 기술 출처와 실행 중인 장비를 읽을 프로퍼티를 찾고 누락된 멤버를 알립니다.
+- **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `HarmonyLib.AccessTools.DeclaredProperty(System.Type, string)`
+
+<a id="m-4914"></a>
+
+### 005. RimKataMiliraArts.Field (1.7 전용)
+
+`private static FieldInfo Field(Type type, string name)` · [1.7 L119](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArts.cs:119)
+
+- **역할** 시전 작업·요청·기술 정의의 필드 정보를 찾습니다. 필요한 필드가 없으면 설치를 중단합니다.
+- **호출받음** 직접 6곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `HarmonyLib.AccessTools.DeclaredField(System.Type, string)`
+
+<a id="m-4915"></a>
+
+### 006. RimKataMiliraArts.IsSecondary (1.7 전용)
+
+`internal static bool IsSecondary(Pawn pawn, Thing weapon)` · [1.7 L122](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArts.cs:122)
+
+- **역할** 지도에 살아 있는 자격자의 소유 장비와 부 슬롯 등록 정보를 대조하고, 주 무기와 다른 밀리라 무기에 보조 무기 기능이 허용됐는지 확인합니다.
+- **호출받음** 직접 9곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataEligibilityCache.IsCachedQualifiedPawn(Verse.Pawn)](#m-1170) · [RimKataMiliraCompat.Weapon(Verse.ThingWithComps)](#m-4862) · [RimKataFeatureAccess.Enabled(Verse.Pawn, RimKataCombatFeature)](#m-3448) · [RimKataSecondaryWeaponRegistry.GetRegistered(Verse.Pawn)](#m-1657)
+
+<a id="m-4916"></a>
+
+### 007. RimKataMiliraArts.IsCasting (1.7 전용)
+
+`internal static bool IsCasting(Pawn pawn)` · [1.7 L129](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArts.cs:129)
+
+- **역할** 현재 작업이 Ariandel의 시전 작업이거나 시전에 사용 중인 장비가 있는지 확인합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `System.Type.IsInstanceOfType(object?)`
+- **델리게이트 호출** `System.Func<T, TResult>.Invoke(T)`
+
+<a id="m-4917"></a>
+
+### 008. RimKataMiliraArts.ForCast (1.7 전용)
+
+`private static ThingWithComps ForCast(Pawn_EquipmentTracker tracker, Thing expected)` · [1.7 L132](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArts.cs:132)
+
+- **역할** 해당 시전이 요청한 무기가 실제 부 슬롯에서 사용 가능할 때만 그 장비를 반환합니다. 그 밖에는 원래 주 무기를 반환합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraArts.IsSecondary(Verse.Pawn, Verse.Thing)](#m-4915)
+
+<a id="m-4918"></a>
+
+### 009. RimKataMiliraArts.UseSourceWeapon (1.7 전용)
+
+`private static IEnumerable<CodeInstruction> UseSourceWeapon(IEnumerable<CodeInstruction> instructions, MethodBase original)` · [1.7 L138](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArts.cs:138)
+
+- **역할** 기술 소유자 확인, 이동·시전 유지, 목표 검증, 발사 처리에서 장비를 읽는 한 곳씩만 시전 출처를 확인하도록 바꿉니다. 예상한 호출 수와 다르면 설치를 중단합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraArts.Field(System.Type, string)](#m-4914) ×2 · [RimKataMiliraArts.Property(System.Type, string)](#m-4913)
+- **외부 호출** `HarmonyLib.AccessTools.PropertyGetter(System.Type, string)` · `HarmonyLib.CodeInstructionExtensions.Calls(HarmonyLib.CodeInstruction, System.Reflection.MethodInfo)` · `HarmonyLib.CodeInstructionExtensions.MoveBlocksFrom(HarmonyLib.CodeInstruction, HarmonyLib.CodeInstruction)` · `HarmonyLib.CodeInstructionExtensions.MoveLabelsFrom(HarmonyLib.CodeInstruction, HarmonyLib.CodeInstruction)` · `System.Reflection.MethodBase.GetParameters()` · `System.Type.GetElementType()` · `System.Reflection.PropertyInfo.GetGetMethod(bool)` · `HarmonyLib.CodeInstruction.Call(System.Type, string, System.Type[], System.Type[])`
+
+<a id="m-4919"></a>
+
+### 010. RimKataMiliraArts.AfterRegistration (1.7 전용)
+
+`private static void AfterRegistration(Pawn __0, ThingWithComps __1)` · [1.7 L168](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArts.cs:168)
+
+- **역할** 부 슬롯 등록이 변경되면 등록된 장비로 해당 폰의 기술 공급원을 갱신합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraArts.Refresh(Verse.Pawn, Verse.ThingWithComps, bool)](#m-4922)
+
+<a id="m-4944"></a>
+
+### 011. RimKataMiliraArts.AfterCommand (1.7 전용)
+
+`private static void AfterCommand(Pawn ___pawn, object ___provider, Gizmo __result)` · [1.7 L171](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArts.cs:171)
+
+- **역할** Ariandel이 보관한 기술 기즈모를 현재 부 슬롯 공급원과 대조합니다. 부 기술 이름에 RimKata를 붙이고 장비나 슬롯이 바뀌면 이전 표기를 복원합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataSecondaryEquipmentGizmos.RestoreIfChanged(Verse.Gizmo, Verse.ThingWithComps)](#m-4106) · [RimKataSecondaryEquipmentGizmos.Mark(Verse.Gizmo, Verse.ThingWithComps)](#m-4105)
+- **외부 호출** `System.Type.IsInstanceOfType(object?)` · `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.TryGetValue(TKey, out TValue)`
+
+<a id="m-4920"></a>
+
+### 012. RimKataMiliraArts.AfterEquipment (1.7 전용)
+
+`private static void AfterEquipment(Pawn __0)` · [1.7 L180](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArts.cs:180)
+
+- **역할** 장착 무기 정보의 동기화·해제 뒤 현재 폰의 부 슬롯 장비를 읽어 기술 등록을 맞춥니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraArts.Refresh(Verse.Pawn, Verse.ThingWithComps, bool)](#m-4922) · [RimKataResponseVisualParticipantCache.BodyVisualFor(Verse.Pawn)](#m-2359)
+
+<a id="m-4921"></a>
+
+### 013. RimKataMiliraArts.AfterDiscovery (1.7 전용)
+
+`private static void AfterDiscovery(Pawn __0)` · [1.7 L186](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArts.cs:186)
+
+- **역할** Ariandel이 기술 공급원을 다시 찾은 뒤 둘 이상의 장비가 있는 폰의 부 슬롯을 등록부에서 확인해 기술을 다시 연결합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraArts.Refresh(Verse.Pawn, Verse.ThingWithComps, bool)](#m-4922) · [RimKataSecondaryWeaponRegistry.GetRegistered(Verse.Pawn)](#m-1657)
+
+<a id="m-4922"></a>
+
+### 014. RimKataMiliraArts.Refresh (1.7 전용)
+
+`private static void Refresh(Pawn pawn, ThingWithComps weapon, bool rediscover = false)` · [1.7 L193](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArts.cs:193)
+
+- **역할** 무기 사용 조건과 기존 공급원을 대조해 달라진 부 무기의 기술을 해제·등록합니다. 일반 장비 갱신에서는 오다치의 누락 능력도 복원하며, 등록 오류는 폰별로 한 번 알립니다.
+- **세부 동작** 자동 시전 판단은 등록 후 Ariandel에서 진행합니다. 동일한 기술의 자동 사용 설정은 폰과 기술 정의를 기준으로 공유합니다. 무기에 남는 시전 시각과 개별 쿨다운은 [장비별 기록](#milira-arts-order-17)에서 구분합니다.
+- **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraArts.IsSecondary(Verse.Pawn, Verse.Thing)](#m-4915) · [RimKataWeaponSlotUtility.CanUseSecondarySlot(Verse.Pawn, bool)](#m-1695) · [RimKataWeaponSlotUtility.CanUseOneHandWeapon(Verse.Pawn, Verse.ThingWithComps, bool)](#m-1697) · [RimKataMiliraOdachi.Refresh(Verse.Pawn)](#m-4943)
+- **외부 호출** `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.TryGetValue(TKey, out TValue)` · `System.Type.IsInstanceOfType(object?)` · `System.Reflection.PropertyInfo.GetValue(object?)` ×2 · `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.Remove(TKey)` · `System.Reflection.MethodBase.Invoke(object?, object?[]?)` ×3 · `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.AddOrUpdate(TKey, TValue)` · `Verse.Log.WarningOnce(string, int)`
+
+<a id="m-4945"></a>
+
+### 015. RimKataMiliraArts.ConnectOrders (1.7 전용)
+
+`private static void ConnectOrders(Harmony harmony)` · [1.7 L231](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArts.cs:231)
+
+- **역할** 수동 작업 접수 시 다른 슬롯의 기술을 예약하고 중복 명령 여부를 비교하는 처리를 함께 설치합니다. 실패하면 이 두 패치만 해제합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataStartupPatches.Patch(HarmonyLib.Harmony, System.Reflection.MethodBase, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod)](#m-4307)
+- **외부 호출** `HarmonyLib.AccessTools.DeclaredMethod(System.Type, string, System.Type[], System.Type[])` · `HarmonyLib.Harmony.Unpatch(System.Reflection.MethodBase, System.Reflection.MethodInfo)` ×2 · `Verse.Log.Message(string)` · `Verse.Log.Warning(string)`
+
+<a id="m-4923"></a>
+
+### 016. RimKataMiliraArts.QueueOtherArt (1.7 전용)
+
+`private static void QueueOtherArt(Pawn ___pawn, Job __0, ref bool requestQueueing)` · [1.7 L251](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArts.cs:251)
+
+- **역할** 진행 중인 이동 기술과 새 수동 명령이 서로 다른 슬롯의 이동 기술이면 후속 명령을 기존 작업 대기열에 넣도록 요청합니다.
+- **세부 동작** [ConnectOrders](#m-4945)가 `Pawn_JobTracker.TryTakeOrderedJob`의 Prefix로 연결합니다. 이미 예약을 요청한 경우에는 그대로 두며, 새 작업이 실제로 시작될 때 원본 시전 조건을 다시 검사합니다. [자동 시전과 수동 예약의 구분](#milira-arts-order-17)을 참고하세요.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraArts.OtherArt(Verse.Pawn, Verse.AI.Job, Verse.AI.Job)](#m-4948)
+- **외부 호출** `System.Type.IsInstanceOfType(object?)`
+
+<a id="m-4946"></a>
+
+### 017. RimKataMiliraArts.CompareOrders (1.7 전용)
+
+`private static IEnumerable<CodeInstruction> CompareOrders(IEnumerable<CodeInstruction> instructions)` · [1.7 L259](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArts.cs:259)
+
+- **역할** 수동 작업 접수 경로에서 바닐라가 명령의 중복 여부를 확인하는 한 곳에만 무기 출처 비교를 추가합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `HarmonyLib.AccessTools.Method(System.Type, string, System.Type[], System.Type[])` ×2 · `HarmonyLib.CodeInstructionExtensions.Calls(HarmonyLib.CodeInstruction, System.Reflection.MethodInfo)`
+
+<a id="m-4947"></a>
+
+### 018. RimKataMiliraArts.SameOrder (1.7 전용)
+
+`private static bool SameOrder(Job current, Pawn pawn, Job next)` · [1.7 L276](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArts.cs:276)
+
+- **역할** 바닐라가 같은 명령으로 판단한 새 Ariandel 시전 작업이 다른 슬롯의 이동 기술이면 별개 명령으로 구분합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraArts.OtherArt(Verse.Pawn, Verse.AI.Job, Verse.AI.Job)](#m-4948)
+- **외부 호출** `Verse.AI.Job.JobIsSameAs(Verse.Pawn, Verse.AI.Job)` · `System.Type.IsInstanceOfType(object?)`
+
+<a id="m-4948"></a>
+
+### 019. RimKataMiliraArts.OtherArt (1.7 전용)
+
+`private static bool OtherArt(Pawn pawn, Job current, Job next)` · [1.7 L279](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArts.cs:279)
+
+- **역할** 현재 작업과 새 명령이 자격자가 장착한 주 무기와 부 무기에서 각각 비롯된 이동 기술인지 확인합니다.
+- **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataEligibilityCache.IsCachedQualifiedPawn(Verse.Pawn)](#m-1170) · [RimKataMiliraArts.MovementWeapon(Verse.Pawn, Verse.AI.Job)](#m-4924) ×2 · [RimKataMiliraArts.IsSecondary(Verse.Pawn, Verse.Thing)](#m-4915) ×2
+- **외부 호출** `System.Type.IsInstanceOfType(object?)`
+
+<a id="m-4924"></a>
+
+### 020. RimKataMiliraArts.MovementWeapon (1.7 전용)
+
+`private static ThingWithComps MovementWeapon(Pawn pawn, Job order)` · [1.7 L291](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArts.cs:291)
+
+- **역할** 이동 기술 명령의 출처를 찾습니다. 오다치는 능력 부여 장비를, Ariandel은 단일·다단 이동 기술의 시전 장비를 확인합니다.
+- **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraOdachi.Supplier(Verse.Pawn, RimWorld.AbilityDef)](#m-4949) · [RimKataMiliraCompat.Weapon(Verse.ThingWithComps)](#m-4862)
+- **외부 호출** `System.Type.IsInstanceOfType(object?)` ×3 · `System.Reflection.FieldInfo.GetValue(object?)` ×4 · `System.Reflection.PropertyInfo.GetValue(object?)`
+
+<a id="file-rimkatamiliraartvisual"></a>
+
+## 122. RimKataMiliraArtVisual.cs
+
+기술 시전 장비와 Ariandel의 동작·렌더 자료 연결 · 1.7 전용 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArtVisual.cs) 12개 · [목차](#files)
+
+<a id="m-4925"></a>
+
+### 001. RimKataMiliraArtVisual.Apply (1.7 전용)
+
+`internal static void Apply(Harmony harmony)` · [1.7 L24](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArtVisual.cs:24)
+
+- **역할** Ariandel의 재생 요청, 시전 장비 선택과 렌더 자료 재구성을 연결합니다. 설치에 실패하면 부 기술의 표시 패치만 해제하고 시전과 타격은 유지합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraApi.Require(string)](#m-4841) ×6 · [RimKataStartupPatches.Patch(HarmonyLib.Harmony, System.Reflection.MethodBase, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod)](#m-4307)
+- **외부 호출** `Method(System.Type, string)` ×7 · `System.Linq.Expressions.Expression.Parameter(System.Type)` ×2 · `System.Linq.Expressions.Expression<TDelegate>.Compile()` ×5 · `System.Linq.Expressions.Expression.Lambda<TDelegate>(System.Linq.Expressions.Expression, params System.Linq.Expressions.ParameterExpression[]?)` ×5 · `System.Linq.Expressions.Expression.Property(System.Linq.Expressions.Expression, string)` ×3 · `System.Linq.Expressions.Expression.Convert(System.Linq.Expressions.Expression, System.Type)` ×6 · `ReadWeapon(System.Linq.Expressions.Expression)` ×2 · `System.Reflection.MethodBase.GetParameters()` ×2 · `System.Linq.Expressions.Expression.Field(System.Linq.Expressions.Expression, string)` ×5 · `System.Linq.Expressions.Expression.Call(System.Reflection.MethodInfo, System.Linq.Expressions.Expression)` · `Hook(System.Reflection.MethodInfo, string, string, string)` ×5 · `System.Linq.Expressions.Expression.Condition(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.TypeIs(System.Linq.Expressions.Expression, System.Type)` · `System.Linq.Expressions.Expression.Default(System.Type)` · `HarmonyLib.Harmony.Unpatch(System.Reflection.MethodBase, System.Reflection.MethodInfo)` · `Verse.Log.Message(string)` ×2 · `HarmonyLib.AccessTools.DeclaredMethod(System.Type, string, System.Type[], System.Type[])` · `System.Collections.Generic.List<T>.Add(T)` · `Patch(string)` ×4
+
+<a id="m-4926"></a>
+
+### 002. RimKataMiliraArtVisual.BeforePlay (1.7 전용)
+
+`private static void BeforePlay(object __instance, object __1, out ThingWithComps __state)` · [1.7 L94](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArtVisual.cs:94)
+
+- **역할** 동작의 무기 기준점을 검사하기 전에 재생 옵션에서 기술을 시전한 부 무기를 찾고 이전 선택을 보관합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraArtVisual.ForCast(object, Verse.Thing)](#m-4928)
+- **델리게이트 호출** `System.Func<T, TResult>.Invoke(T)`
+
+<a id="m-4927"></a>
+
+### 003. RimKataMiliraArtVisual.BeforeApply (1.7 전용)
+
+`private static void BeforeApply(object __instance, object __0, out ThingWithComps __state)` · [1.7 L100](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArtVisual.cs:100)
+
+- **역할** 예약된 동작을 실제로 구성할 때 해당 요청의 시전 장비를 다시 확인합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraArtVisual.ForCast(object, Verse.Thing)](#m-4928)
+- **델리게이트 호출** `System.Func<T, TResult>.Invoke(T)`
+
+<a id="m-4928"></a>
+
+### 004. RimKataMiliraArtVisual.ForCast (1.7 전용)
+
+`private static ThingWithComps ForCast(object host, Thing weapon)` · [1.7 L106](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArtVisual.cs:106)
+
+- **역할** 재생 대상 폰을 확인하고 그 기술의 출처가 현재 허용된 부 슬롯 무기인 경우에만 장비를 선택합니다.
+- **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraArts.IsSecondary(Verse.Pawn, Verse.Thing)](#m-4915)
+- **델리게이트 호출** `System.Func<T, TResult>.Invoke(T)`
+
+<a id="m-4929"></a>
+
+### 005. RimKataMiliraArtVisual.BeforeRefresh (1.7 전용)
+
+`private static void BeforeRefresh(object __instance, out ThingWithComps __state)` · [1.7 L111](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArtVisual.cs:111)
+
+- **역할** 렌더 자료를 다시 만들기 전에 기존 동작과 연결됐던 부 무기를 가져옵니다. 자격이나 장비 등록을 새로 계산하지 않습니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.TryGetValue(TKey, out TValue)`
+- **델리게이트 호출** `System.Func<T, TResult>.Invoke(T)`
+
+<a id="m-4930"></a>
+
+### 006. RimKataMiliraArtVisual.Restore (1.7 전용)
+
+`private static void Restore(ThingWithComps __state)` · [1.7 L118](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArtVisual.cs:118)
+
+- **역할** 재생 준비·실행·표시 자료 갱신을 마치거나 예외가 발생하면 이전 장비 선택을 복원합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **직접 호출** 없음
+
+<a id="m-4931"></a>
+
+### 007. RimKataMiliraArtVisual.SelectEquipment (1.7 전용)
+
+`private static IEnumerable<CodeInstruction> SelectEquipment(IEnumerable<CodeInstruction> instructions)` · [1.7 L121](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArtVisual.cs:121)
+
+- **역할** Ariandel의 무기 표시 자료 생성 중 주 무기를 조회하는 한 곳에만 장비 선택을 연결합니다. 무기 형태와 뼈대 선택은 원래 흐름을 유지합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `HarmonyLib.AccessTools.PropertyGetter(System.Type, string)` · `HarmonyLib.CodeInstructionExtensions.Calls(HarmonyLib.CodeInstruction, System.Reflection.MethodInfo)` · `HarmonyLib.CodeInstruction.Call(System.Type, string, System.Type[], System.Type[])`
+
+<a id="m-4932"></a>
+
+### 008. RimKataMiliraArtVisual.ForPawn (1.7 전용)
+
+`private static ThingWithComps ForPawn(ThingWithComps primary, Pawn pawn)` · [1.7 L136](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArtVisual.cs:136)
+
+- **역할** 선택한 부 무기가 파괴되지 않았고 해당 폰이 소유할 때만 그 무기를 표시 자료에 사용합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **직접 호출** 없음
+
+<a id="m-4933"></a>
+
+### 009. RimKataMiliraArtVisual.AfterCapture (1.7 전용)
+
+`private static void AfterCapture(object __result)` · [1.7 L139](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArtVisual.cs:139)
+
+- **역할** 생성된 표시 자료의 장비가 선택한 부 무기와 일치할 때만 연결을 기록하고 다음 동작으로 선택이 이어지지 않도록 지웁니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.AddOrUpdate(TKey, TValue)`
+- **델리게이트 호출** `System.Func<T, TResult>.Invoke(T)`
+
+<a id="m-4934"></a>
+
+### 010. RimKataMiliraArtVisual.AfterValid (1.7 전용)
+
+`private static void AfterValid(object __instance, Pawn __0, bool __1, ref bool __result)` · [1.7 L147](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArtVisual.cs:147)
+
+- **역할** 원래 주 무기 검사에서 탈락한 장비가 동일한 폰이 계속 소유한 부 기술의 표시 자료인지 추가로 확인합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraArtVisual.IsBound(Verse.Pawn, object)](#m-4935)
+
+<a id="m-4935"></a>
+
+### 011. RimKataMiliraArtVisual.IsBound (1.7 전용)
+
+`private static bool IsBound(Pawn pawn, object presentation)` · [1.7 L152](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArtVisual.cs:152)
+
+- **역할** 이미 연결된 기술 표시 자료와 현재 소유자를 대조해 파괴·해제·주 슬롯 전환이 일어난 무기를 제외합니다.
+- **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.TryGetValue(TKey, out TValue)`
+
+<a id="m-4936"></a>
+
+### 012. RimKataMiliraArtVisual.PresentingSecondary (1.7 전용)
+
+`internal static bool PresentingSecondary(Pawn pawn)` · [1.7 L157](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraArtVisual.cs:157)
+
+- **역할** 현재 프레임의 무기 표시 자료가 그 폰의 부 슬롯 기술에 실제로 연결됐는지 확인합니다.
+- **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraArtVisual.IsBound(Verse.Pawn, object)](#m-4935)
+- **델리게이트 호출** `System.Func<T, TResult>.Invoke(T)`
+
+<a id="file-rimkatamiliraattack"></a>
+
+## 123. RimKataMiliraAttack.cs
+
+밀리라 무기의 슬롯별 실행 이력·타격 시점·후속 처리 · 1.7 전용 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraAttack.cs) 8개 · [목차](#files)
+
+<a id="m-4854"></a>
+
+### 001. RimKataMiliraAttack.Owns (1.7 전용)
+
+`internal static bool Owns(object run)` · [1.7 L21](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraAttack.cs:21)
+
+- **역할** 현재 동작이 해당 자격자의 주 슬롯에서 시작해 기록한 실제 실행 객체와 같은지 확인합니다.
+- **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataEligibilityCache.IsCachedQualifiedPawn(Verse.Pawn)](#m-1170)
+- **외부 호출** `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.TryGetValue(TKey, out TValue)` · `System.WeakReference<T>.TryGetTarget(out T)`
+- **델리게이트 호출** `System.Func<T, TResult>.Invoke(T)`
+
+<a id="m-4855"></a>
+
+### 002. RimKataMiliraAttack.Clear (1.7 전용)
+
+`internal static void Clear(Pawn pawn)` · [1.7 L27](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraAttack.cs:27)
+
+- **역할** 해당 폰의 주 슬롯 실행 참조와 부 슬롯 연속 공격 기록을 제거합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.Remove(TKey)`
+
+<a id="m-4856"></a>
+
+### 003. RimKataMiliraAttack.TryPrimary (1.7 전용)
+
+`internal static bool TryPrimary(Pawn pawn, Verb verb, LocalTargetInfo target, out int ticks)` · [1.7 L29](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraAttack.cs:29)
+
+- **역할** 진행 중인 동작의 소유자와 연계 가능 여부를 확인한 뒤 원본 주 공격을 시작합니다. 새 실행 참조와 다음 공격까지의 간격을 돌려줍니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraAttack.Owns(object)](#m-4854) · [RimKataMiliraApi.StartPrimary(Verse.Pawn, Verse.Verb, Verse.LocalTargetInfo, object)](#m-4849) · [RimKataMiliraApi.PrimaryInterval(object)](#m-4850)
+- **외부 호출** `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.GetOrCreateValue(TKey)` · `System.WeakReference<T>.SetTarget(T)`
+- **델리게이트 호출** `System.Func<T, TResult>.Invoke(T)` ×3
+
+<a id="m-4857"></a>
+
+### 004. RimKataMiliraAttack.Begin (1.7 전용)
+
+`internal static RimKataMiliraAttack Begin(Pawn pawn, ThingWithComps weapon, LocalTargetInfo target, int now)` · [1.7 L46](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraAttack.cs:46)
+
+- **역할** 부 무기가 바뀌면 기존 연계 정보를 버립니다. 이번 공격을 준비할 수 있을 때만 그 무기의 공격 상태를 반환합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraApi.Prepare(RimKataMiliraAttack, Verse.Pawn, Verse.ThingWithComps, Verse.LocalTargetInfo, int)](#m-4852)
+- **외부 호출** `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.GetOrCreateValue(TKey)`
+
+<a id="m-4891"></a>
+
+### 005. RimKataNativeAttack.OwnsSecondaryStrike (1.7 전용)
+
+`internal bool OwnsSecondaryStrike()` · [1.7 L64](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraAttack.cs:64)
+
+- **역할** 실행 요청의 무기, 부 슬롯 주기, 동사의 장비, 실제 소유자와 부 무기 등록부가 모두 같은 무기를 가리키는지 확인합니다. 렌더 자료를 참조하지 않습니다.
+- **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataSecondaryWeaponRegistry.GetRegistered(Verse.Pawn)](#m-1657)
+
+<a id="m-4858"></a>
+
+### 006. RimKataNativeAttack.TryMiliraAttack (1.7 전용)
+
+`private bool TryMiliraAttack()` · [1.7 L70](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraAttack.cs:70)
+
+- **역할** 밀리라의 일반 근접 공격 요청을 해당 슬롯의 주기와 대조합니다. 주 슬롯은 원본 동작을 실행하고 부 슬롯은 타격 틱에 무기 소유를 재확인한 후 한 번만 공격합니다. 슬롯별 회복 시간을 적용하고 교체되거나 무효가 된 요청을 취소합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraCompat.Weapon(Verse.ThingWithComps)](#m-4862) · [RimKataNativeAttack.OwnsSecondaryStrike()](#m-4891) ×2 · [RimKataNativeAttack.Cancel()](#m-1511) ×2 · [RimKataMiliraApi.Supports(Verse.Verb, Verse.ThingDef)](#m-4848) · [RimKataMiliraApi.PrepareSecondarySource(Verse.Verb)](#m-4890) · [RimKataMiliraAttack.Begin(Verse.Pawn, Verse.ThingWithComps, Verse.LocalTargetInfo, int)](#m-4857) · [RimKataNativeAttack.BeginExecution()](#m-1506) · [RimKataMiliraAttack.TryPrimary(Verse.Pawn, Verse.Verb, Verse.LocalTargetInfo, out int)](#m-4856) · [RimKataCombatMath.ApplyApparelCooldown(Verse.Verb, Verse.Pawn, int)](#m-3166) ×2 · [RimKataMiliraApi.Impact(RimKataMiliraAttack, Verse.Pawn, Verse.ThingWithComps, RimWorld.Verb\_MeleeAttack, Verse.Thing)](#m-4853) · [RimKataNativeAttack.EndExecutionScopes()](#m-3811) · [RimKataNativeAttack.CompleteRequest(bool)](#m-1510)
+- **외부 호출** `Verse.Verb.IsStillUsableBy(Verse.Pawn)` · `Verse.Verb.IsUsableOn(Verse.Thing)` · `Verse.Log.WarningOnce(string, int)` ×2 · `System.Math.Max(int, int)` ×2 · `Verse.Pawn.Notify_UsedVerb(Verse.Pawn, Verse.Verb)` · `Verse.Pawn_HealthTracker.Notify_UsedVerb(Verse.Verb, Verse.LocalTargetInfo)` · `Verse.ThingWithComps.Notify_UsedWeapon(Verse.Pawn)` · `Verse.Log.ErrorOnce(string, int)`
+
+<a id="m-4859"></a>
+
+### 007. RimKataNativeAttack.CreditMiliraHit (1.7 전용)
+
+`internal bool CreditMiliraHit(Pawn caster, Pawn victim, Verb_MeleeAttack contact)` · [1.7 L152](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraAttack.cs:152)
+
+- **역할** 실행 요청에 기록된 부 무기 타격 동사와 실제 명중 동사가 일치할 때, 조건을 충족한 경험치는 동작당 한 번 지급하고 피격자별 근접 위협을 갱신합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `RimWorld.PawnUtility.GetPosture(Verse.Pawn)` · `RimWorld.Pawn_SkillTracker.Learn(RimWorld.SkillDef, float, bool, bool)` · `RimWorld.TraitSet.DisableHostilityFrom(Verse.Pawn)`
+
+<a id="m-4860"></a>
+
+### 008. RimKataNativeAttack.ReleaseMiliraStrike (1.7 전용)
+
+`private void ReleaseMiliraStrike()` · [1.7 L174](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraAttack.cs:174)
+
+- **역할** 타격 전 취소 시 후속 연계와 연출을 중단합니다. 성공·실패와 관계없이 이번 타격의 위치·타격 설정·접촉 동사 참조를 비웁니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraMotion.Clear(Verse.Pawn)](#m-4875)
+
+<a id="file-rimkatamilirabackcarry"></a>
+
+## 124. RimKataMiliraBackCarry.cs
+
+밀리라 부 슬롯 검집의 표시·위치와 장비 변경 시 갱신 · 1.7 전용 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraBackCarry.cs) 12개 · [목차](#files)
+
+<a id="m-4892"></a>
+
+### 001. RimKataMiliraBackCarry.Apply (1.7 전용)
+
+`internal static void Apply(Harmony harmony)` · [1.7 L23](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraBackCarry.cs:23)
+
+- **역할** Ariandel의 등 장비 노드와 표시 규칙을 연결합니다. 지원하는 검집이 있을 때만 노드 생성·캐시·장착 갱신에 연결하고 실패 시 이번에 추가한 검집 패치만 해제합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraBackCarry.Require(string)](#m-4893) ×3 · [RimKataMiliraBackCarry.PrepareStyles(System.Type, System.Type)](#m-4894) · [RimKataStartupPatches.Patch(HarmonyLib.Harmony, System.Reflection.MethodBase, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod)](#m-4307)
+- **외부 호출** `HarmonyLib.AccessTools.FieldRefAccess<F>(System.Type, string)` · `HarmonyLib.AccessTools.DeclaredProperty(System.Type, string)` · `System.Reflection.MethodInfo.CreateDelegate<T>()` · `HarmonyLib.AccessTools.DeclaredMethod(System.Type, string, System.Type[], System.Type[])` ×3 · `Hook(System.Type, string, string)` ×3 · `HarmonyLib.Harmony.Unpatch(System.Reflection.MethodBase, System.Reflection.MethodInfo)` · `Verse.Log.Message(string)` · `Verse.Log.Warning(string)` · `System.Collections.Generic.List<T>.Add(T)`
+
+<a id="m-4893"></a>
+
+### 002. RimKataMiliraBackCarry.Require (1.7 전용)
+
+`private static Type Require(string name)` · [1.7 L67](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraBackCarry.cs:67)
+
+- **역할** 활성 모드에서 검집 처리에 사용하는 AriandelLibrary 형식을 찾습니다. 필수 형식이 없으면 검집 설치 단계에 알립니다.
+- **호출받음** 직접 5곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataActiveModTypes.Find(string)](#m-3138)
+
+<a id="m-4894"></a>
+
+### 003. RimKataMiliraBackCarry.PrepareStyles (1.7 전용)
+
+`private static void PrepareStyles(Type utility, Type node)` · [1.7 L70](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraBackCarry.cs:70)
+
+- **역할** Ariandel이 상속을 처리한 무기 정의에서 밀리라의 등 장비 속성을 찾습니다. 부 슬롯용 사본에 반전과 전용 표시 처리를 적용하고 주 무기의 발도 능력을 읽는 처리만 제외합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraBackCarry.Require(string)](#m-4893) ×2
+- **외부 호출** `System.Reflection.FieldInfo.GetValue(object?)` ×3 · `HarmonyLib.AccessTools.DeclaredField(System.Type, string)` ×4 · `HarmonyLib.AccessTools.DeclaredMethod(System.Type, string, System.Type[], System.Type[])` · `object.GetType()` · `System.Reflection.MethodBase.Invoke(object?, object?[]?)` · `System.Collections.Generic.List<T>.FindAll(System.Predicate<T>)` · `System.Reflection.FieldInfo.SetValue(object?, object?)`
+
+<a id="m-4895"></a>
+
+### 004. RimKataMiliraBackCarry.AppendSecondary (1.7 전용)
+
+`private static void AppendSecondary(Pawn __0, PawnRenderTree __1, ref IEnumerable<(PawnRenderNode node, PawnRenderNode parent)> __result)` · [1.7 L93](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraBackCarry.cs:93)
+
+- **역할** 현재 폰의 부 무기와 렌더 트리 조건을 확인하고, 해당 무기와 부품 정보를 연결한 검집 노드를 원래 노드 목록에 추가합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataResponseVisualParticipantCache.BodyVisualFor(Verse.Pawn)](#m-2359) · [RimKataMiliraCompat.Pair(Verse.Pawn, out Verse.ThingWithComps)](#m-4863) · [RimKataMiliraBackCarry.Append(System.Collections.Generic.IEnumerable\<(Verse.PawnRenderNode, Verse.PawnRenderNode)\>, Verse.PawnRenderNode)](#m-4896)
+- **외부 호출** `System.Collections.Generic.Dictionary<TKey, TValue>.TryGetValue(TKey, out TValue)` · `Verse.PawnRenderTree.ShouldAddNodeToTree(Verse.PawnRenderNodeProperties)` · `System.Activator.CreateInstance(System.Type, params object?[]?)` · `System.Reflection.PropertyInfo.SetValue(object?, object?)` · `Verse.Log.WarningOnce(string, int)`
+- **델리게이트 호출** `HarmonyLib.AccessTools.FieldRef<T, F>.Invoke(T)`
+
+<a id="m-4896"></a>
+
+### 005. RimKataMiliraBackCarry.Append (1.7 전용)
+
+`private static IEnumerable<(PawnRenderNode, PawnRenderNode)> Append(IEnumerable<(PawnRenderNode, PawnRenderNode)> original, PawnRenderNode node)` · [1.7 L114](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraBackCarry.cs:114)
+
+- **역할** 기존 노드를 순서대로 전달한 뒤 부 슬롯용 등 장비 노드를 하나 덧붙입니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **직접 호출** 없음
+
+<a id="m-4897"></a>
+
+### 006. RimKataMiliraBackCarry.AfterRegistration (1.7 전용)
+
+`private static void AfterRegistration(Pawn __0, ThingWithComps __1)` · [1.7 L122](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraBackCarry.cs:122)
+
+- **역할** 세이브 복원이나 장비 교체로 부 슬롯이 등록될 때 주·부 무기에 해당하는 등 장비 속성이 있으면 Ariandel에 장비 변경을 알립니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `System.Collections.Generic.Dictionary<TKey, TValue>.TryGetValue(TKey, out TValue)` ×2 · `System.Reflection.MethodBase.Invoke(object?, object?[]?)` · `Verse.Log.WarningOnce(string, int)`
+
+<a id="m-4898"></a>
+
+### 007. RimKataMiliraBackCarry.Drawn (1.7 전용)
+
+`private static bool Drawn(Pawn pawn, ThingWithComps weapon, PawnRenderFlags flags)` · [1.7 L131](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraBackCarry.cs:131)
+
+- **역할** 해당 부 무기의 공격이 진행 중이거나 Ariandel이 손에 든 무기를 그리는 상태인지 확인합니다.
+- **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraMotion.Active(Verse.Pawn, Verse.ThingWithComps)](#m-4877)
+- **델리게이트 호출** `System.Func<T1, T2, TResult>.Invoke(T1, T2)`
+
+<a id="m-4899"></a>
+
+### 008. RimKataMiliraBackCarry.AfterCachePolicy (1.7 전용)
+
+`private static void AfterCachePolicy(Pawn __0, bool __1, ref bool __2)` · [1.7 L134](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraBackCarry.cs:134)
+
+- **역할** 검집이 있는 부 무기를 손에 들고 있을 때 등 장비의 기존 이미지가 계속 쓰이지 않도록 원본의 캐시 생략 판정을 보완합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataResponseVisualParticipantCache.BodyVisualFor(Verse.Pawn)](#m-2359) · [RimKataMiliraBackCarry.Drawn(Verse.Pawn, Verse.ThingWithComps, Verse.PawnRenderFlags)](#m-4898)
+- **외부 호출** `System.Collections.Generic.Dictionary<TKey, TValue>.ContainsKey(TKey)`
+
+<a id="m-4900"></a>
+
+### 009. RimKataMiliraBackCarry.SecondaryWorker.CanDrawNow (1.7 전용)
+
+`public override bool CanDrawNow(PawnRenderNode node, PawnDrawParms parms)` · [1.7 L144](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraBackCarry.cs:144)
+
+- **역할** 조각상은 제외합니다. 기본 노드 조건과 현재 등록된 실물 무기를 확인하고, 초상화 표시 설정 또는 지도 위 생존 여부에 따라 부 슬롯 검집을 표시합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataResponseVisualParticipantCache.BodyVisualFor(Verse.Pawn)](#m-2359)
+- **외부 호출** `Verse.PawnRenderNodeWorker.CanDrawNow(Verse.PawnRenderNode, Verse.PawnDrawParms)` · `System.Collections.Generic.Dictionary<TKey, TValue>.TryGetValue(TKey, out TValue)`
+- **델리게이트 호출** `HarmonyLib.AccessTools.FieldRef<T, F>.Invoke(T)`
+
+<a id="m-4901"></a>
+
+### 010. RimKataMiliraBackCarry.SecondaryWorker.GetGraphic (1.7 전용)
+
+`protected override Graphic GetGraphic(PawnRenderNode node, PawnDrawParms parms)` · [1.7 L153](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraBackCarry.cs:153)
+
+- **역할** 지도에서 무기를 뽑았고 검집만 있는 그림이 제공될 때 그 그림을 사용합니다. 다른 경우는 기본 장비 그림을 따릅니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraBackCarry.Drawn(Verse.Pawn, Verse.ThingWithComps, Verse.PawnRenderFlags)](#m-4898)
+- **외부 호출** `Verse.PawnRenderNodeWorker.GetGraphic(Verse.PawnRenderNode, Verse.PawnDrawParms)`
+- **델리게이트 호출** `HarmonyLib.AccessTools.FieldRef<T, F>.Invoke(T)`
+
+<a id="m-4902"></a>
+
+### 011. RimKataMiliraBackCarry.SecondaryWorker.LayerFor (1.7 전용)
+
+`public override float LayerFor(PawnRenderNode node, PawnDrawParms parms)` · [1.7 L157](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraBackCarry.cs:157)
+
+- **역할** 기본 등 장비 레이어보다 한 단계 낮게 부 슬롯 검집을 배치합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `Verse.PawnRenderNodeWorker.LayerFor(Verse.PawnRenderNode, Verse.PawnDrawParms)`
+
+<a id="m-4903"></a>
+
+### 012. RimKataMiliraBackCarry.SecondaryWorker.OffsetFor (1.7 전용)
+
+`public override Vector3 OffsetFor(PawnRenderNode node, PawnDrawParms parms, out Vector3 pivot)` · [1.7 L160](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraBackCarry.cs:160)
+
+- **역할** 동서 방향에서 두 무기 모두 등 장비를 표시할 때 부 슬롯 검집의 가로 위치를 그림 너비에 비례해 조정합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `Verse.PawnRenderNodeWorker.OffsetFor(Verse.PawnRenderNode, Verse.PawnDrawParms, out UnityEngine.Vector3)` · `System.Collections.Generic.Dictionary<TKey, TValue>.ContainsKey(TKey)`
+
+<a id="file-rimkatamiliracompat"></a>
+
+## 125. RimKataMiliraCompat.cs
+
+Milira Imperium의 근접 공격·무기 기술·자세·장비 렌더 호환 패치 · 1.7 전용 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraCompat.cs) 14개 · [목차](#files)
+
+<a id="m-4861"></a>
+
+### 001. RimKataMiliraCompat.Apply (1.7 전용)
+
+`internal static void Apply(Harmony harmony)` · [1.7 L22](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraCompat.cs:22)
+
+- **역할** 밀리라의 근접 무기 등록 형식을 확인하고 전투·정리 패치를 설치합니다. 검집, 부 슬롯 기술, 평타 모션과 손 표시의 연결이 실패하더라도 일반 타격은 유지합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataActiveModTypes.Find(string)](#m-3138) · [RimKataCompatibilityCatalog.Expect(string, System.Type, string, params string\[\])](#m-3185) · [RimKataMiliraApi.Require(string)](#m-4841) ×5 · [RimKataMiliraApi.Bind()](#m-4842) · [RimKataMiliraBackCarry.Apply(HarmonyLib.Harmony)](#m-4892) · [RimKataMiliraArts.Apply(HarmonyLib.Harmony)](#m-4911) · [RimKataMiliraMotion.Bind()](#m-4874) · [RimKataMiliraApi.OffHandPredicate()](#m-4847) · [RimKataCompatibilityCatalog.Set(string, string, bool)](#m-3188) · [RimKataStartupPatches.Patch(HarmonyLib.Harmony, System.Reflection.MethodBase, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod)](#m-4307)
+- **외부 호출** `System.Reflection.MethodInfo.CreateDelegate<T>()` · `HarmonyLib.AccessTools.DeclaredMethod(System.Type, string, System.Type[], System.Type[])` ×2 · `Hook(System.Type, string, string, bool)` ×8 · `Verse.Log.Warning(string)` ×2 · `HarmonyLib.Harmony.Unpatch(System.Reflection.MethodBase, System.Reflection.MethodInfo)` · `Verse.Log.Message(string)` · `System.Collections.Generic.List<T>.Add(T)`
+
+<a id="m-4862"></a>
+
+### 002. RimKataMiliraCompat.Weapon (1.7 전용)
+
+`internal static bool Weapon(ThingWithComps weapon)` · [1.7 L82](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraCompat.cs:82)
+
+- **역할** 파괴되지 않은 근접 무기가 밀리라의 클립 근접 무기 목록에 들어 있는지 확인합니다.
+- **호출받음** 직접 10곳 · 메서드 그룹 참조 0곳
+- **델리게이트 호출** `System.Func<T, TResult>.Invoke(T)`
+
+<a id="m-4863"></a>
+
+### 003. RimKataMiliraCompat.Pair (1.7 전용)
+
+`internal static bool Pair(Pawn pawn, out ThingWithComps secondary)` · [1.7 L85](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraCompat.cs:85)
+
+- **역할** 제약 해제 자격자를 포함한 폰의 렌더 자료에서 부 슬롯을 읽고 지도 위 상태, 실제 소유와 무기 허용 여부를 확인합니다. 검집과 손·무기 그림을 선택할 때 사용합니다.
+- **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataResponseVisualParticipantCache.BodyVisualFor(Verse.Pawn)](#m-2359) · [RimKataEquipmentUtility.IsWeaponEnabled(Verse.ThingDef)](#m-1234)
+
+<a id="m-4904"></a>
+
+### 004. RimKataMiliraCompat.HasCombatPair (1.7 전용)
+
+`private static bool HasCombatPair(Pawn pawn)` · [1.7 L96](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraCompat.cs:96)
+
+- **역할** 전투 진입 시 폰의 자격과 현재 보조 무기, 장비 소유자, 부 슬롯과 한 손 무기 사용 가능 여부를 확인합니다. 렌더 자료가 준비되지 않은 시점에도 전투 자격을 확인할 수 있습니다.
+- **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataEligibilityCache.IsCachedQualifiedPawn(Verse.Pawn)](#m-1170) · [RimKataWeaponSlotUtility.SecondaryWeapon(Verse.Pawn)](#m-1687) · [RimKataWeaponSlotUtility.CanUseSecondarySlot(Verse.Pawn, bool)](#m-1695) · [RimKataWeaponSlotUtility.CanUseOneHandWeapon(Verse.Pawn, Verse.ThingWithComps, bool)](#m-1697)
+
+<a id="m-4864"></a>
+
+### 005. RimKataMiliraCompat.BeforeMelee (1.7 전용)
+
+`private static bool BeforeMelee(Pawn ___pawn, Thing target, ref bool __result)` · [1.7 L106](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraCompat.cs:106)
+
+- **역할** 밀리라 주 무기와 사용 가능한 부 슬롯을 갖춘 폰의 근접 명령을 림카타가 접수한 경우에만 원본 중복 공격을 막고 대상에게 적대 공격을 알립니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraCompat.Weapon(Verse.ThingWithComps)](#m-4862) · [RimKataMiliraCompat.HasCombatPair(Verse.Pawn)](#m-4904) · [RimKataDraftedFireController.TryQueuePhysicalMeleeAttack(Verse.Pawn, Verse.Thing)](#m-0845) · [RimKataDraftedFireController.NotifyTargetedByHostile(Verse.Pawn, Verse.Pawn)](#m-0846)
+
+<a id="m-4865"></a>
+
+### 006. RimKataMiliraCompat.BeforeContinuation (1.7 전용)
+
+`private static bool BeforeContinuation(object __0, ref bool __result)` · [1.7 L117](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraCompat.cs:117)
+
+- **역할** 림카타가 시작한 주 무기 동작에서 원본 작업이 다음 연계를 먼저 시작하지 않도록 해 다음 공격도 슬롯의 대상과 시간 판정을 거치게 합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraAttack.Owns(object)](#m-4854)
+
+<a id="m-4866"></a>
+
+### 007. RimKataMiliraCompat.PrimaryBusy (1.7 전용)
+
+`internal static bool PrimaryBusy(Pawn pawn, ThingWithComps weapon)` · [1.7 L124](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraCompat.cs:124)
+
+- **역할** 현재 주 무기의 밀리라 동작을 확인합니다. 림카타가 시작한 동작은 연계 구간에 다음 공격을 허용하고, 외부 동작이 진행 중이면 쌍수 사용 조건을 다시 확인합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraCompat.Weapon(Verse.ThingWithComps)](#m-4862) · [RimKataMiliraAttack.Owns(object)](#m-4854) · [RimKataMiliraCompat.HasCombatPair(Verse.Pawn)](#m-4904)
+- **외부 호출** `System.Type.IsInstanceOfType(object?)`
+- **델리게이트 호출** `System.Func<T, TResult>.Invoke(T)` ×2
+
+<a id="m-4867"></a>
+
+### 008. RimKataMiliraCompat.BeforeCredit (1.7 전용)
+
+`private static bool BeforeCredit(Pawn __0, Pawn __1, Verb_MeleeAttack __2, object __3)` · [1.7 L133](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraCompat.cs:133)
+
+- **역할** 별도의 전신 실행 객체가 없는 타격에서 현재 실행 요청과 접촉 동사를 대조합니다. 부 무기 요청이 경험치와 위협을 처리했을 때만 원본 중복 처리를 건너뜁니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataNativeAttack.PendingRequest(Verse.Verb)](#m-3786) · [RimKataNativeAttack.CreditMiliraHit(Verse.Pawn, Verse.Pawn, RimWorld.Verb\_MeleeAttack)](#m-4859)
+
+<a id="m-4868"></a>
+
+### 009. RimKataMiliraCompat.AfterBusy (1.7 전용)
+
+`private static void AfterBusy(Pawn_StanceTracker __0, Verb_MeleeAttack __1, ref bool __result)` · [1.7 L139](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraCompat.cs:139)
+
+- **역할** 실제 부 슬롯 요청과 소유 무기가 일치하는 일반 근접 공격에 한해 주 무기의 전신 동작 제한을 풉니다. 기절·제압·반응 동작과 폰 자세는 유지합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataNativeAttack.PendingRequest(Verse.Verb)](#m-3786) · [RimKataNativeAttack.OwnsSecondaryStrike()](#m-4891) · [RimKataMiliraCompat.Weapon(Verse.ThingWithComps)](#m-4862)
+- **외부 호출** `System.Type.IsInstanceOfType(object?)`
+
+<a id="m-4869"></a>
+
+### 010. RimKataMiliraCompat.BeforeAnimation (1.7 전용)
+
+`private static bool BeforeAnimation(Thing __0, ref bool __result)` · [1.7 L150](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraCompat.cs:150)
+
+- **역할** 부 슬롯 장비를 그릴 때 원본의 주 무기 이미지로 바뀌지 않도록 실제 부 무기의 렌더를 통과시킵니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraCompat.Weapon(Verse.ThingWithComps)](#m-4862) · [RimKataMiliraCompat.Pair(Verse.Pawn, out Verse.ThingWithComps)](#m-4863)
+
+<a id="m-4870"></a>
+
+### 011. RimKataMiliraCompat.BeforeHands (1.7 전용)
+
+`private static bool BeforeHands(PawnRenderNode __0, PawnDrawParms __1)` · [1.7 L160](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraCompat.cs:160)
+
+- **역할** 쌍수 폰이 밀리라 주 무기를 받치는 보조 손 노드를 월드에서 숨깁니다. 부 슬롯 기술의 전용 동작과 초상화에서는 원래 손 표시를 유지합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraCompat.Weapon(Verse.ThingWithComps)](#m-4862) · [RimKataMiliraCompat.Pair(Verse.Pawn, out Verse.ThingWithComps)](#m-4863) · [RimKataMiliraArtVisual.PresentingSecondary(Verse.Pawn)](#m-4936)
+- **델리게이트 호출** `System.Func<T, TResult>.Invoke(T)`
+
+<a id="m-4871"></a>
+
+### 012. RimKataMiliraCompat.DrawSecondary (1.7 전용)
+
+`internal static bool DrawSecondary(Pawn pawn, ThingWithComps weapon, Vector3 pivot, Rot4 facing, float altitude)` · [1.7 L168](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraCompat.cs:168)
+
+- **역할** 현재 부 슬롯 무기를 Ariandel이 기술 동작으로 표시하는지 확인하고, 별도 동작이 없을 때만 림카타의 대기·이동·평타 모션을 그립니다. 두 경로 모두 같은 프레임에 다시 그리지 않도록 기록합니다.
+- **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraCompat.Weapon(Verse.ThingWithComps)](#m-4862) · [RimKataMiliraCompat.Pair(Verse.Pawn, out Verse.ThingWithComps)](#m-4863) · [RimKataMiliraArtVisual.PresentingSecondary(Verse.Pawn)](#m-4936) · [RimKataMiliraMotion.TryDraw(Verse.Pawn, Verse.ThingWithComps, UnityEngine.Vector3, Verse.Rot4, float)](#m-4879) · [RimKataWeaponRenderProbe.NotifySecondaryDraw(Verse.Thing)](#m-2122)
+
+<a id="m-4872"></a>
+
+### 013. RimKataMiliraCompat.EquipmentChanged (1.7 전용)
+
+`private static void EquipmentChanged(Pawn pawn, ThingWithComps changedEquipment, bool removed)` · [1.7 L178](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraCompat.cs:178)
+
+- **역할** 실제로 장비가 제거된 경우에만 해당 폰의 밀리라 동작과 공격 기록을 정리합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraCompat.Clear(Verse.Pawn)](#m-4873)
+
+<a id="m-4873"></a>
+
+### 014. RimKataMiliraCompat.Clear (1.7 전용)
+
+`private static void Clear(Pawn pawn)` · [1.7 L183](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraCompat.cs:183)
+
+- **역할** 장비 제거 또는 지도 이탈 때 해당 폰의 부 슬롯 연출과 양쪽 공격 이력을 함께 비웁니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraMotion.Clear(Verse.Pawn)](#m-4875) · [RimKataMiliraAttack.Clear(Verse.Pawn)](#m-4855)
+
+<a id="file-rimkatamiliramotion"></a>
+
+## 126. RimKataMiliraMotion.cs
+
+부 무기의 대기·이동·공격 자세와 손·칼날 잔상 렌더 · 1.7 전용 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraMotion.cs) 11개 · [목차](#files)
+
+<a id="m-4874"></a>
+
+### 001. RimKataMiliraMotion.Bind (1.7 전용)
+
+`internal static bool Bind()` · [1.7 L30](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraMotion.cs:30)
+
+- **역할** 부 무기의 자세·공격·손·잔상 표시용 Ariandel 호출을 준비합니다. 실패하면 전투 처리를 유지한 채 표시 연결 실패를 알립니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `Verse.Log.Message(string)`
+
+<a id="m-4875"></a>
+
+### 002. RimKataMiliraMotion.Clear (1.7 전용)
+
+`internal static void Clear(Pawn pawn)` · [1.7 L44](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraMotion.cs:44)
+
+- **역할** 해당 폰의 부 슬롯 연출을 제거하고 남은 칼날 잔상과 동작 표본 추출기를 해제합니다.
+- **호출받음** 직접 5곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraMotion.Report(Verse.Pawn, System.Exception)](#m-4881)
+- **외부 호출** `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.TryGetValue(TKey, out TValue)` · `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.Remove(TKey)` · `System.IDisposable.Dispose()`
+- **델리게이트 호출** `System.Action<T>.Invoke(T)`
+
+<a id="m-4905"></a>
+
+### 003. RimKataMiliraMotion.ForWeapon (1.7 전용)
+
+`private static Swing ForWeapon(Pawn pawn, ThingWithComps weapon)` · [1.7 L56](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraMotion.cs:56)
+
+- **역할** 해당 폰과 부 무기의 재생 자료를 찾습니다. 무기가 달라지면 이전 자료를 해제하고 새 무기와 폰의 동작 부품을 연결합니다.
+- **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraMotion.Clear(Verse.Pawn)](#m-4875)
+- **외부 호출** `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.TryGetValue(TKey, out TValue)` · `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.GetValue(TKey, System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.CreateValueCallback)` · `System.Type.IsInstanceOfType(object?)`
+
+<a id="m-4906"></a>
+
+### 004. RimKataMiliraMotion.SetClip (1.7 전용)
+
+`private static bool SetClip(Swing s, object profile, object clip, Rot4 facing, bool mirror, float duration)` · [1.7 L75](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraMotion.cs:75)
+
+- **역할** 클립의 길이를 확인하고 이전 표본과 재생 시각을 초기화합니다. 무기의 프로필이나 반전 상태가 달라지면 그림 변환과 손잡이 위치를 다시 준비합니다.
+- **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraMotionApi.Grip(object)](#m-4888)
+- **델리게이트 호출** `System.Func<T, TResult>.Invoke(T)` · `System.Func<TResult>.Invoke()` · `System.Func<T1, T2, T3, T4, TResult>.Invoke(T1, T2, T3, T4)` ×2
+
+<a id="m-4876"></a>
+
+### 005. RimKataMiliraMotion.Begin (1.7 전용)
+
+`internal static void Begin(Pawn pawn, ThingWithComps weapon, Rot4 facing, float durationTicks, object clip, bool mirror)` · [1.7 L100](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraMotion.cs:100)
+
+- **역할** 공격 판정에서 선택한 방향·반전·재생 시간을 그대로 사용해 해당 부 무기 클립을 시작합니다. 유효하지 않은 요청은 그 폰의 재생 자료를 정리합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraMotion.Clear(Verse.Pawn)](#m-4875) ×2 · [RimKataMiliraMotion.SetClip(RimKataMiliraMotion.Swing, object, object, Verse.Rot4, bool, float)](#m-4906) · [RimKataMiliraMotion.ForWeapon(Verse.Pawn, Verse.ThingWithComps)](#m-4905) · [RimKataMiliraMotionApi.Profile(Verse.ThingWithComps)](#m-4887) · [RimKataMiliraMotion.Report(Verse.Pawn, System.Exception)](#m-4881)
+
+<a id="m-4877"></a>
+
+### 006. RimKataMiliraMotion.Active (1.7 전용)
+
+`internal static bool Active(Pawn pawn, ThingWithComps weapon)` · [1.7 L120](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraMotion.cs:120)
+
+- **역할** 현재 실물 부 무기가 공격 동작을 재생하는지 확인합니다. 대기·이동 반복 재생은 제외합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraMotion.TrySwing(Verse.Pawn, Verse.ThingWithComps, out RimKataMiliraMotion.Swing)](#m-4878)
+
+<a id="m-4878"></a>
+
+### 007. RimKataMiliraMotion.TrySwing (1.7 전용)
+
+`private static bool TrySwing(Pawn pawn, ThingWithComps weapon, out Swing swing)` · [1.7 L123](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraMotion.cs:123)
+
+- **역할** 폰과 실물 무기가 일치하고 실패하지 않은 공격의 경과 틱을 확인해 마지막 타격 틱까지 재생 자료를 전달합니다.
+- **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.TryGetValue(TKey, out TValue)` · `UnityEngine.Mathf.CeilToInt(float)`
+
+<a id="m-4907"></a>
+
+### 008. RimKataMiliraMotion.TryStance (1.7 전용)
+
+`private static bool TryStance(Swing s, Rot4 facing, int now)` · [1.7 L134](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraMotion.cs:134)
+
+- **역할** Ariandel이 무기를 표시하는 동안 방향이나 이동 여부가 달라지면 부 무기의 대기·이동 클립을 고릅니다. 이동 속도와 실제 경과 틱으로 반복 재생 위치를 갱신합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraMotionApi.Profile(Verse.ThingWithComps)](#m-4887) · [RimKataMiliraMotion.SetClip(RimKataMiliraMotion.Swing, object, object, Verse.Rot4, bool, float)](#m-4906)
+- **외부 호출** `System.Math.Max(int, int)`
+- **델리게이트 호출** `System.Func<T, TResult>.Invoke(T)` · `System.Func<T1, T2, T3, T4, TResult>.Invoke(T1, T2, T3, T4)`
+
+<a id="m-4879"></a>
+
+### 009. RimKataMiliraMotion.TryDraw (1.7 전용)
+
+`internal static bool TryDraw(Pawn pawn, ThingWithComps weapon, Vector3 root, Rot4 facing, float bodyAltitude)` · [1.7 L160](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraMotion.cs:160)
+
+- **역할** 부 무기의 공격 또는 대기·이동 표본을 실제 몸과 어깨에 맞춰 반대편에 배치합니다. 높이가 없는 표본은 부 무기 기본 레이어를 쓰고, 무기 재질로 그린 뒤 손과 잔상을 따로 처리합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraMotion.TrySwing(Verse.Pawn, Verse.ThingWithComps, out RimKataMiliraMotion.Swing)](#m-4878) · [RimKataMiliraMotion.ForWeapon(Verse.Pawn, Verse.ThingWithComps)](#m-4905) · [RimKataMiliraMotion.TryStance(RimKataMiliraMotion.Swing, Verse.Rot4, int)](#m-4907) · [RimKataMiliraMotionApi.Arm(object, bool)](#m-4889) · [RimKataGroundPoseRender.TransformEquipment(Verse.Pawn, UnityEngine.Matrix4x4)](#m-1378) · [RimKataMiliraMotion.DrawHand(Verse.Pawn, RimKataMiliraMotion.Swing, UnityEngine.Matrix4x4)](#m-4880) · [RimKataMiliraMotion.Report(Verse.Pawn, System.Exception)](#m-4881) ×3
+- **외부 호출** `UnityEngine.Mathf.Clamp01(float)` · `string.IsNullOrEmpty(string?)` · `UnityEngine.Matrix4x4.Scale(UnityEngine.Vector3)` · `UnityEngine.Matrix4x4.Translate(UnityEngine.Vector3)` · `float.IsFinite(float)` ×5 · `Verse.PawnRenderUtility.AltitudeForLayer(float)` · `UnityEngine.Mathf.Abs(float)` · `Verse.Graphic.MatSingleFor(Verse.Thing)` · `UnityEngine.Matrix4x4.SetColumn(int, UnityEngine.Vector4)` · `UnityEngine.Matrix4x4.GetColumn(int)` · `UnityEngine.Graphics.DrawMesh(UnityEngine.Mesh, UnityEngine.Matrix4x4, UnityEngine.Material, int)`
+- **델리게이트 호출** `System.Func<TResult>.Invoke()` ×3 · `System.Func<T1, T2, T3, T4, T5, TResult>.Invoke(T1, T2, T3, T4, T5)` · `System.Func<T, TResult>.Invoke(T)` ×9 · `System.Func<T1, T2, TResult>.Invoke(T1, T2)` · `System.Action<T1, T2, T3, T4, T5>.Invoke(T1, T2, T3, T4, T5)`
+
+<a id="m-4880"></a>
+
+### 010. RimKataMiliraMotion.DrawHand (1.7 전용)
+
+`private static void DrawHand(Pawn pawn, Swing s, Matrix4x4 image)` · [1.7 L244](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraMotion.cs:244)
+
+- **역할** 외부 손 표시 설정을 따르며 현재 피부색과 부 무기 손잡이의 변환 좌표에 맞춰 손을 그립니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `Verse.Graphic.MatSingleFor(Verse.Thing)` · `Verse.Graphic.GetColoredVersion(UnityEngine.Shader, UnityEngine.Color, UnityEngine.Color)` · `UnityEngine.Matrix4x4.MultiplyPoint3x4(UnityEngine.Vector3)` · `Verse.PawnRenderUtility.AltitudeForLayer(float)` · `UnityEngine.Graphics.DrawMesh(UnityEngine.Mesh, UnityEngine.Matrix4x4, UnityEngine.Material, int)` · `UnityEngine.Matrix4x4.TRS(UnityEngine.Vector3, UnityEngine.Quaternion, UnityEngine.Vector3)`
+- **델리게이트 호출** `System.Func<TResult>.Invoke()`
+
+<a id="m-4881"></a>
+
+### 011. RimKataMiliraMotion.Report (1.7 전용)
+
+`private static void Report(Pawn pawn, Exception e)` · [1.7 L261](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraMotion.cs:261)
+
+- **역할** 부 슬롯 연출의 원인 예외를 같은 폰에 대해 한 번만 경고합니다.
+- **호출받음** 직접 5곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `Verse.Log.WarningOnce(string, int)` · `System.Exception.GetBaseException()`
+
+<a id="file-rimkatamiliramotionapi"></a>
+
+## 127. RimKataMiliraMotionApi.cs
+
+Ariandel의 자세 선택·뼈대 표본·무기 형상과 손잡이 좌표 연결 · 1.7 전용 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraMotionApi.cs) 10개 · [목차](#files)
+
+<a id="m-4882"></a>
+
+### 001. RimKataMiliraMotionApi.Require (1.7 전용)
+
+`private static Type Require(string path)` · [1.7 L53](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraMotionApi.cs:53)
+
+- **역할** 부 슬롯 동작과 표시에 필요한 Ariandel 형식을 활성 모드에서 찾습니다.
+- **호출받음** 직접 23곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataActiveModTypes.Find(string)](#m-3138)
+
+<a id="m-4883"></a>
+
+### 002. RimKataMiliraMotionApi.Method (1.7 전용)
+
+`private static MethodInfo Method(Type type, string name, params Type[] args)` · [1.7 L56](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraMotionApi.cs:56)
+
+- **역할** 외부 동작 메서드를 이름과 매개변수 형식으로 확인해 호출 대상을 고릅니다.
+- **호출받음** 직접 21곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `HarmonyLib.AccessTools.Method(System.Type, string, System.Type[], System.Type[])`
+
+<a id="m-4908"></a>
+
+### 003. RimKataMiliraMotionApi.BindPresentation (1.7 전용)
+
+`private static Func<ThingComp, (bool, bool, float)> BindPresentation(Type animator)` · [1.7 L163](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraMotionApi.cs:163)
+
+- **역할** 폰의 실제 동작 부품에서 무기 표시 여부·이동 여부·이동 재생 속도를 함께 읽을 함수를 준비합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraMotionApi.Method(System.Type, string, params System.Type\[\])](#m-4883)
+- **외부 호출** `System.Linq.Expressions.Expression.Parameter(System.Type)` · `System.Linq.Expressions.Expression.Variable(System.Type)` · `System.Type.GetConstructor(System.Type[])` · `System.Linq.Expressions.Expression<TDelegate>.Compile()` · `System.Linq.Expressions.Expression.Lambda<TDelegate>(System.Linq.Expressions.Expression, params System.Linq.Expressions.ParameterExpression[]?)` · `System.Linq.Expressions.Expression.Block(System.Collections.Generic.IEnumerable<System.Linq.Expressions.ParameterExpression>?, params System.Linq.Expressions.Expression[])` · `System.Linq.Expressions.Expression.Assign(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.Call(System.Linq.Expressions.Expression?, System.Reflection.MethodInfo)` · `System.Linq.Expressions.Expression.Convert(System.Linq.Expressions.Expression, System.Type)` · `System.Linq.Expressions.Expression.New(System.Reflection.ConstructorInfo, params System.Linq.Expressions.Expression[]?)` · `System.Linq.Expressions.Expression.Field(System.Linq.Expressions.Expression, string)` ×3
+
+<a id="m-4909"></a>
+
+### 004. RimKataMiliraMotionApi.BindStance (1.7 전용)
+
+`private static Func<Thing, object, Rot4, bool, (object, bool)> BindStance(Type profile)` · [1.7 L177](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraMotionApi.cs:177)
+
+- **역할** 부 슬롯의 실물 무기와 프로필에서 방향·이동 상태에 맞는 반복 클립과 좌우 반전 여부를 읽을 함수를 준비합니다. 게임의 난수 상태를 바꾸지 않습니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraMotionApi.Method(System.Type, string, params System.Type\[\])](#m-4883) ×2 · [RimKataMiliraMotionApi.Require(string)](#m-4882)
+- **외부 호출** `System.Linq.Expressions.Expression.Parameter(System.Type)` ×4 · `System.Linq.Expressions.Expression.Variable(System.Type)` ×2 · `HarmonyLib.AccessTools.DeclaredMethod(System.Type, string, System.Type[], System.Type[])` · `System.Linq.Expressions.Expression.Call(System.Linq.Expressions.Expression?, System.Reflection.MethodInfo, params System.Linq.Expressions.Expression[]?)` · `System.Linq.Expressions.Expression.Constant(object?)` · `System.Linq.Expressions.Expression<TDelegate>.Compile()` · `System.Linq.Expressions.Expression.Lambda<TDelegate>(System.Linq.Expressions.Expression, params System.Linq.Expressions.ParameterExpression[]?)` · `System.Linq.Expressions.Expression.Block(System.Collections.Generic.IEnumerable<System.Linq.Expressions.ParameterExpression>?, params System.Linq.Expressions.Expression[])` · `System.Linq.Expressions.Expression.Assign(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` ×2 · `System.Linq.Expressions.Expression.Call(System.Reflection.MethodInfo, System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.Convert(System.Linq.Expressions.Expression, System.Type)` · `System.Linq.Expressions.Expression.Condition(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.ReferenceEqual(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.Constant(object?, System.Type)` · `System.Linq.Expressions.Expression.Default(System.Type)` ×2 · `System.Linq.Expressions.Expression.Block(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.Call(System.Linq.Expressions.Expression?, System.Reflection.MethodInfo, System.Linq.Expressions.Expression, System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Reflection.MethodBase.GetParameters()` · `System.Linq.Expressions.Expression.New(System.Reflection.ConstructorInfo, params System.Linq.Expressions.Expression[]?)` · `System.Type.GetConstructor(System.Type[])` · `System.Linq.Expressions.Expression.Property(System.Linq.Expressions.Expression, string)`
+
+<a id="m-4884"></a>
+
+### 005. RimKataMiliraMotionApi.BindImage (1.7 전용)
+
+`private static Func<object, Thing, bool, bool, Matrix4x4> BindImage(Type profile, Type rig)` · [1.7 L205](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraMotionApi.cs:205)
+
+- **역할** 외부 장비 표현과 형상 계산을 연결해 실제 무기의 크기·손잡이·좌우 반전이 반영되는 텍스처 변환 행렬을 얻습니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraMotionApi.Require(string)](#m-4882) ×4 · [RimKataMiliraMotionApi.Method(System.Type, string, params System.Type\[\])](#m-4883) ×2
+- **외부 호출** `System.Linq.Expressions.Expression.Parameter(System.Type)` ×4 · `System.Linq.Expressions.Expression.Convert(System.Linq.Expressions.Expression, System.Type)` · `System.Linq.Expressions.Expression.Variable(System.Type)` · `System.Linq.Expressions.Expression.New(System.Reflection.ConstructorInfo, params System.Linq.Expressions.Expression[]?)` · `HarmonyLib.AccessTools.Constructor(System.Type, System.Type[], bool)` · `System.Linq.Expressions.Expression.Field(System.Linq.Expressions.Expression, string)` ×6 · `System.Linq.Expressions.Expression.Call(System.Reflection.MethodInfo, System.Linq.Expressions.Expression, System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Type.MakeByRefType()` ×2 · `System.Linq.Expressions.Expression.Constant(object?)` ×3 · `System.Linq.Expressions.Expression<TDelegate>.Compile()` · `System.Linq.Expressions.Expression.Lambda<TDelegate>(System.Linq.Expressions.Expression, params System.Linq.Expressions.ParameterExpression[]?)` · `System.Linq.Expressions.Expression.Block(System.Collections.Generic.IEnumerable<System.Linq.Expressions.ParameterExpression>?, params System.Linq.Expressions.Expression[])` · `System.Linq.Expressions.Expression.Assign(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` ×4 · `System.Linq.Expressions.Expression.Call(System.Linq.Expressions.Expression?, System.Reflection.MethodInfo, params System.Linq.Expressions.Expression[]?)`
+
+<a id="m-4885"></a>
+
+### 006. RimKataMiliraMotionApi.Member (1.7 전용)
+
+`private static object Member(Type type, string rig, string list, string name)` · [1.7 L229](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraMotionApi.cs:229)
+
+- **역할** 지정한 리그 정의의 목록에서 이름이 일치하는 뼈대나 시각 요소를 찾아 반환합니다.
+- **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `Verse.GenDefDatabase.GetDefSilentFail(System.Type, string, bool)` · `HarmonyLib.AccessTools.Field(System.Type, string)` ×2 · `System.Reflection.FieldInfo.GetValue(object?)` ×2 · `object.GetType()`
+
+<a id="m-4886"></a>
+
+### 007. RimKataMiliraMotionApi.Node (1.7 전용)
+
+`private static Func<object, bool, Pose> Node(Type snapshot, string tag, object bone = null)` · [1.7 L239](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraMotionApi.cs:239)
+
+- **역할** 동작 표본에서 지정한 기준점이나 뼈대의 변환·부착 위치·높이를 읽을 함수를 만듭니다. 표본이 없는 경우 기본 변환과 누락 여부를 함께 전달합니다.
+- **호출받음** 직접 5곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraMotionApi.Require(string)](#m-4882) ×4 · [RimKataMiliraMotionApi.Method(System.Type, string, params System.Type\[\])](#m-4883) ×4
+- **외부 호출** `System.Linq.Expressions.Expression.Parameter(System.Type)` ×2 · `System.Linq.Expressions.Expression.Variable(System.Type)` ×2 · `System.Reflection.FieldInfo.GetValue(object?)` · `HarmonyLib.AccessTools.Field(System.Type, string)` ×2 · `System.Reflection.MethodBase.Invoke(object?, object?[]?)` · `System.Linq.Expressions.Expression.Call(System.Linq.Expressions.Expression?, System.Reflection.MethodInfo, System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.Convert(System.Linq.Expressions.Expression, System.Type)` · `System.Type.MakeByRefType()` · `System.Linq.Expressions.Expression.Constant(object?, System.Type)` · `System.Linq.Expressions.Expression.Call(System.Linq.Expressions.Expression?, System.Reflection.MethodInfo)` · `System.Linq.Expressions.Expression.Property(System.Linq.Expressions.Expression, string)` · `System.Linq.Expressions.Expression.Call(System.Linq.Expressions.Expression?, System.Reflection.MethodInfo, params System.Linq.Expressions.Expression[]?)` · `System.Linq.Expressions.Expression.Constant(object?)` · `object.GetType()` · `System.Linq.Expressions.Expression.Default(System.Type)` ×2 · `System.Type.GetConstructor(System.Type[])` · `System.Linq.Expressions.Expression<TDelegate>.Compile()` · `System.Linq.Expressions.Expression.Lambda<TDelegate>(System.Linq.Expressions.Expression, params System.Linq.Expressions.ParameterExpression[]?)` · `System.Linq.Expressions.Expression.Block(System.Collections.Generic.IEnumerable<System.Linq.Expressions.ParameterExpression>?, params System.Linq.Expressions.Expression[])` · `System.Linq.Expressions.Expression.Assign(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` ×2 · `System.Linq.Expressions.Expression.IfThen(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.Not(System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.Field(System.Linq.Expressions.Expression?, System.Reflection.FieldInfo)` · `System.Linq.Expressions.Expression.New(System.Reflection.ConstructorInfo, params System.Linq.Expressions.Expression[]?)` · `System.Linq.Expressions.Expression.Field(System.Linq.Expressions.Expression, string)` ×2
+
+<a id="m-4887"></a>
+
+### 008. RimKataMiliraMotionApi.Profile (1.7 전용)
+
+`internal object Profile(ThingWithComps weapon)` · [1.7 L270](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraMotionApi.cs:270)
+
+- **역할** 무기 정의의 공통 프로필에서 현재 장착한 실물 무기에 대응하는 연출 정보를 가져옵니다.
+- **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
+- **델리게이트 호출** `System.Func<T, TResult>.Invoke(T)` · `System.Func<T1, T2, TResult>.Invoke(T1, T2)`
+
+<a id="m-4888"></a>
+
+### 009. RimKataMiliraMotionApi.Grip (1.7 전용)
+
+`internal Vector3 Grip(object profile)` · [1.7 L276](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraMotionApi.cs:276)
+
+- **역할** 무기 프로필의 주 손잡이 좌표를 부 슬롯 손 표시에 사용할 평면 좌표로 바꿉니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **델리게이트 호출** `System.Func<T, TResult>.Invoke(T)`
+
+<a id="m-4889"></a>
+
+### 010. RimKataMiliraMotionApi.Arm (1.7 전용)
+
+`internal Matrix4x4 Arm(object snapshot, bool mirror)` · [1.7 L282](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraMotionApi.cs:282)
+
+- **역할** 어깨·팔꿈치·손목의 변환을 합치고 원래 손 부착 방식에 맞춰 크기 배율을 제외합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `UnityEngine.Matrix4x4.SetColumn(int, UnityEngine.Vector4)` ×2 · `UnityEngine.Matrix4x4.GetColumn(int)` ×2
+- **델리게이트 호출** `System.Func<T1, T2, TResult>.Invoke(T1, T2)` ×3
+
+<a id="file-rimkatamiliraodachi"></a>
+
+## 128. RimKataMiliraOdachi.cs
+
+오다치의 잔상 참격·처단과 충전량·능력 유지 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraOdachi.cs) 9개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraOdachi.cs) 8개 · [목차](#files)
+
+<a id="m-4937"></a>
+
+### 001. RimKataMiliraOdachi.Apply
+
+`internal static void Apply(Harmony harmony)` · [1.6 L19](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraOdachi.cs:19) · [1.7 L19](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraOdachi.cs:19)
+
+- **역할** 장착 시 부여하는 능력 중 오다치 잔상 공격과 충전 검사가 함께 있는 정의를 수집하고, 장비 선택·타격 직전 검사·해제 처리를 연결합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출 · 1.6** [RimKataActiveModTypes.Find(string)](#m-3138) ×4 · [RimKataCompatibilityCatalog.Expect(string, System.Type, string, params string\[\])](#m-3185) · [RimKataCompatibilityCatalog.Set(string, string, bool)](#m-3188) · [RimKataStartupPatches.Patch(HarmonyLib.Harmony, System.Reflection.MethodBase, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod)](#m-4307)
+- **내부 호출 · 1.7** [RimKataActiveModTypes.Find(string)](#m-3138) ×4 · [RimKataStartupPatches.Patch(HarmonyLib.Harmony, System.Reflection.MethodBase, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod)](#m-4307)
+- **외부 호출 · 1.6** `HarmonyLib.AccessTools.DeclaredField(System.Type, string)` · `System.Type.IsInstanceOfType(object)` · `System.Reflection.FieldInfo.GetValue(object)` · `System.Collections.Generic.List<T>.Exists(System.Predicate<T>)` ×2 · `System.Collections.Generic.Dictionary<TKey, TValue>.TryGetValue(TKey, out TValue)` · `System.Collections.Generic.HashSet<T>.Add(T)` · `System.Collections.Generic.List<T>.Contains(T)` · `System.Collections.Generic.List<T>.Add(T)` ×2 · `Hook(System.Reflection.MethodInfo, string, string)` ×6 · `HarmonyLib.AccessTools.DeclaredPropertyGetter(System.Type, string)` ×2 · `HarmonyLib.AccessTools.DeclaredMethod(System.Type, string, System.Type[], System.Type[])` ×4 · `HarmonyLib.Harmony.Unpatch(System.Reflection.MethodBase, System.Reflection.MethodInfo)` · `Verse.Log.Message(string)` ×2
+- **외부 호출 · 1.7** `HarmonyLib.AccessTools.DeclaredField(System.Type, string)` · `System.Type.IsInstanceOfType(object?)` · `System.Reflection.FieldInfo.GetValue(object?)` · `System.Collections.Generic.List<T>.Exists(System.Predicate<T>)` ×2 · `System.Collections.Generic.Dictionary<TKey, TValue>.TryGetValue(TKey, out TValue)` · `System.Collections.Generic.HashSet<T>.Add(T)` · `System.Collections.Generic.List<T>.Contains(T)` · `System.Collections.Generic.List<T>.Add(T)` ×3 · `Hook(System.Reflection.MethodInfo, string)` ×4 · `HarmonyLib.AccessTools.DeclaredPropertyGetter(System.Type, string)` ×2 · `HarmonyLib.AccessTools.DeclaredMethod(System.Type, string, System.Type[], System.Type[])` ×2 · `HarmonyLib.Harmony.Unpatch(System.Reflection.MethodBase, System.Reflection.MethodInfo)` · `Verse.Log.Message(string)` ×2
+
+<a id="m-4938"></a>
+
+### 002. RimKataMiliraOdachi.Connect
+
+`private static IEnumerable<CodeInstruction> Connect(IEnumerable<CodeInstruction> instructions, MethodBase original)` · [1.6 L89](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraOdachi.cs:89) · [1.7 L80](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraOdachi.cs:80)
+
+- **역할** 오다치 능력의 장비 조회 한 곳 또는 해제 시 능력 제거 한 곳을 찾아 해당 공급원 확인을 연결합니다. 1.6의 잔상 공격은 충전 소모와 피해 계산 모두 무기 프로퍼티를 거칩니다. 1.7에서는 효과 실행부의 주 무기 조회도 교체합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `HarmonyLib.AccessTools.Method(System.Type, string, System.Type[], System.Type[])` · `HarmonyLib.AccessTools.PropertyGetter(System.Type, string)` · `System.Collections.Generic.List<T>.FindIndex(System.Predicate<T>)` · `HarmonyLib.CodeInstructionExtensions.Calls(HarmonyLib.CodeInstruction, System.Reflection.MethodInfo)` ×2 · `System.Collections.Generic.List<T>.FindLastIndex(System.Predicate<T>)` · `HarmonyLib.CodeInstructionExtensions.MoveLabelsFrom(HarmonyLib.CodeInstruction, HarmonyLib.CodeInstruction)` · `HarmonyLib.CodeInstructionExtensions.MoveBlocksFrom(HarmonyLib.CodeInstruction, HarmonyLib.CodeInstruction)` · `HarmonyLib.CodeInstruction.Call(System.Type, string, System.Type[], System.Type[])` · `System.Collections.Generic.List<T>.Insert(int, T)` ×2
+
+<a id="m-4939"></a>
+
+### 003. RimKataMiliraOdachi.GrantsAbility
+
+`private static bool GrantsAbility(ThingWithComps weapon, AbilityDef def)` · [1.6 L108](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraOdachi.cs:108) · [1.7 L99](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraOdachi.cs:99)
+
+- **역할** 무기 정의가 해당 오다치 능력을 부여하는지 미리 수집한 목록으로 확인합니다.
+- **호출받음 · 1.6** 직접 6곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.7** 직접 8곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `System.Collections.Generic.Dictionary<TKey, TValue>.TryGetValue(TKey, out TValue)` · `System.Collections.Generic.List<T>.Contains(T)`
+
+<a id="m-4949"></a>
+
+### 004. RimKataMiliraOdachi.Supplier (1.7 전용)
+
+`internal static ThingWithComps Supplier(Pawn pawn, AbilityDef def)` · [1.7 L102](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraOdachi.cs:102)
+
+- **역할** 이동 명령을 비교할 때 잔상 공격을 부여하는 장비를 찾습니다. 주 무기를 우선하고 부 무기는 현재 사용할 수 있는 경우만 반환합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraOdachi.GrantsAbility(Verse.ThingWithComps, RimWorld.AbilityDef)](#m-4939) ×2 · [RimKataWeaponSlotUtility.SecondaryWeapon(Verse.Pawn)](#m-1687) · [RimKataMiliraArts.IsSecondary(Verse.Pawn, Verse.Thing)](#m-4915)
+- **외부 호출** `System.Collections.Generic.HashSet<T>.Contains(T)`
+
+<a id="m-4950"></a>
+
+### 005. RimKataMiliraOdachi.IsSecondary (1.6 전용)
+
+`private static bool IsSecondary(Pawn pawn, ThingWithComps weapon)` · [1.6 L111](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraOdachi.cs:111)
+
+- **역할** 지도 위에 살아 있는 폰의 자격과 부 무기 기능을 확인하고, 주 무기와 다른 장비를 실제로 소유하며 그 장비가 현재 부 슬롯에 등록됐는지 대조합니다.
+- **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataEligibilityCache.IsCachedQualifiedPawn(Verse.Pawn)](#m-1170) · [RimKataFeatureAccess.Enabled(Verse.Pawn, RimKataCombatFeature)](#m-3448) · [RimKataWeaponSlotUtility.SecondaryWeapon(Verse.Pawn)](#m-1687)
+
+<a id="m-4940"></a>
+
+### 006. RimKataMiliraOdachi.Source
+
+`private static ThingWithComps Source(Pawn_EquipmentTracker equipment, AbilityComp component)` · [1.6 L118](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraOdachi.cs:118) · [1.7 L111](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraOdachi.cs:111)
+
+- **역할** 충전량과 공격 효과에 동일한 공급 무기를 사용합니다. 두 무기가 같은 능력을 줄 때는 주 무기를 우선하고, 부 무기만 해당하면 사용 자격을 확인합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출 · 1.6** [RimKataMiliraOdachi.GrantsAbility(Verse.ThingWithComps, RimWorld.AbilityDef)](#m-4939) ×2 · [RimKataWeaponSlotUtility.SecondaryWeapon(Verse.Pawn)](#m-1687) · [RimKataMiliraOdachi.IsSecondary(Verse.Pawn, Verse.ThingWithComps)](#m-4950)
+- **내부 호출 · 1.7** [RimKataMiliraOdachi.GrantsAbility(Verse.ThingWithComps, RimWorld.AbilityDef)](#m-4939) ×2 · [RimKataWeaponSlotUtility.SecondaryWeapon(Verse.Pawn)](#m-1687) · [RimKataMiliraArts.IsSecondary(Verse.Pawn, Verse.Thing)](#m-4915)
+- **외부 호출** `System.Collections.Generic.HashSet<T>.Contains(T)`
+
+<a id="m-4941"></a>
+
+### 007. RimKataMiliraOdachi.BeforeSlash
+
+`private static bool BeforeSlash(AbilityComp __instance)` · [1.6 L131](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraOdachi.cs:131) · [1.7 L124](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraOdachi.cs:124)
+
+- **역할** 잔상 공격으로 위치를 바꾸기 직전에 능력과 부 슬롯 출처가 유효한지 확인합니다. 1.7에서는 다른 Ariandel 기술을 시전 중인지도 확인합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출 · 1.6** [RimKataMiliraOdachi.GrantsAbility(Verse.ThingWithComps, RimWorld.AbilityDef)](#m-4939) ×2 · [RimKataWeaponSlotUtility.SecondaryWeapon(Verse.Pawn)](#m-1687) · [RimKataEligibilityCache.IsCachedQualifiedPawn(Verse.Pawn)](#m-1170) · [RimKataMiliraOdachi.IsSecondary(Verse.Pawn, Verse.ThingWithComps)](#m-4950)
+- **내부 호출 · 1.7** [RimKataMiliraOdachi.GrantsAbility(Verse.ThingWithComps, RimWorld.AbilityDef)](#m-4939) ×2 · [RimKataWeaponSlotUtility.SecondaryWeapon(Verse.Pawn)](#m-1687) · [RimKataEligibilityCache.IsCachedQualifiedPawn(Verse.Pawn)](#m-1170) · [RimKataMiliraArts.IsSecondary(Verse.Pawn, Verse.Thing)](#m-4915) · [RimKataMiliraArts.IsCasting(Verse.Pawn)](#m-4916)
+- **외부 호출** `System.Collections.Generic.HashSet<T>.Contains(T)` · `RimWorld.Pawn_AbilityTracker.GetAbility(RimWorld.AbilityDef, bool)` ×2
+
+<a id="m-4942"></a>
+
+### 008. RimKataMiliraOdachi.RemoveIfLast
+
+`private static void RemoveIfLast(Pawn_AbilityTracker tracker, AbilityDef def, ThingComp supplier, Pawn pawn)` · [1.6 L144](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraOdachi.cs:144) · [1.7 L137](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraOdachi.cs:137)
+
+- **역할** 오다치 한 자루를 해제해도 같은 능력을 부여하는 등록 장비가 남아 있으면 폰의 능력과 기존 쿨다운을 유지합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraOdachi.GrantsAbility(Verse.ThingWithComps, RimWorld.AbilityDef)](#m-4939) ×2 · [RimKataWeaponSlotUtility.SecondaryWeapon(Verse.Pawn)](#m-1687)
+- **외부 호출** `RimWorld.Pawn_AbilityTracker.RemoveAbility(RimWorld.AbilityDef)`
+
+<a id="m-4943"></a>
+
+### 009. RimKataMiliraOdachi.Refresh (1.7 전용)
+
+`internal static void Refresh(Pawn pawn)` · [1.7 L150](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraOdachi.cs:150)
+
+- **역할** 저장 복원과 장비 변경 뒤 사용 가능한 부 오다치의 능력 중 폰이 갖고 있지 않은 능력만 부여합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataWeaponSlotUtility.SecondaryWeapon(Verse.Pawn)](#m-1687) · [RimKataMiliraArts.IsSecondary(Verse.Pawn, Verse.Thing)](#m-4915)
+- **외부 호출** `System.Collections.Generic.Dictionary<TKey, TValue>.TryGetValue(TKey, out TValue)` · `RimWorld.Pawn_AbilityTracker.GetAbility(RimWorld.AbilityDef, bool)` · `RimWorld.Pawn_AbilityTracker.GainAbility(RimWorld.AbilityDef)`
+
+<a id="m-4951"></a>
+
+### 010. RimKataMiliraOdachi.AfterSync (1.6 전용)
+
+`private static void AfterSync(Pawn __0)` · [1.6 L157](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraOdachi.cs:157)
+
+- **역할** 장비 정보 동기화 뒤 장착한 무기가 둘 이상이면 현재 부 슬롯의 무기를 다시 읽어 누락된 오다치 능력을 확인합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraOdachi.Refresh(Verse.Pawn, Verse.ThingWithComps)](#m-4952) · [RimKataWeaponSlotUtility.SecondaryWeapon(Verse.Pawn)](#m-1687)
+
+<a id="m-4952"></a>
+
+### 011. RimKataMiliraOdachi.Refresh (1.6 전용)
+
+`private static void Refresh(Pawn __0, ThingWithComps __1)` · [1.6 L165](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraOdachi.cs:165)
+
+- **역할** 부 무기 등록 갱신 직후 또는 장비 동기화 뒤에 실행됩니다. 사용 가능한 부 오다치가 부여하는 능력 중 빠진 것만 복구해 기존 능력과 쿨다운을 유지합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraOdachi.IsSecondary(Verse.Pawn, Verse.ThingWithComps)](#m-4950)
+- **외부 호출** `System.Collections.Generic.Dictionary<TKey, TValue>.TryGetValue(TKey, out TValue)` · `RimWorld.Pawn_AbilityTracker.GetAbility(RimWorld.AbilityDef, bool)` · `RimWorld.Pawn_AbilityTracker.GainAbility(RimWorld.AbilityDef)`
+
+<a id="file-rimkatamilirarace"></a>
+
+## 129. RimKataMiliraRace.cs
+
+밀리라 본편의 충전식 근접 무기 수집과 부 슬롯 자격·장착 확인 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRace.cs) 4개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRace.cs) 4개 · [목차](#files)
+
+<a id="m-4953"></a>
+
+### 001. RimKataMiliraRace.Apply
+
+`internal static void Apply(Harmony harmony)` · [1.6 L17](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRace.cs:17) · [1.7 L17](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRace.cs:17)
+
+- **역할** 활성 밀리라 본편의 어셈블리를 제공하는 모드에서 Ancot 충전 부품이 있는 근접 무기 정의만 모읍니다. 장비 기술, 방어·충전량 표시, 연타 패치의 설치 결과를 각각 기록합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataActiveModTypes.Find(string)](#m-3138) ×2 · [RimKataCompatibilityCatalog.Expect(string, System.Type, string, params string\[\])](#m-3185) · [RimKataMiliraRaceAbilities.Apply(HarmonyLib.Harmony)](#m-4957) · [RimKataCompatibilityCatalog.Set(string, string, bool)](#m-3188) ×3 · [RimKataMiliraRaceAncot.Apply(HarmonyLib.Harmony)](#m-4970) · [RimKataMiliraRaceCombo.Apply(HarmonyLib.Harmony)](#m-4978)
+- **외부 호출** `System.Collections.Generic.List<T>.Contains(T)` · `System.Collections.Generic.List<T>.Exists(System.Predicate<T>)` · `System.Collections.Generic.HashSet<T>.Add(T)`
+
+<a id="m-4954"></a>
+
+### 002. RimKataMiliraRace.IsWeapon
+
+`internal static bool IsWeapon(ThingWithComps weapon)` · [1.6 L39](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRace.cs:39) · [1.7 L39](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRace.cs:39)
+
+- **역할** 전달받은 무기의 정의가 시작 때 수집한 밀리라 본편 충전식 근접 무기 목록에 있는지 확인합니다.
+- **호출받음** 직접 5곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `System.Collections.Generic.HashSet<T>.Contains(T)`
+
+<a id="m-4955"></a>
+
+### 003. RimKataMiliraRace.TrySecondary
+
+`internal static bool TrySecondary(Pawn pawn, out ThingWithComps weapon)` · [1.6 L42](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRace.cs:42) · [1.7 L42](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRace.cs:42)
+
+- **역할** 지도에 살아 있는 자격자에게 게시된 부 슬롯을 확인합니다. 밀리라 본편의 허용 무기를 실제로 소유하고 주 무기와 다를 때만 반환합니다.
+- **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataResponseVisualParticipantCache.BodyVisualFor(Verse.Pawn)](#m-2359) · [RimKataMiliraRace.IsWeapon(Verse.ThingWithComps)](#m-4954) · [RimKataEquipmentUtility.IsWeaponEnabled(Verse.ThingDef)](#m-1234)
+
+<a id="m-4956"></a>
+
+### 004. RimKataMiliraRace.PairChanged
+
+`internal static void PairChanged(Pawn pawn, ThingWithComps previous, ThingWithComps current)` · [1.6 L58](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRace.cs:58) · [1.7 L58](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRace.cs:58)
+
+- **역할** 장비 기술 연동이 활성이고 이전 또는 새 부 슬롯에 밀리라 본편 무기가 있는 경우, 실제 장비가 바뀌면 바닐라 임시 능력 목록을 다시 읽도록 알립니다.
+- **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraRace.IsWeapon(Verse.ThingWithComps)](#m-4954) ×2
+- **외부 호출** `RimWorld.Pawn_AbilityTracker.Notify_TemporaryAbilitiesChanged()`
+
+<a id="file-rimkatamiliraraceabilities"></a>
+
+## 130. RimKataMiliraRaceAbilities.cs
+
+밀리라 본편 무기 기술의 등록·시전·충전과 비행 중 장비 저장 및 복원 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRaceAbilities.cs) 14개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRaceAbilities.cs) 14개 · [목차](#files)
+
+<a id="m-4957"></a>
+
+### 001. RimKataMiliraRaceAbilities.Apply
+
+`internal static bool Apply(Harmony harmony)` · [1.6 L20](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRaceAbilities.cs:20) · [1.7 L20](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRaceAbilities.cs:20)
+
+- **역할** 무기 기술 수집·명령·충전량·효과와 비행 중 무기 조회 및 저장 경로에 패치를 설치합니다. 필수 연결이 실패하면 이 기술 패치만 역순으로 해제합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataActiveModTypes.Find(string)](#m-3138) · [RimKataStartupPatches.Patch(HarmonyLib.Harmony, System.Reflection.MethodBase, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod)](#m-4307)
+- **외부 호출** `Hook(System.Reflection.MethodInfo, string, string, string)` ×10 · `HarmonyLib.AccessTools.DeclaredPropertyGetter(System.Type, string)` ×6 · `Require(string)` ×5 · `System.Collections.Generic.HashSet<T>.Add(T)` · `HarmonyLib.AccessTools.DeclaredMethod(System.Type, string, System.Type[], System.Type[])` ×4 · `HarmonyLib.Harmony.Unpatch(System.Reflection.MethodBase, System.Reflection.MethodInfo)` · `Verse.Log.Message(string)` · `Verse.Log.Warning(string)` · `System.Collections.Generic.List<T>.Add(T)`
+
+<a id="m-4958"></a>
+
+### 002. RimKataMiliraRaceAbilities.EquipmentAbilities
+
+`private static IEnumerable<CodeInstruction> EquipmentAbilities(IEnumerable<CodeInstruction> instructions)` · [1.6 L76](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRaceAbilities.cs:76) · [1.7 L76](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRaceAbilities.cs:76)
+
+- **역할** 바닐라가 능력 캐시를 다시 만들 때 주 무기 기술을 수집한 뒤 부 슬롯 기술도 추가하도록 호출을 삽입합니다. 이후의 허용 목록 검사와 정렬은 그대로 거칩니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `HarmonyLib.AccessTools.PropertyGetter(System.Type, string)` · `HarmonyLib.AccessTools.Method(System.Type, string, System.Type[], System.Type[])` · `System.Collections.Generic.List<T>.FindLastIndex(System.Predicate<T>)` · `HarmonyLib.CodeInstructionExtensions.Calls(HarmonyLib.CodeInstruction, System.Reflection.MethodInfo)` ×2 · `HarmonyLib.CodeInstructionExtensions.MoveLabelsFrom(HarmonyLib.CodeInstruction, HarmonyLib.CodeInstruction)` · `HarmonyLib.CodeInstructionExtensions.MoveBlocksFrom(HarmonyLib.CodeInstruction, HarmonyLib.CodeInstruction)` · `System.Collections.Generic.List<T>.InsertRange(int, System.Collections.Generic.IEnumerable<T>)` · `HarmonyLib.CodeInstruction.LoadField(System.Type, string, bool)` ×2 · `HarmonyLib.CodeInstruction.Call(System.Type, string, System.Type[], System.Type[])`
+
+<a id="m-4959"></a>
+
+### 003. RimKataMiliraRaceAbilities.AppendAbility
+
+`private static void AppendAbility(Pawn pawn, List<Ability> cached)` · [1.6 L96](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRaceAbilities.cs:96) · [1.7 L96](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRaceAbilities.cs:96)
+
+- **역할** 사용 가능한 밀리라 부 무기가 있으면 이 폰에게 속한 주·부 밀리라 무기의 기술 객체를 각각 제공 무기에 연결합니다. 목록에는 빠진 부 무기 기술만 추가합니다. 같은 기술 정의를 쓰는 두 무기도 객체별로 구분합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraRace.TrySecondary(Verse.Pawn, out Verse.ThingWithComps)](#m-4955) · [RimKataMiliraRace.IsWeapon(Verse.ThingWithComps)](#m-4954)
+- **외부 호출** `Verse.ThingCompUtility.TryGetComp<T>(Verse.Thing)` ×2 · `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.TryGetValue(TKey, out TValue)` ×2 · `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.Add(TKey, TValue)` ×2 · `System.Collections.Generic.List<T>.Contains(T)` · `System.Collections.Generic.List<T>.Add(T)`
+
+<a id="m-4960"></a>
+
+### 004. RimKataMiliraRaceAbilities.IsCurrent
+
+`private static bool IsCurrent(Ability ability, ThingWithComps weapon)` · [1.6 L113](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRaceAbilities.cs:113) · [1.7 L113](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRaceAbilities.cs:113)
+
+- **역할** 기술 제공 무기가 현재 주 무기이거나 그 폰이 계속 사용할 수 있는 부 무기인지 확인합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraRace.TrySecondary(Verse.Pawn, out Verse.ThingWithComps)](#m-4955)
+
+<a id="m-4961"></a>
+
+### 005. RimKataMiliraRaceAbilities.CheckSupplier
+
+`private static bool CheckSupplier(Verb_CastAbility __instance)` · [1.6 L119](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRaceAbilities.cs:119) · [1.7 L119](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRaceAbilities.cs:119)
+
+- **역할** 시전 직전에 등록된 기술의 제공 무기가 현재 주 슬롯 또는 사용 가능한 부 슬롯에 남아 있는지 확인합니다. 슬롯을 바꿔도 같은 무기면 허용하고, 빠진 무기의 예약 명령은 중단합니다. 등록되지 않은 기술은 원래 처리를 계속합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraRaceAbilities.IsCurrent(RimWorld.Ability, Verse.ThingWithComps)](#m-4960)
+- **외부 호출** `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.TryGetValue(TKey, out TValue)`
+
+<a id="m-4962"></a>
+
+### 006. RimKataMiliraRaceAbilities.Commands
+
+`private static IEnumerable<Command> Commands(IEnumerable<Command> __result, Ability __instance)` · [1.6 L123](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRaceAbilities.cs:123) · [1.7 L123](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRaceAbilities.cs:123)
+
+- **역할** 등록된 기술 인스턴스의 현재 제공 무기가 부 슬롯인지 확인해 명령 표시 처리를 연결합니다. 연동되지 않은 기술은 원래 명령을 반환합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraRaceAbilities.MarkCommands(System.Collections.Generic.IEnumerable\<Verse.Command\>, Verse.ThingWithComps)](#m-4963)
+- **외부 호출** `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.TryGetValue(TKey, out TValue)`
+
+<a id="m-4963"></a>
+
+### 007. RimKataMiliraRaceAbilities.MarkCommands
+
+`private static IEnumerable<Command> MarkCommands(IEnumerable<Command> commands, ThingWithComps weapon)` · [1.6 L130](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRaceAbilities.cs:130) · [1.7 L130](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRaceAbilities.cs:130)
+
+- **역할** 부 무기의 능력 명령에 RimKata 표기를 붙입니다. 같은 장비가 주 슬롯으로 바뀌면 보관한 원래 이름을 되돌립니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataSecondaryEquipmentGizmos.RestoreIfChanged(Verse.Gizmo, Verse.ThingWithComps)](#m-4106) · [RimKataSecondaryEquipmentGizmos.Mark(Verse.Gizmo, Verse.ThingWithComps)](#m-4105)
+
+<a id="m-4964"></a>
+
+### 008. RimKataMiliraRaceAbilities.ChargeSource
+
+`private static IEnumerable<CodeInstruction> ChargeSource(IEnumerable<CodeInstruction> instructions)` · [1.6 L145](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRaceAbilities.cs:145) · [1.7 L145](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRaceAbilities.cs:145)
+
+- **역할** Ancot의 사용 조건과 밀리라 비행 기술에서 충전 부품을 얻는 호출 직전에 실제 시전 무기 선택을 삽입합니다. 그 앞의 기본 장비 조회와 제국 오다치 패치는 유지합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataActiveModTypes.Find(string)](#m-3138)
+- **외부 호출** `System.Collections.Generic.List<T>.FindIndex(System.Predicate<T>)` · `System.Reflection.MethodBase.GetParameters()` · `HarmonyLib.CodeInstructionExtensions.MoveLabelsFrom(HarmonyLib.CodeInstruction, HarmonyLib.CodeInstruction)` · `HarmonyLib.CodeInstructionExtensions.MoveBlocksFrom(HarmonyLib.CodeInstruction, HarmonyLib.CodeInstruction)` · `System.Collections.Generic.List<T>.Insert(int, T)` ×2 · `HarmonyLib.CodeInstruction.Call(System.Type, string, System.Type[], System.Type[])`
+
+<a id="m-4965"></a>
+
+### 009. RimKataMiliraRaceAbilities.ChargeWeapon
+
+`private static Thing ChargeWeapon(Thing original, object source)` · [1.6 L160](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRaceAbilities.cs:160) · [1.7 L160](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRaceAbilities.cs:160)
+
+- **역할** 능력 부품 또는 시전 동사에서 기술 인스턴스를 찾습니다. 그 기술의 제공 무기가 등록되어 있으면 해당 장비를, 연결이 없으면 원래 장비를 반환합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.TryGetValue(TKey, out TValue)`
+
+<a id="m-4966"></a>
+
+### 010. RimKataMiliraRaceAbilities.EffectWeapon
+
+`private static void EffectWeapon(AbilityComp __instance, ref ThingWithComps __result)` · [1.6 L166](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRaceAbilities.cs:166) · [1.7 L166](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRaceAbilities.cs:166)
+
+- **역할** 낫·창·대검의 효과 부품이 무기를 조회한 뒤 해당 기술에 연결된 무기가 있으면 반환값을 바꿉니다. 충전량 조회와 별도로 설치하며 연결이 없으면 기존 결과를 유지합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.TryGetValue(TKey, out TValue)`
+
+<a id="m-4967"></a>
+
+### 011. RimKataMiliraRaceAbilities.BindFlight
+
+`private static void BindFlight(Ability triggeringAbility, Thing __result)` · [1.6 L173](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRaceAbilities.cs:173) · [1.7 L173](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRaceAbilities.cs:173)
+
+- **역할** 랜스·망치·검의 비행 객체가 만들어지면 부 슬롯에서 기술을 시작한 무기를 해당 비행에 연결합니다. 폰이 지도에서 사라진 뒤에도 두 자루를 구별합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.TryGetValue(TKey, out TValue)` · `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.Add(TKey, TValue)`
+
+<a id="m-4968"></a>
+
+### 012. RimKataMiliraRaceAbilities.FlightWeapon
+
+`private static void FlightWeapon(Thing __instance, ref ThingWithComps __result)` · [1.6 L180](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRaceAbilities.cs:180) · [1.7 L180](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRaceAbilities.cs:180)
+
+- **역할** 비행 기술이 사용하는 무기를 조회할 때 그 비행 객체에 연결된 부 무기가 있으면 돌려줍니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.TryGetValue(TKey, out TValue)`
+
+<a id="m-4982"></a>
+
+### 013. RimKataMiliraRaceAbilities.BladeAbility
+
+`private static bool BladeAbility(Thing __instance, ref Ability __result)` · [1.6 L187](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRaceAbilities.cs:187) · [1.7 L187](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRaceAbilities.cs:187)
+
+- **역할** 한손검의 비행과 착지 중 검무 단계를 계산할 때 비행 객체에 연결된 부 무기에서 기술을 직접 가져옵니다. 무기 참조나 기술이 없으면 원래 기술 조회를 실행합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.TryGetValue(TKey, out TValue)` · `Verse.ThingCompUtility.TryGetComp<T>(Verse.Thing)`
+
+<a id="m-4969"></a>
+
+### 014. RimKataMiliraRaceAbilities.ExposeFlight
+
+`private static void ExposeFlight(Thing __instance)` · [1.6 L194](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRaceAbilities.cs:194) · [1.7 L194](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRaceAbilities.cs:194)
+
+- **역할** 연동한 비행 유형에 한해 시전 장비의 참조를 저장하고, 불러오기에서 교차 참조가 해결되면 비행 객체와 무기의 연결을 복원합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `System.Collections.Generic.HashSet<T>.Contains(T)` · `object.GetType()` · `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.TryGetValue(TKey, out TValue)` · `Verse.Scribe_References.Look<T>(ref T, string, bool)` · `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.Add(TKey, TValue)`
+
+<a id="file-rimkatamiliraraceancot"></a>
+
+## 131. RimKataMiliraRaceAncot.cs
+
+밀리라 본편 부 무기의 Ancot 방어 판정과 별도 충전량 막대 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRaceAncot.cs) 8개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRaceAncot.cs) 8개 · [목차](#files)
+
+<a id="m-4970"></a>
+
+### 001. RimKataMiliraRaceAncot.Apply
+
+`internal static bool Apply(Harmony harmony)` · [1.6 L17](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRaceAncot.cs:17) · [1.7 L17](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRaceAncot.cs:17)
+
+- **역할** 주 무기의 Ancot 방어가 처리된 뒤 부 무기의 막기를 연결합니다. 충전 막대의 창 ID를 분리할 수 있을 때만 부 슬롯 막대를 추가합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataActiveModTypes.Find(string)](#m-3138) ×3 · [RimKataMiliraRaceAncot.Install(HarmonyLib.Harmony, System.Type, string, string, HarmonyLib.HarmonyPatchType)](#m-4971) ×3
+- **외부 호출 · 1.6** `System.Type.IsAssignableFrom(System.Type)` · `HarmonyLib.AccessTools.DeclaredField(System.Type, string)`
+- **외부 호출 · 1.7** `System.Type.IsAssignableFrom(System.Type?)` · `HarmonyLib.AccessTools.DeclaredField(System.Type, string)`
+
+<a id="m-4971"></a>
+
+### 002. RimKataMiliraRaceAncot.Install
+
+`private static bool Install(Harmony harmony, Type type, string target, string handler, HarmonyPatchType kind)` · [1.6 L35](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRaceAncot.cs:35) · [1.7 L35](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRaceAncot.cs:35)
+
+- **역할** 대상 메서드를 확인하고 Ancot 뒤에 실행하도록 개별 패치를 설치합니다. 실패하면 해당 연결만 제거하고 오류를 기록합니다.
+- **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataStartupPatches.Patch(HarmonyLib.Harmony, System.Reflection.MethodBase, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod)](#m-4307)
+- **외부 호출** `HarmonyLib.AccessTools.DeclaredMethod(System.Type, string, System.Type[], System.Type[])` · `HarmonyLib.Harmony.Unpatch(System.Reflection.MethodBase, System.Reflection.MethodInfo)` · `Verse.Log.Message(string)` · `Verse.Log.Warning(string)`
+
+<a id="m-4972"></a>
+
+### 003. RimKataMiliraRaceAncot.FindComp
+
+`private static ThingComp FindComp(ThingWithComps weapon, Type type)` · [1.6 L57](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRaceAncot.cs:57) · [1.7 L57](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRaceAncot.cs:57)
+
+- **역할** 해당 무기의 부품 중 요청한 Ancot 타입과 일치하는 첫 부품을 찾습니다.
+- **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
+- **외부 호출 · 1.6** `System.Type.IsInstanceOfType(object)`
+- **외부 호출 · 1.7** `System.Type.IsInstanceOfType(object?)`
+
+<a id="m-4973"></a>
+
+### 004. RimKataMiliraRaceAncot.SecondaryBlock
+
+`private static bool SecondaryBlock(Pawn ___pawn, DamageInfo dinfo, ref bool absorbed)` · [1.6 L65](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRaceAncot.cs:65) · [1.7 L65](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRaceAncot.cs:65)
+
+- **역할** 이미 흡수한 피해를 제외하고 올바른 부 슬롯의 막기 부품에 원본 판정을 맡깁니다. 막기가 성공할 때만 남은 피해 처리를 중단합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraRace.TrySecondary(Verse.Pawn, out Verse.ThingWithComps)](#m-4955) · [RimKataMiliraRaceAncot.FindComp(Verse.ThingWithComps, System.Type)](#m-4972)
+- **외부 호출** `Verse.ThingComp.PostPreApplyDamage(ref Verse.DamageInfo, out bool)`
+
+<a id="m-4974"></a>
+
+### 005. RimKataMiliraRaceAncot.SecondaryCharge
+
+`private static IEnumerable<Gizmo> SecondaryCharge(IEnumerable<Gizmo> __result, Pawn __instance)` · [1.6 L76](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRaceAncot.cs:76) · [1.7 L76](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRaceAncot.cs:76)
+
+- **역할** 창 ID가 분리된 상태에서 부 슬롯의 충전 부품이 확인되면 폰 기즈모 목록에 막대 표시 처리를 연결합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataMiliraRace.TrySecondary(Verse.Pawn, out Verse.ThingWithComps)](#m-4955) · [RimKataMiliraRaceAncot.FindComp(Verse.ThingWithComps, System.Type)](#m-4972) · [RimKataMiliraRaceAncot.AppendCharge(System.Collections.Generic.IEnumerable\<Verse.Gizmo\>, Verse.ThingComp)](#m-4975)
+
+<a id="m-4975"></a>
+
+### 006. RimKataMiliraRaceAncot.AppendCharge
+
+`private static IEnumerable<Gizmo> AppendCharge(IEnumerable<Gizmo> original, ThingComp charge)` · [1.6 L83](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRaceAncot.cs:83) · [1.7 L83](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRaceAncot.cs:83)
+
+- **역할** 부 무기의 충전 부품과 참조가 같은 게이지 중 첫 번째만 표시하고 다른 기즈모는 유지합니다. 해당 게이지가 없으면 그 부품의 `CompGetGizmosExtra()`에서 충전 게이지만 받아 부 슬롯으로 표시합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataSecondaryEquipmentGizmos.Mark(Verse.Gizmo, Verse.ThingWithComps)](#m-4105) ×2
+- **외부 호출 · 1.6** `System.Type.IsInstanceOfType(object)` ×2 · `object.ReferenceEquals(object, object)` · `System.Reflection.FieldInfo.GetValue(object)` · `Verse.ThingComp.CompGetGizmosExtra()`
+- **외부 호출 · 1.7** `System.Type.IsInstanceOfType(object?)` ×2 · `object.ReferenceEquals(object?, object?)` · `System.Reflection.FieldInfo.GetValue(object?)` · `Verse.ThingComp.CompGetGizmosExtra()`
+
+<a id="m-4976"></a>
+
+### 007. RimKataMiliraRaceAncot.SeparateChargeWindows
+
+`private static IEnumerable<CodeInstruction> SeparateChargeWindows(IEnumerable<CodeInstruction> instructions)` · [1.6 L105](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRaceAncot.cs:105) · [1.7 L105](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRaceAncot.cs:105)
+
+- **역할** Ancot의 `Gizmo_ChargeBar.GizmoOnGUI`에서 `WindowStack` 조회 직후 고정 ID `1523289473`을 읽는 위치를 찾아 창 ID 선택 호출을 삽입합니다. 위치가 일치하지 않으면 부 슬롯 게이지 추가를 연결하지 않습니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `HarmonyLib.AccessTools.PropertyGetter(System.Type, string)` · `System.Collections.Generic.List<T>.FindIndex(System.Predicate<T>)` · `HarmonyLib.CodeInstructionExtensions.Calls(HarmonyLib.CodeInstruction, System.Reflection.MethodInfo)` · `HarmonyLib.CodeInstructionExtensions.LoadsConstant(HarmonyLib.CodeInstruction, long)` · `System.Collections.Generic.List<T>.Insert(int, T)` ×2 · `HarmonyLib.AccessTools.DeclaredMethod(System.Type, string, System.Type[], System.Type[])`
+
+<a id="m-4977"></a>
+
+### 008. RimKataMiliraRaceAncot.ChargeWindowId
+
+`private static int ChargeWindowId(int original, Gizmo bar)` · [1.6 L120](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRaceAncot.cs:120) · [1.7 L120](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRaceAncot.cs:120)
+
+- **역할** 부 슬롯 장비로 표시된 충전 게이지에만 `0x524B4D42`를 반환해 두 게이지가 같은 `ImmediateWindow`를 덮어쓰지 않도록 합니다. 나머지는 전달받은 ID를 유지합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataSecondaryEquipmentGizmos.IsEquipmentExtra(Verse.Gizmo)](#m-4107)
+
+<a id="file-rimkatamiliraracecombo"></a>
+
+## 132. RimKataMiliraRaceCombo.cs
+
+밀리라 본편에서 Ancot 연타 회복 시간을 실제 공격 슬롯에 전달 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRaceCombo.cs) 3개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRaceCombo.cs) 3개 · [목차](#files)
+
+<a id="m-4978"></a>
+
+### 001. RimKataMiliraRaceCombo.Apply
+
+`internal static bool Apply(Harmony harmony)` · [1.6 L12](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRaceCombo.cs:12) · [1.7 L12](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRaceCombo.cs:12)
+
+- **역할** Ancot 연타 판정에서 회복 시간을 전달하는 패치를 설치합니다. 대상이 바뀌거나 연결에 실패하면 해당 패치만 해제합니다.
+- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataActiveModTypes.Find(string)](#m-3138) · [RimKataStartupPatches.Patch(HarmonyLib.Harmony, System.Reflection.MethodBase, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod)](#m-4307)
+- **외부 호출 · 1.6** `System.Type.IsAssignableFrom(System.Type)` · `HarmonyLib.AccessTools.DeclaredMethod(System.Type, string, System.Type[], System.Type[])` · `HarmonyLib.Harmony.Unpatch(System.Reflection.MethodBase, System.Reflection.MethodInfo)` · `Verse.Log.Message(string)` · `Verse.Log.Warning(string)`
+- **외부 호출 · 1.7** `System.Type.IsAssignableFrom(System.Type?)` · `HarmonyLib.AccessTools.DeclaredMethod(System.Type, string, System.Type[], System.Type[])` · `HarmonyLib.Harmony.Unpatch(System.Reflection.MethodBase, System.Reflection.MethodInfo)` · `Verse.Log.Message(string)` · `Verse.Log.Warning(string)`
+
+<a id="m-4979"></a>
+
+### 002. RimKataMiliraRaceCombo.RouteCooldown
+
+`private static IEnumerable<CodeInstruction> RouteCooldown(IEnumerable<CodeInstruction> instructions)` · [1.6 L35](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRaceCombo.cs:35) · [1.7 L35](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRaceCombo.cs:35)
+
+- **역할** Ancot 연타 성공 시 대기 자세를 생성하고 바로 적용하는 한 곳을 확인한 뒤 원래 자세 정보와 연타 부품을 함께 넘기도록 연결합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **외부 호출** `HarmonyLib.AccessTools.DeclaredMethod(System.Type, string, System.Type[], System.Type[])` · `System.Collections.Generic.List<T>.FindIndex(System.Predicate<T>)` · `HarmonyLib.CodeInstructionExtensions.Calls(HarmonyLib.CodeInstruction, System.Reflection.MethodInfo)` ×2 · `System.Collections.Generic.List<T>.FindLastIndex(System.Predicate<T>)` · `HarmonyLib.CodeInstructionExtensions.MoveLabelsFrom(HarmonyLib.CodeInstruction, HarmonyLib.CodeInstruction)` · `HarmonyLib.CodeInstructionExtensions.MoveBlocksFrom(HarmonyLib.CodeInstruction, HarmonyLib.CodeInstruction)` · `HarmonyLib.CodeInstruction.Call(System.Type, string, System.Type[], System.Type[])` · `System.Collections.Generic.List<T>.Insert(int, T)`
+
+<a id="m-4980"></a>
+
+### 003. RimKataMiliraRaceCombo.SetComboStance
+
+`private static void SetComboStance(Pawn_StanceTracker tracker, Stance stance, ThingComp combo)` · [1.6 L53](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMiliraRaceCombo.cs:53) · [1.7 L53](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMiliraRaceCombo.cs:53)
+
+- **역할** 실행 중인 요청과 연타 부품의 소유 무기·슬롯·동사가 모두 일치할 때만 그 요청에 연타 회복 시간을 기록합니다. 그 외에는 원래 폰 자세를 적용합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataNativeAttack.PendingRequest(Verse.Verb)](#m-3786) · [RimKataMiliraRace.IsWeapon(Verse.ThingWithComps)](#m-4954)
+- **외부 호출** `System.Math.Max(int, int)` · `Verse.Pawn_StanceTracker.SetStance(Verse.Stance)`
+
 <a id="file-62"></a>
 
-## 120. RimKataMod.cs
+## 133. RimKataMod.cs
 
 시작 및 DAC·Rebound·PocketSand·Simple Sidearms 호환 등록·설정 저장·프로필 적용·설정 창 연결 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs) 37개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs) 37개 · [목차](#files)
 
@@ -28481,16 +30147,17 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 `private static void Initialize()` · [1.6 L21](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:21) · [1.7 L21](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:21)
 
-- **역할** 활성 모드와 프로필 전송 상태를 확인해 Harmony 패치를 설치하고 설정·무기 준비를 예약합니다.
+- **역할** 활성 모드와 프로필 전송 상태를 확인해 Harmony 패치를 설치하고 설정·무기 준비를 예약합니다. 두 버전 모두 밀리라 본편의 비행 기술 형식과 제국 애드온의 형식을 별개로 감지합니다. 제국은 1.6에서 오다치, 1.7에서 근접 무기 등록부를 기준으로 연결합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
-- **내부 호출** [RimKataActiveModTypes.Initialize()](#m-3137) · [RimKataProfileTransport.Initialize()](#m-3960) · [RimKataStartupDiagnostics.Measure(string, string)](#m-4293) · [RimKataEquipmentOwnership.Initialize()](#m-3404) · [RimKataMod.SaveEquipmentCleanup()](#m-3525) · [RimKataEquipmentOwnership.CommitCleanup()](#m-3405) · [RimKataMod.EnsureProfilesInitialized()](#m-1481) · [RimKataPreparedWeaponData.RefreshDefinitions()](#m-1543) · [RimKataBootstrap.Run(string, string, System.Action)](#m-3519) ×10 · [RimKataActivationSettings.Apply(bool)](#m-0156) · [RimKataBootstrap.RunCompatibility(string, string, System.Action)](#m-3520) ×13 · [RimKataImmersiveWarfareCompat.Initialize(HarmonyLib.Harmony)](#m-3500) · [RimKataStartupPatches.Apply(HarmonyLib.Harmony, System.Reflection.Assembly)](#m-4299) · [Patch\_Projectile\_Impact\_Context.Apply(HarmonyLib.Harmony)](#m-1286) · [RimKataWeaponRenderProbe.Initialize(HarmonyLib.Harmony)](#m-2114) · [RimKataEquipmentMemory.Flush()](#m-3351) · [RimKataDoorPanelRoute.Initialize(HarmonyLib.Harmony)](#m-3231) · [RimKataCombatExtendedCompat.Apply(HarmonyLib.Harmony)](#m-0277) · [RimKataBootstrap.ApplyCombatExtended(HarmonyLib.Harmony, System.Action\<HarmonyLib.Harmony\>, string)](#m-1468) ×5 · [RimKataCombatExtendedMelee.Apply(HarmonyLib.Harmony)](#m-0334) · [RimKataRunAndGunCompat.Apply(HarmonyLib.Harmony)](#m-4095) · [RimKataRulesOfEngagementEquipment.Apply(HarmonyLib.Harmony)](#m-4012) · [RimKataRulesOfEngagementMovingFire.Apply(HarmonyLib.Harmony)](#m-4056) · [RimKataDualWieldCompat.Apply(HarmonyLib.Harmony)](#m-3276) · [RimKataPerspectiveShiftCompat.Apply(HarmonyLib.Harmony)](#m-3876) · [RimKataMuzzleFlashCompat.Apply(HarmonyLib.Harmony)](#m-1491) · [RimKataMeleeAnimationCompat.Apply(HarmonyLib.Harmony)](#m-1420) · [RimKataSquishyMeleeCompat.Apply(HarmonyLib.Harmony)](#m-4273) · [RimKataWeaponExecutionRuntime.Initialize(HarmonyLib.Harmony)](#m-4669) · [RimKataMultiplayerCompat.Initialize(HarmonyLib.Harmony)](#m-3561)
+- **내부 호출 · 1.6** [RimKataActiveModTypes.Initialize()](#m-3137) · [RimKataProfileTransport.Initialize()](#m-3960) · [RimKataStartupDiagnostics.Measure(string, string)](#m-4293) · [RimKataEquipmentOwnership.Initialize()](#m-3404) · [RimKataMod.SaveEquipmentCleanup()](#m-3525) · [RimKataEquipmentOwnership.CommitCleanup()](#m-3405) · [RimKataMod.EnsureProfilesInitialized()](#m-1481) · [RimKataPreparedWeaponData.RefreshDefinitions()](#m-1543) · [RimKataBootstrap.Run(string, string, System.Action)](#m-3519) ×10 · [RimKataActivationSettings.Apply(bool)](#m-0156) · [RimKataBootstrap.RunCompatibility(string, string, System.Action)](#m-3520) ×15 · [RimKataImmersiveWarfareCompat.Initialize(HarmonyLib.Harmony)](#m-3500) · [RimKataStartupPatches.Apply(HarmonyLib.Harmony, System.Reflection.Assembly)](#m-4299) · [Patch\_Projectile\_Impact\_Context.Apply(HarmonyLib.Harmony)](#m-1286) · [RimKataWeaponRenderProbe.Initialize(HarmonyLib.Harmony)](#m-2114) · [RimKataEquipmentMemory.Flush()](#m-3351) · [RimKataDoorPanelRoute.Initialize(HarmonyLib.Harmony)](#m-3231) · [RimKataCombatExtendedCompat.Apply(HarmonyLib.Harmony)](#m-0277) · [RimKataBootstrap.ApplyCombatExtended(HarmonyLib.Harmony, System.Action\<HarmonyLib.Harmony\>, string)](#m-1468) ×5 · [RimKataCombatExtendedMelee.Apply(HarmonyLib.Harmony)](#m-0334) · [RimKataRunAndGunCompat.Apply(HarmonyLib.Harmony)](#m-4095) · [RimKataRulesOfEngagementEquipment.Apply(HarmonyLib.Harmony)](#m-4012) · [RimKataRulesOfEngagementMovingFire.Apply(HarmonyLib.Harmony)](#m-4056) · [RimKataDualWieldCompat.Apply(HarmonyLib.Harmony)](#m-3276) · [RimKataPerspectiveShiftCompat.Apply(HarmonyLib.Harmony)](#m-3876) · [RimKataMuzzleFlashCompat.Apply(HarmonyLib.Harmony)](#m-1491) · [RimKataMeleeAnimationCompat.Apply(HarmonyLib.Harmony)](#m-1420) · [RimKataSquishyMeleeCompat.Apply(HarmonyLib.Harmony)](#m-4273) · [RimKataMiliraRace.Apply(HarmonyLib.Harmony)](#m-4953) · [RimKataMiliraOdachi.Apply(HarmonyLib.Harmony)](#m-4937) · [RimKataWeaponExecutionRuntime.Initialize(HarmonyLib.Harmony)](#m-4669) · [RimKataMultiplayerCompat.Initialize(HarmonyLib.Harmony)](#m-3561)
+- **내부 호출 · 1.7** [RimKataActiveModTypes.Initialize()](#m-3137) · [RimKataProfileTransport.Initialize()](#m-3960) · [RimKataStartupDiagnostics.Measure(string, string)](#m-4293) · [RimKataEquipmentOwnership.Initialize()](#m-3404) · [RimKataMod.SaveEquipmentCleanup()](#m-3525) · [RimKataEquipmentOwnership.CommitCleanup()](#m-3405) · [RimKataMod.EnsureProfilesInitialized()](#m-1481) · [RimKataPreparedWeaponData.RefreshDefinitions()](#m-1543) · [RimKataBootstrap.Run(string, string, System.Action)](#m-3519) ×10 · [RimKataActivationSettings.Apply(bool)](#m-0156) · [RimKataBootstrap.RunCompatibility(string, string, System.Action)](#m-3520) ×15 · [RimKataImmersiveWarfareCompat.Initialize(HarmonyLib.Harmony)](#m-3500) · [RimKataStartupPatches.Apply(HarmonyLib.Harmony, System.Reflection.Assembly)](#m-4299) · [Patch\_Projectile\_Impact\_Context.Apply(HarmonyLib.Harmony)](#m-1286) · [RimKataWeaponRenderProbe.Initialize(HarmonyLib.Harmony)](#m-2114) · [RimKataEquipmentMemory.Flush()](#m-3351) · [RimKataDoorPanelRoute.Initialize(HarmonyLib.Harmony)](#m-3231) · [RimKataCombatExtendedCompat.Apply(HarmonyLib.Harmony)](#m-0277) · [RimKataBootstrap.ApplyCombatExtended(HarmonyLib.Harmony, System.Action\<HarmonyLib.Harmony\>, string)](#m-1468) ×5 · [RimKataCombatExtendedMelee.Apply(HarmonyLib.Harmony)](#m-0334) · [RimKataRunAndGunCompat.Apply(HarmonyLib.Harmony)](#m-4095) · [RimKataRulesOfEngagementEquipment.Apply(HarmonyLib.Harmony)](#m-4012) · [RimKataRulesOfEngagementMovingFire.Apply(HarmonyLib.Harmony)](#m-4056) · [RimKataDualWieldCompat.Apply(HarmonyLib.Harmony)](#m-3276) · [RimKataPerspectiveShiftCompat.Apply(HarmonyLib.Harmony)](#m-3876) · [RimKataMuzzleFlashCompat.Apply(HarmonyLib.Harmony)](#m-1491) · [RimKataMeleeAnimationCompat.Apply(HarmonyLib.Harmony)](#m-1420) · [RimKataSquishyMeleeCompat.Apply(HarmonyLib.Harmony)](#m-4273) · [RimKataMiliraRace.Apply(HarmonyLib.Harmony)](#m-4953) · [RimKataMiliraCompat.Apply(HarmonyLib.Harmony)](#m-4861) · [RimKataWeaponExecutionRuntime.Initialize(HarmonyLib.Harmony)](#m-4669) · [RimKataMultiplayerCompat.Initialize(HarmonyLib.Harmony)](#m-3561)
 - **외부 호출** `Verse.LongEventHandler.ExecuteWhenFinished(System.Action)` ×9 · `Verse.Log.Error(string)` ×6 · `System.Reflection.Assembly.GetExecutingAssembly()` · `Verse.Log.Warning(string)`
 
 <a id="m-1468"></a>
 
 ### 002. RimKataBootstrap.ApplyCombatExtended
 
-`private static void ApplyCombatExtended(Harmony harmony, Action<Harmony> apply, string component)` · [1.6 L133](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:133) · [1.7 L133](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:133)
+`private static void ApplyCombatExtended(Harmony harmony, Action<Harmony> apply, string component)` · [1.6 L137](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:137) · [1.7 L137](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:137)
 
 - **역할** CE 호환 모듈의 시작 등록을 실행하고 모듈별 예외를 기록합니다.
 - **호출받음** 직접 5곳 · 메서드 그룹 참조 0곳
@@ -28502,7 +30169,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 003. RimKataBootstrap.Run
 
-`private static void Run(string category, string stage, Action action)` · [1.6 L142](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:142) · [1.7 L142](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:142)
+`private static void Run(string category, string stage, Action action)` · [1.6 L146](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:146) · [1.7 L146](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:146)
 
 - **역할** 지정된 시작 작업을 실행하는 동안 분류와 단계별로 소요 시간을 측정합니다.
 - **호출받음** 직접 11곳 · 메서드 그룹 참조 0곳
@@ -28513,17 +30180,17 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 004. RimKataBootstrap.RunCompatibility
 
-`private static void RunCompatibility(string stage, string requiredType, Action action)` · [1.6 L147](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:147) · [1.7 L147](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:147)
+`private static void RunCompatibility(string stage, string requiredType, Action action)` · [1.6 L151](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:151) · [1.7 L151](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:151)
 
 - **역할** 활성 모드에서 필수 형식을 찾은 경우에만 호환 작업을 실행하고 진입·생략 여부를 기록합니다.
-- **호출받음** 직접 14곳 · 메서드 그룹 참조 0곳
+- **호출받음** 직접 16곳 · 메서드 그룹 참조 0곳
 - **내부 호출** [RimKataStartupDiagnostics.Measure(string, string)](#m-4293) · [RimKataActiveModTypes.Find(string)](#m-3138) · [RimKataStartupDiagnostics.Detail(string, string)](#m-4292) · [RimKataStartupDiagnostics.Count(string, int)](#m-4294) · [RimKataBootstrap.Run(string, string, System.Action)](#m-3519)
 
 <a id="m-1469"></a>
 
 ### 005. RimKataMod.RuntimeSettingsSnapshot.Capture
 
-`public static RuntimeSettingsSnapshot Capture(RimKataSettings settings)` · [1.6 L215](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:215) · [1.7 L215](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:215)
+`public static RuntimeSettingsSnapshot Capture(RimKataSettings settings)` · [1.6 L219](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:219) · [1.7 L219](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:219)
 
 - **역할** 현재 실행 설정을 비교·복원용 스냅샷으로 만듭니다.
 - **호출받음** 직접 6곳 · 메서드 그룹 참조 0곳
@@ -28533,7 +30200,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 006. RimKataMod.RuntimeSettingsSnapshot.Matches
 
-`public bool Matches(RimKataSettings settings)` · [1.6 L220](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:220) · [1.7 L220](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:220)
+`public bool Matches(RimKataSettings settings)` · [1.6 L224](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:224) · [1.7 L224](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:224)
 
 - **역할** 현재 설정과 저장된 실행 스냅샷이 같은지 비교합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -28545,7 +30212,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 007. RimKataMod.RuntimeSettingsSnapshot.EquipmentMatches
 
-`public bool EquipmentMatches(RimKataSettings settings)` · [1.6 L246](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:246) · [1.7 L246](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:246)
+`public bool EquipmentMatches(RimKataSettings settings)` · [1.6 L250](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:250) · [1.7 L250](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:250)
 
 - **역할** 허용 무기·방어구와 양손·한손 지정 목록이 편집 전과 일치하는지 순서와 무관하게 비교합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -28555,7 +30222,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 008. RimKataMod.RuntimeSettingsSnapshot.RestoreValues
 
-`public void RestoreValues(RimKataSettings settings)` · [1.6 L256](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:256) · [1.7 L256](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:256)
+`public void RestoreValues(RimKataSettings settings)` · [1.6 L260](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:260) · [1.7 L260](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:260)
 
 - **역할** 일반 설정값과 우호·적대 효과 허용 여부, AI 보조 무기 확률을 편집 전 값으로 되돌립니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -28565,7 +30232,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 009. RimKataMod.RuntimeSettingsSnapshot.RestoreUnchangedValues
 
-`internal void RestoreUnchangedValues(RimKataSettings settings, RuntimeSettingsSnapshot beforeChange)` · [1.6 L264](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:264) · [1.7 L264](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:264)
+`internal void RestoreUnchangedValues(RimKataSettings settings, RuntimeSettingsSnapshot beforeChange)` · [1.6 L268](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:268) · [1.7 L268](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:268)
 
 - **역할** 하위 창에서 바꾸지 않은 일반 설정·세력별 효과·AI 보조 무기 확률만 기존 저장 기준으로 되돌립니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -28575,7 +30242,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 010. RimKataMod.RuntimeSettingsSnapshot.CaptureList
 
-`private static string[] CaptureList(List<string> values)` · [1.6 L282](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:282) · [1.7 L282](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:282)
+`private static string[] CaptureList(List<string> values)` · [1.6 L286](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:286) · [1.7 L286](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:286)
 
 - **역할** 장비 지정 목록을 문자열 순서로 정렬해 원본과 별도의 비교용 배열로 복사합니다.
 - **호출받음** 직접 6곳 · 메서드 그룹 참조 0곳
@@ -28586,7 +30253,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 011. RimKataMod.RuntimeSettingsSnapshot.SkillRulesMatch
 
-`private static bool SkillRulesMatch(RimKataSkillActivationRule[] snapshot, List<RimKataSkillActivationRule> current)` · [1.6 L289](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:289) · [1.7 L289](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:289)
+`private static bool SkillRulesMatch(RimKataSkillActivationRule[] snapshot, List<RimKataSkillActivationRule> current)` · [1.6 L293](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:293) · [1.7 L293](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:293)
 
 - **역할** 기술 규칙을 defName 순으로 맞춰 각 기술의 활성 여부와 요구 레벨이 같은지 비교합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -28597,7 +30264,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 012. RimKataMod.RuntimeSettingsSnapshot.StatRulesMatch
 
-`private static bool StatRulesMatch(RimKataStatActivationRule[] snapshot, List<RimKataStatActivationRule> current)` · [1.6 L307](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:307) · [1.7 L307](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:307)
+`private static bool StatRulesMatch(RimKataStatActivationRule[] snapshot, List<RimKataStatActivationRule> current)` · [1.6 L311](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:311) · [1.7 L311](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:311)
 
 - **역할** 능력치 규칙을 키 순으로 맞춰 각 키의 활성 여부·비교 방식·기준값이 같은지 비교합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -28608,7 +30275,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 013. RimKataMod.RuntimeSettingsSnapshot.ListMatches
 
-`private static bool ListMatches(string[] snapshot, List<string> current)` · [1.6 L326](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:326) · [1.7 L326](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:326)
+`private static bool ListMatches(string[] snapshot, List<string> current)` · [1.6 L330](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:330) · [1.7 L330](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:330)
 
 - **역할** 현재 목록과 스냅샷 목록의 내용을 비교합니다.
 - **호출받음** 직접 5곳 · 메서드 그룹 참조 0곳
@@ -28620,7 +30287,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 014. RimKataMod.SettingsCategory
 
-`public override string SettingsCategory()` · [1.6 L381](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:381) · [1.7 L381](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:381)
+`public override string SettingsCategory()` · [1.6 L385](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:385) · [1.7 L385](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:385)
 
 - **역할** 게임 모드 설정 목록에 표시할 모드 이름을 반환합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -28630,7 +30297,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 015. RimKataMod.DoSettingsWindowContents
 
-`public override void DoSettingsWindowContents(Rect inRect)` · [1.6 L386](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:386) · [1.7 L386](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:386)
+`public override void DoSettingsWindowContents(Rect inRect)` · [1.6 L390](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:390) · [1.7 L390](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:390)
 
 - **역할** 멀티 세션이나 수신 설정에서는 잠금 안내를 표시하고 그 외에는 프로필과 편집 기준을 준비해 설정 창을 그립니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -28641,7 +30308,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 016. RimKataMod.BeginSettingsWindow
 
-`internal void BeginSettingsWindow()` · [1.6 L406](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:406) · [1.7 L406](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:406)
+`internal void BeginSettingsWindow()` · [1.6 L410](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:410) · [1.7 L410](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:410)
 
 - **역할** 메인 설정 창 진입 시 편집 버퍼와 확인 상태를 준비합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -28651,7 +30318,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 017. RimKataMod.PrepareSettingsWindowClose
 
-`internal void PrepareSettingsWindowClose()` · [1.6 L413](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:413) · [1.7 L413](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:413)
+`internal void PrepareSettingsWindowClose()` · [1.6 L417](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:417) · [1.7 L417](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:417)
 
 - **역할** 미확인 상태로 창을 닫으면 일반 설정을 복원하고 세력별 효과 허용 여부가 바뀐 경우 관련 캐시를 갱신합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -28661,7 +30328,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 018. RimKataMod.DrawSettingsWindowButtons
 
-`internal void DrawSettingsWindowButtons(Rect inRect, Window window)` · [1.6 L434](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:434) · [1.7 L434](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:434)
+`internal void DrawSettingsWindowButtons(Rect inRect, Window window)` · [1.6 L438](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:438) · [1.7 L438](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:438)
 
 - **역할** 메인 설정 창의 확인·닫기 버튼을 그립니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -28671,7 +30338,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 019. RimKataMod.EndSettingsWindow
 
-`internal void EndSettingsWindow()` · [1.6 L458](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:458) · [1.7 L458](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:458)
+`internal void EndSettingsWindow()` · [1.6 L462](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:462) · [1.7 L462](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:462)
 
 - **역할** 메인 설정 종료 후 확인 플래그와 편집 전 스냅샷을 제거합니다.
 - **세부 동작** `PreClose`의 [Finalizer](#m-settings-window-main-finalizer)가 정상 완료와 일반 예외 경로 모두에서 호출하며 GUI 종료 제어 예외에서는 호출하지 않습니다.
@@ -28682,7 +30349,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 020. RimKataMod.PersistSettings
 
-`private void PersistSettings()` · [1.6 L464](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:464) · [1.7 L464](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:464)
+`private void PersistSettings()` · [1.6 L468](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:468) · [1.7 L468](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:468)
 
 - **역할** 수신 설정은 저장하지 않고 하위 창의 저장 요청은 미루며, 일반 저장 시 규칙을 정리해 프로필과 설정을 기록합니다.
 - **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
@@ -28693,7 +30360,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 021. RimKataMod.WriteSettings
 
-`public override void WriteSettings()` · [1.6 L491](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:491) · [1.7 L491](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:491)
+`public override void WriteSettings()` · [1.6 L495](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:495) · [1.7 L495](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:495)
 
 - **역할** 설정 저장 시 변경을 비교하고 필요한 자격·장비·전투 캐시를 갱신합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -28703,7 +30370,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 022. RimKataMod.EnsureProfilesInitialized
 
-`internal static bool EnsureProfilesInitialized()` · [1.6 L511](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:511) · [1.7 L511](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:511)
+`internal static bool EnsureProfilesInitialized()` · [1.6 L515](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:515) · [1.7 L515](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:515)
 
 - **역할** 프로필 저장소를 최초 초기화하고 선택 프로필을 설정·UI 버퍼에 반영합니다.
 - **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
@@ -28713,7 +30380,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 023. RimKataMod.SaveEquipmentCleanup
 
-`internal static bool SaveEquipmentCleanup()` · [1.6 L542](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:542) · [1.7 L542](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:542)
+`internal static bool SaveEquipmentCleanup()` · [1.6 L546](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:546) · [1.7 L546](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:546)
 
 - **역할** 전역 장비 목록 정리 결과를 편집 버퍼와 기본 설정에만 반영하고 저장 성공 여부를 반환합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -28723,7 +30390,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 024. RimKataMod.SaveBaseSettings
 
-`private void SaveBaseSettings()` · [1.6 L559](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:559) · [1.7 L559](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:559)
+`private void SaveBaseSettings()` · [1.6 L563](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:563) · [1.7 L563](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:563)
 
 - **역할** 수신 설정이 아닐 때 프로필 저장 절차를 거치지 않고 기본 모드 설정을 기록합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -28733,7 +30400,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 025. RimKataMod.ReloadMultiplayerProfiles
 
-`internal static void ReloadMultiplayerProfiles(RimKataSettings settings)` · [1.6 L564](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:564) · [1.7 L564](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:564)
+`internal static void ReloadMultiplayerProfiles(RimKataSettings settings)` · [1.6 L568](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:568) · [1.7 L568](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:568)
 
 - **역할** 멀티 설정 재적용 시 프로필 저장소를 교체하고 편집 버퍼와 활성 조건·자격·전투 상태를 갱신합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -28745,7 +30412,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 026. RimKataMod.ShowProfileError
 
-`private static void ShowProfileError(Exception exception)` · [1.6 L579](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:579) · [1.7 L579](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:579)
+`private static void ShowProfileError(Exception exception)` · [1.6 L583](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:583) · [1.7 L583](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:583)
 
 - **역할** 프로필 처리 오류를 사용자 메시지와 로그로 알립니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -28755,7 +30422,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 027. RimKataMod.ApplyCombatFeatureSettingsChange
 
-`internal static void ApplyCombatFeatureSettingsChange(bool refreshEquipment = true)` · [1.6 L584](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:584) · [1.7 L584](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:584)
+`internal static void ApplyCombatFeatureSettingsChange(bool refreshEquipment = true)` · [1.6 L588](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:588) · [1.7 L588](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:588)
 
 - **역할** 전투 요소 변경에 따른 설정 캐시·자격·장비 상태를 갱신합니다. 기어 사격 보존 참여자에게도 설정 변경을 한 번 통지합니다. 설정 확정 시 근력 자료를 먼저 갱신하고 기존 장비 설정 재검증 흐름을 사용합니다.
 - **호출받음** 직접 9곳 · 메서드 그룹 참조 0곳
@@ -28765,7 +30432,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 028. RimKataMod.CommitListSettings
 
-`internal static void CommitListSettings()` · [1.6 L602](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:602) · [1.7 L602](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:602)
+`internal static void CommitListSettings()` · [1.6 L606](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:606) · [1.7 L606](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:606)
 
 - **역할** 장비·대상 목록 편집 결과를 즉시 적용하고 설정을 저장합니다.
 - **호출받음** 직접 6곳 · 메서드 그룹 참조 0곳
@@ -28775,7 +30442,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 029. RimKataMod.CommitGeneProbabilitySettings
 
-`internal static void CommitGeneProbabilitySettings()` · [1.6 L609](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:609) · [1.7 L609](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:609)
+`internal static void CommitGeneProbabilitySettings()` · [1.6 L613](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:613) · [1.7 L613](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:613)
 
 - **역할** 유전자 확률 설정을 저장하고 현재 설정 스냅샷을 갱신합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -28785,7 +30452,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 030. RimKataMod.ApplyEligibilitySettingsChange
 
-`internal static void ApplyEligibilitySettingsChange()` · [1.6 L615](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:615) · [1.7 L615](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:615)
+`internal static void ApplyEligibilitySettingsChange()` · [1.6 L619](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:619) · [1.7 L619](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:619)
 
 - **역할** 자격 관련 설정 변경을 캐시·권한·장비 검증에 반영합니다. 자격 설정 변경 시 근력 등록도 함께 갱신합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -28795,7 +30462,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 031. RimKataMod.CommitChildSettings
 
-`internal static void CommitChildSettings(Action apply)` · [1.6 L625](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:625) · [1.7 L625](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:625)
+`internal static void CommitChildSettings(Action apply)` · [1.6 L629](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:629) · [1.7 L629](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:629)
 
 - **역할** 메인 창의 미확정 편집값을 보존하면서 하위 창이 확정한 변경만 저장 기준에 반영합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -28806,7 +30473,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 032. RimKataMod.RefreshSettingsSnapshot
 
-`internal static void RefreshSettingsSnapshot()` · [1.6 L667](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:667) · [1.7 L667](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:667)
+`internal static void RefreshSettingsSnapshot()` · [1.6 L671](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:671) · [1.7 L671](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:671)
 
 - **역할** 현재 설정의 비교 기준 스냅샷을 새로 저장합니다.
 - **호출받음** 직접 5곳 · 메서드 그룹 참조 0곳
@@ -28816,7 +30483,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 033. Patch_DialogModSettings_RimKataWindowBehavior.Postfix
 
-`public static void Postfix(Dialog_ModSettings __instance, Mod mod)` · [1.6 L679](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:679) · [1.7 L679](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:679)
+`public static void Postfix(Dialog_ModSettings __instance, Mod mod)` · [1.6 L683](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:683) · [1.7 L683](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:683)
 
 - **역할** 림카타 설정 창의 편집 상태와 크기 조절을 준비하고 기본 전체 창 드래그·닫기 처리를 끕니다. 내용 영역의 플래그 드래그와 창 이동이 충돌하지 않게 합니다.
 - **패치 선언** `HarmonyPatch(typeof(Dialog_ModSettings), MethodType.Constructor, typeof(Mod))`
@@ -28827,7 +30494,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 034. Patch_DialogModSettings_RimKataButtons.Postfix
 
-`public static void Postfix(Dialog_ModSettings __instance, Mod ___mod, Rect inRect)` · [1.6 L696](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:696) · [1.7 L696](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:696)
+`public static void Postfix(Dialog_ModSettings __instance, Mod ___mod, Rect inRect)` · [1.6 L700](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:700) · [1.7 L700](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:700)
 
 - **역할** 림카타 설정 창에 확인·닫기 버튼을 그리고 창 상단 35픽셀에서만 이동 드래그를 받습니다.
 - **패치 선언** `HarmonyPatch(typeof(Dialog_ModSettings), nameof(Dialog_ModSettings.DoWindowContents))`
@@ -28839,7 +30506,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 035. Patch_DialogModSettings_RimKataConfirm.Prefix
 
-`public static void Prefix(Mod ___mod)` · [1.6 L709](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:709) · [1.7 L709](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:709)
+`public static void Prefix(Mod ___mod)` · [1.6 L713](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:713) · [1.7 L713](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:713)
 
 - **역할** 림카타 설정 창의 종료 전에 확인 여부를 적용합니다.
 - **패치 선언** `HarmonyPatch(typeof(Dialog_ModSettings), nameof(Dialog_ModSettings.PreClose))`
@@ -28850,7 +30517,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 036. Patch_DialogModSettings_RimKataConfirm.Finalizer
 
-`public static Exception Finalizer(Mod ___mod, Exception __exception)` · [1.6 L715](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:715) · [1.7 L715](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:715)
+`public static Exception Finalizer(Mod ___mod, Exception __exception)` · [1.6 L719](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:719) · [1.7 L719](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:719)
 
 - **역할** `Dialog_ModSettings.PreClose`의 림카타 설정 경계만 처리합니다.
 - **세부 동작** 일반 예외가 있어도 편집 상태를 정리하고 오류를 기록·안내한 뒤 `null`을 반환하여 `WindowStack`의 창 제거 흐름을 이어갑니다. 다른 모드와 GUI 종료 제어 예외는 원래 예외를 반환합니다.
@@ -28862,7 +30529,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 ### 037. Patch_DialogModSettings_RimKataInitialSize.Postfix
 
-`public static void Postfix(Mod ___mod, ref Vector2 __result)` · [1.6 L731](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:731) · [1.7 L731](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:731)
+`public static void Postfix(Mod ___mod, ref Vector2 __result)` · [1.6 L735](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMod.cs:735) · [1.7 L735](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMod.cs:735)
 
 - **역할** 림카타 설정 창의 초기 크기를 번역된 내용에 맞춰 조정합니다.
 - **패치 선언** `HarmonyPatch(typeof(Dialog_ModSettings), nameof(Dialog_ModSettings.InitialSize), MethodType.Getter)`
@@ -28871,7 +30538,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 <a id="file-rimkatamonolyncompat"></a>
 
-## 121. RimKataMonolynCompat.cs
+## 134. RimKataMonolynCompat.cs
 
 모노린 코덱스와 백색 등불의 보관 무기 선택·부 슬롯 장착 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMonolynCompat.cs) 11개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMonolynCompat.cs) 11개 · [목차](#files)
 
@@ -29003,7 +30670,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 <a id="file-127"></a>
 
-## 122. RimKataMotionJobGate.cs
+## 135. RimKataMotionJobGate.cs
 
 회피·슬라이딩·떨치기 시작 시 등록한 상태와 담당 작업을 직접 소비하는 작업 제어 및 비참가자 호출 제외 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMotionJobGate.cs) 9개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMotionJobGate.cs) 9개 · [목차](#files)
 
@@ -29101,7 +30768,7 @@ Melee Animation의 손·무기 제출과 림카타 부 무기 렌더 연결 · [
 
 <a id="file-rimkatamultiplayercolonycompat"></a>
 
-## 123. RimKataMultiplayerColonyCompat.cs
+## 136. RimKataMultiplayerColonyCompat.cs
 
 ColonyTogether의 명령 등록과 호스트·게스트 실행 구분 · 1.7 전용 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMultiplayerColonyCompat.cs) 19개 · [목차](#files)
 
@@ -29299,7 +30966,7 @@ ColonyTogether의 명령 등록과 호스트·게스트 실행 구분 · 1.7 전
 
 <a id="file-rimkatamultiplayercommands"></a>
 
-## 124. RimKataMultiplayerCommands.cs
+## 137. RimKataMultiplayerCommands.cs
 
 멀티플레이에서 동기화할 공격·무기 교체·제압 명령 실행 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMultiplayerCommands.cs) 18개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMultiplayerCommands.cs) 18개 · [목차](#files)
 
@@ -29490,7 +31157,7 @@ ColonyTogether의 명령 등록과 호스트·게스트 실행 구분 · 1.7 전
 
 <a id="file-rimkatamultiplayercompat"></a>
 
-## 125. RimKataMultiplayerCompat.cs
+## 138. RimKataMultiplayerCompat.cs
 
 활성 멀티플레이 모드 식별과 입력·명령 동기화 연결 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMultiplayerCompat.cs) 4개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMultiplayerCompat.cs) 4개 · [목차](#files)
 
@@ -29541,7 +31208,7 @@ ColonyTogether의 명령 등록과 호스트·게스트 실행 구분 · 1.7 전
 
 <a id="file-rimkatamultiplayerinput"></a>
 
-## 126. RimKataMultiplayerInput.cs
+## 139. RimKataMultiplayerInput.cs
 
 무기별 공격과 단체 지점 사격 입력의 동기화 명령 전환 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMultiplayerInput.cs) 3개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMultiplayerInput.cs) 3개 · [목차](#files)
 
@@ -29579,7 +31246,7 @@ ColonyTogether의 명령 등록과 호스트·게스트 실행 구분 · 1.7 전
 
 <a id="file-rimkatamultiplayerprofilecolony"></a>
 
-## 127. RimKataMultiplayerProfileColony.cs
+## 140. RimKataMultiplayerProfileColony.cs
 
 ColonyTogether의 설정 비교·수신과 개인 프로필 복원 연동 · 1.7 전용 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMultiplayerProfileColony.cs) 11개 · [목차](#files)
 
@@ -29696,7 +31363,7 @@ ColonyTogether의 설정 비교·수신과 개인 프로필 복원 연동 · 1.7
 
 <a id="file-rimkatamultiplayerprofilerwmt"></a>
 
-## 128. RimKataMultiplayerProfileRwmt.cs
+## 141. RimKataMultiplayerProfileRwmt.cs
 
 Multiplayer의 설정 송수신과 호스트 프로필 적용 범위 관리 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMultiplayerProfileRwmt.cs) 10개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMultiplayerProfileRwmt.cs) 10개 · [목차](#files)
 
@@ -29816,7 +31483,7 @@ Multiplayer의 설정 송수신과 호스트 프로필 적용 범위 관리 · [
 
 <a id="file-rimkatamultiplayerprofiletogether"></a>
 
-## 129. RimKataMultiplayerProfileTogether.cs
+## 142. RimKataMultiplayerProfileTogether.cs
 
 RimWorld Together의 설정 전송과 수신 프로필 저장 확인 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMultiplayerProfileTogether.cs) 6개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMultiplayerProfileTogether.cs) 6개 · [목차](#files)
 
@@ -29890,7 +31557,7 @@ RimWorld Together의 설정 전송과 수신 프로필 저장 확인 · [1.6](C:
 
 <a id="file-rimkatamultiplayerremoteorders"></a>
 
-## 130. RimKataMultiplayerRemoteOrders.cs
+## 143. RimKataMultiplayerRemoteOrders.cs
 
 방문 플레이어 폰의 원격 작업 명령에 대한 소유권 확인 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMultiplayerRemoteOrders.cs) 3개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMultiplayerRemoteOrders.cs) 3개 · [목차](#files)
 
@@ -29926,7 +31593,7 @@ RimWorld Together의 설정 전송과 수신 프로필 저장 확인 · [1.6](C:
 
 <a id="file-rimkatamultiplayerreplica"></a>
 
-## 131. RimKataMultiplayerReplica.cs
+## 144. RimKataMultiplayerReplica.cs
 
 호스트가 보낸 전투·자세 상태로 게스트의 표시 자료 갱신 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMultiplayerReplica.cs) 27개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMultiplayerReplica.cs) 27개 · [목차](#files)
 
@@ -30228,7 +31895,7 @@ RimWorld Together의 설정 전송과 수신 프로필 저장 확인 · [1.6](C:
 
 <a id="file-rimkatamultiplayerrwmtcompat"></a>
 
-## 132. RimKataMultiplayerRwmtCompat.cs
+## 145. RimKataMultiplayerRwmtCompat.cs
 
 Multiplayer API의 동기화 명령 등록과 실행 문맥 확인 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMultiplayerRwmtCompat.cs) 7개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMultiplayerRwmtCompat.cs) 7개 · [목차](#files)
 
@@ -30310,7 +31977,7 @@ Multiplayer API의 동기화 명령 등록과 실행 문맥 확인 · [1.6](C:/U
 
 <a id="file-rimkatamultiplayersettings"></a>
 
-## 133. RimKataMultiplayerSettings.cs
+## 146. RimKataMultiplayerSettings.cs
 
 멀티플레이에서 적용할 프로필과 실제 설정값의 일치 여부 확인 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMultiplayerSettings.cs) 5개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMultiplayerSettings.cs) 5개 · [목차](#files)
 
@@ -30374,7 +32041,7 @@ Multiplayer API의 동기화 명령 등록과 실행 문맥 확인 · [1.6](C:/U
 
 <a id="file-rimkatamultiplayertogetherauthority"></a>
 
-## 134. RimKataMultiplayerTogetherAuthority.cs
+## 147. RimKataMultiplayerTogetherAuthority.cs
 
 방문·습격 중 전투 처리를 실행할 호스트와 대상 판별 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMultiplayerTogetherAuthority.cs) 22개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMultiplayerTogetherAuthority.cs) 22개 · [목차](#files)
 
@@ -30607,7 +32274,7 @@ Multiplayer API의 동기화 명령 등록과 실행 문맥 확인 · [1.6](C:/U
 
 <a id="file-rimkatamultiplayertogethercompat"></a>
 
-## 135. RimKataMultiplayerTogetherCompat.cs
+## 148. RimKataMultiplayerTogetherCompat.cs
 
 RimWorld Together의 폰·작업 전송과 부 슬롯 소유권 복원 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMultiplayerTogetherCompat.cs) 21개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMultiplayerTogetherCompat.cs) 21개 · [목차](#files)
 
@@ -30834,7 +32501,7 @@ RimWorld Together의 폰·작업 전송과 부 슬롯 소유권 복원 · [1.6](
 
 <a id="file-rimkatamultiplayertogetherjobs"></a>
 
-## 136. RimKataMultiplayerTogetherJobs.cs
+## 149. RimKataMultiplayerTogetherJobs.cs
 
 호스트의 현재 작업 전달과 되돌아온 중복 명령 차단 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMultiplayerTogetherJobs.cs) 9개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMultiplayerTogetherJobs.cs) 9개 · [목차](#files)
 
@@ -30940,7 +32607,7 @@ RimWorld Together의 폰·작업 전송과 부 슬롯 소유권 복원 · [1.6](
 
 <a id="file-rimkatamultiplayertogetherqualifications"></a>
 
-## 137. RimKataMultiplayerTogetherQualifications.cs
+## 150. RimKataMultiplayerTogetherQualifications.cs
 
 방문 폰의 호스트 자격 판정과 근력·장비 권한 전달 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMultiplayerTogetherQualifications.cs) 25개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMultiplayerTogetherQualifications.cs) 25개 · [목차](#files)
 
@@ -31202,7 +32869,7 @@ RimWorld Together의 폰·작업 전송과 부 슬롯 소유권 복원 · [1.6](
 
 <a id="file-rimkatamultiplayertogetherscribe"></a>
 
-## 138. RimKataMultiplayerTogetherScribe.cs
+## 151. RimKataMultiplayerTogetherScribe.cs
 
 방문 폰 저장·복원 중 참조 객체와 직접 저장 객체 구분 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMultiplayerTogetherScribe.cs) 13개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMultiplayerTogetherScribe.cs) 13개 · [목차](#files)
 
@@ -31348,7 +33015,7 @@ RimWorld Together의 폰·작업 전송과 부 슬롯 소유권 복원 · [1.6](
 
 <a id="file-rimkatamultiplayertogethersnapshot"></a>
 
-## 139. RimKataMultiplayerTogetherSnapshot.cs
+## 152. RimKataMultiplayerTogetherSnapshot.cs
 
 호스트 전투 상태의 변경 추적과 게스트의 대상별 상태 복원 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMultiplayerTogetherSnapshot.cs) 36개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMultiplayerTogetherSnapshot.cs) 36개 · [목차](#files)
 
@@ -31738,7 +33405,7 @@ RimWorld Together의 폰·작업 전송과 부 슬롯 소유권 복원 · [1.6](
 
 <a id="file-rimkatamultiplayertogetherwire"></a>
 
-## 140. RimKataMultiplayerTogetherWire.cs
+## 153. RimKataMultiplayerTogetherWire.cs
 
 RimWorld Together의 명령·상태 전송 규약 확인과 송수신 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMultiplayerTogetherWire.cs) 32개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMultiplayerTogetherWire.cs) 32개 · [목차](#files)
 
@@ -32088,7 +33755,7 @@ RimWorld Together의 명령·상태 전송 규약 확인과 송수신 · [1.6](C
 
 <a id="file-63"></a>
 
-## 141. RimKataMuzzleFlashCompat.cs
+## 154. RimKataMuzzleFlashCompat.cs
 
 Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataMuzzleFlashCompat.cs) 7개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataMuzzleFlashCompat.cs) 7개 · [목차](#files)
 
@@ -32167,9 +33834,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="file-64"></a>
 
-## 142. RimKataNativeAttack.cs
+## 155. RimKataNativeAttack.cs
 
-실제 Verb 소유자에게 전달하는 림카타 발사 요청 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs) 74개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs) 74개 · [목차](#files)
+실제 Verb 소유자에게 전달하는 림카타 발사 요청 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs) 75개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs) 75개 · [목차](#files)
 
 <a id="m-3781"></a>
 
@@ -32223,21 +33890,33 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 - **내부 호출** [RimKataNativeAttack.TickSlot(Verse.Verb)](#m-3781)
 - **외부 호출** `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.TryGetValue(TKey, out TValue)`
 
+<a id="m-4981"></a>
+
+### 006. RimKataNativeAttack.RecoveryTicks
+
+`internal int RecoveryTicks(Verb source)` · [1.6 L133](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:133) · [1.7 L133](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:133)
+
+- **역할** 취소되지 않은 연타 요청에 Ancot이 지정한 회복 시간이 있으면 의류 보정을 적용해 최소 1틱을 반환합니다. 그 외에는 전달받은 공격 동사의 기본 쿨다운 계산을 사용합니다.
+- **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataCombatMath.ApplyApparelCooldown(Verse.Verb, Verse.Pawn, int)](#m-3166) · [RimKataCombatMath.CooldownTicksForSingleShot(Verse.Verb, Verse.Pawn, bool)](#m-0472)
+- **외부 호출** `System.Math.Max(int, int)`
+
 <a id="m-3786"></a>
 
-### 006. RimKataNativeAttack.PendingRequest
+### 007. RimKataNativeAttack.PendingRequest
 
-`internal static RimKataNativeAttack PendingRequest(Verb verb)` · [1.6 L183](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:183) · [1.7 L183](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:183)
+`internal static RimKataNativeAttack PendingRequest(Verb verb)` · [1.6 L188](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:188) · [1.7 L188](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:188)
 
 - **역할** 지정된 Verb에 연결된 요청 중 아직 완료되거나 분리되지 않은 요청만 반환합니다.
-- **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.6** 직접 5곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.7** 직접 7곳 · 메서드 그룹 참조 0곳
 - **외부 호출** `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.TryGetValue(TKey, out TValue)`
 
 <a id="m-3787"></a>
 
-### 007. RimKataNativeAttack.HasPendingRequest
+### 008. RimKataNativeAttack.HasPendingRequest
 
-`internal static bool HasPendingRequest(Verb verb)` · [1.6 L186](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:186) · [1.7 L186](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:186)
+`internal static bool HasPendingRequest(Verb verb)` · [1.6 L191](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:191) · [1.7 L191](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:191)
 
 - **역할** 해당 Verb에 대기 요청이 남아 있어 준비 속성의 교체나 복구를 미뤄야 하는지 확인합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -32245,9 +33924,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3788"></a>
 
-### 008. RimKataNativeAttack.IsOriginalCastBusy
+### 009. RimKataNativeAttack.IsOriginalCastBusy
 
-`internal static bool IsOriginalCastBusy(Verb verb)` · [1.6 L188](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:188) · [1.7 L188](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:188)
+`internal static bool IsOriginalCastBusy(Verb verb)` · [1.6 L193](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:193) · [1.7 L193](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:193)
 
 - **역할** 현재 게임에서 취소되지 않은 원본 실행이 전용 작업 자세를 유지하거나 연사 중인지 확인합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -32255,9 +33934,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3789"></a>
 
-### 009. RimKataNativeAttack.OwnsOriginalCast
+### 010. RimKataNativeAttack.OwnsOriginalCast
 
-`internal static bool OwnsOriginalCast(Pawn pawn, Verb verb)` · [1.6 L194](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:194) · [1.7 L194](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:194)
+`internal static bool OwnsOriginalCast(Pawn pawn, Verb verb)` · [1.6 L199](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:199) · [1.7 L199](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:199)
 
 - **역할** 원본 실행의 Verb와 무기 주기가 일치하며 해당 폰의 유효한 원거리 공격 단계가 있는지 확인합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -32266,9 +33945,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3790"></a>
 
-### 010. RimKataNativeAttack.CancelOriginalCast
+### 011. RimKataNativeAttack.CancelOriginalCast
 
-`internal static void CancelOriginalCast(Pawn pawn, RimKataWeaponCycleState cycle, Verb previousVerb = null)` · [1.6 L200](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:200) · [1.7 L200](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:200)
+`internal static void CancelOriginalCast(Pawn pawn, RimKataWeaponCycleState cycle, Verb previousVerb = null)` · [1.6 L205](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:205) · [1.7 L205](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:205)
 
 - **역할** 게임·폰·무기 주기와 장비가 일치하는 원본 실행만 해제하고 해당 Verb를 초기화합니다.
 - **호출받음** 직접 5곳 · 메서드 그룹 참조 0곳
@@ -32277,9 +33956,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3791"></a>
 
-### 011. RimKataNativeAttack.AllowsOriginalCloseShootLine
+### 012. RimKataNativeAttack.AllowsOriginalCloseShootLine
 
-`internal static bool AllowsOriginalCloseShootLine(Verb verb, IntVec3 root, LocalTargetInfo target)` · [1.6 L218](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:218) · [1.7 L218](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:218)
+`internal static bool AllowsOriginalCloseShootLine(Verb verb, IntVec3 root, LocalTargetInfo target)` · [1.6 L223](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:223) · [1.7 L223](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:223)
 
 - **역할** 원본 근접 사격이 등록한 표적에 대해 폰·장비·작업·사격 원점과 즉시 접촉 가능 여부를 검증합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -32288,9 +33967,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3792"></a>
 
-### 012. RimKataNativeAttack.HasOriginalCloseContext
+### 013. RimKataNativeAttack.HasOriginalCloseContext
 
-`internal static bool HasOriginalCloseContext(Verb verb)` · [1.6 L239](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:239) · [1.7 L239](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:239)
+`internal static bool HasOriginalCloseContext(Verb verb)` · [1.6 L244](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:244) · [1.7 L244](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:244)
 
 - **역할** 현재 Verb의 시전자 위치에서 원본 근접 사격 대상으로 등록한 상대에게 여전히 사격할 수 있는지 확인합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -32299,9 +33978,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3793"></a>
 
-### 013. RimKataNativeAttack.OriginalCooldown
+### 014. RimKataNativeAttack.OriginalCooldown
 
-`internal static int OriginalCooldown(RimKataWeaponCycleState cycle)` · [1.6 L245](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:245) · [1.7 L245](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:245)
+`internal static int OriginalCooldown(RimKataWeaponCycleState cycle)` · [1.6 L250](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:250) · [1.7 L250](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:250)
 
 - **역할** 무기 주기에 연결된 원본 실행의 재사용 대기 자세에서 남은 틱을 읽고 해당하지 않으면 0을 반환합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -32309,9 +33988,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3794"></a>
 
-### 014. RimKataNativeAttack.OriginalFirePaused
+### 015. RimKataNativeAttack.OriginalFirePaused
 
-`internal static bool OriginalFirePaused(Verb verb)` · [1.6 L252](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:252) · [1.7 L252](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:252)
+`internal static bool OriginalFirePaused(Verb verb)` · [1.6 L257](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:257) · [1.7 L257](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:257)
 
 - **역할** 현재 게임에서 해당 Verb의 원본 발사가 일시 정지 상태로 표시되어 있는지 확인합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -32319,9 +33998,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3795"></a>
 
-### 015. RimKataNativeAttack.OriginalShotFired
+### 016. RimKataNativeAttack.OriginalShotFired
 
-`internal static void OriginalShotFired(Verb verb)` · [1.6 L257](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:257) · [1.7 L257](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:257)
+`internal static void OriginalShotFired(Verb verb)` · [1.6 L262](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:262) · [1.7 L262](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:262)
 
 - **역할** 유효한 원본 실행에서 발사에 성공하면 해당 폰·무기 주기·표적을 반응 동작 처리에 알립니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -32330,9 +34009,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3796"></a>
 
-### 016. RimKataNativeAttack.TryGetOriginalVisualData
+### 017. RimKataNativeAttack.TryGetOriginalVisualData
 
-`internal static bool TryGetOriginalVisualData(Pawn pawn, RimKataWeaponCycleState cycle, out RimKataWeaponVisualData data)` · [1.6 L267](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:267) · [1.7 L267](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:267)
+`internal static bool TryGetOriginalVisualData(Pawn pawn, RimKataWeaponCycleState cycle, out RimKataWeaponVisualData data)` · [1.6 L272](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:272) · [1.7 L272](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:272)
 
 - **역할** 해당 무기 주기의 원본 자세와 연사 상태에서 표시용 표적·조준 시간·재사용 대기 시간을 추출합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -32340,9 +34019,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3797"></a>
 
-### 017. RimKataNativeAttack.TryGetOriginalAttackState
+### 018. RimKataNativeAttack.TryGetOriginalAttackState
 
-`internal static bool TryGetOriginalAttackState(Pawn pawn, RimKataWeaponCycleState cycle, out RimKataRangedAttackState result)` · [1.6 L297](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:297) · [1.7 L297](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:297)
+`internal static bool TryGetOriginalAttackState(Pawn pawn, RimKataWeaponCycleState cycle, out RimKataRangedAttackState result)` · [1.6 L302](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:302) · [1.7 L302](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:302)
 
 - **역할** 폰의 주·보조 무기 중 지정된 주기와 원본 Verb의 소유 관계를 검증해 조준·발사·재사용 대기 단계와 표적을 반환합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -32350,9 +34029,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3798"></a>
 
-### 018. RimKataNativeAttack.EnterOriginal
+### 019. RimKataNativeAttack.EnterOriginal
 
-`private static OriginalScope EnterOriginal(OriginalExecution execution)` · [1.6 L331](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:331) · [1.7 L331](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:331)
+`private static OriginalScope EnterOriginal(OriginalExecution execution)` · [1.6 L336](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:336) · [1.7 L336](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:336)
 
 - **역할** 폰의 기존 자세를 보관하고 이 무기의 원본 실행에 해당하는 자세와 방향 사격 문맥을 임시 적용합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -32360,9 +34039,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3799"></a>
 
-### 019. RimKataNativeAttack.BeginOriginalTick
+### 020. RimKataNativeAttack.BeginOriginalTick
 
-`internal static void BeginOriginalTick(Verb verb, out OriginalScope scope)` · [1.6 L342](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:342) · [1.7 L342](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:342)
+`internal static void BeginOriginalTick(Verb verb, out OriginalScope scope)` · [1.6 L347](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:347) · [1.7 L347](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:347)
 
 - **역할** 원본 실행의 자격·작업·장비·수동 표적을 재검증하고 발사 정지 중에도 재사용 대기 자세는 틱당 한 번 진행합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -32371,9 +34050,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3800"></a>
 
-### 020. RimKataNativeAttack.FinishOriginalTick
+### 021. RimKataNativeAttack.FinishOriginalTick
 
-`internal static Exception FinishOriginalTick(Verb verb, OriginalScope scope, Exception exception)` · [1.6 L393](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:393) · [1.7 L393](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:393)
+`internal static Exception FinishOriginalTick(Verb verb, OriginalScope scope, Exception exception)` · [1.6 L398](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:398) · [1.7 L398](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:398)
 
 - **역할** 원본 틱에서 생긴 해당 Verb의 자세와 대기 시간을 보관하고 이전 자세·방향 문맥을 복구한 뒤 종료나 실패를 처리합니다.
 - **호출받음** 직접 5곳 · 메서드 그룹 참조 0곳
@@ -32382,9 +34061,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3801"></a>
 
-### 021. RimKataNativeAttack.FailOriginalExecution
+### 022. RimKataNativeAttack.FailOriginalExecution
 
-`private static void FailOriginalExecution(Verb verb, OriginalExecution execution, Exception exception)` · [1.6 L436](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:436) · [1.7 L436](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:436)
+`private static void FailOriginalExecution(Verb verb, OriginalExecution execution, Exception exception)` · [1.6 L441](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:441) · [1.7 L441](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:441)
 
 - **역할** 원본 실행 실패를 기록하고 연결 해제와 Verb 초기화를 시도한 뒤 대체 경로 사용 여부를 무기 제어기에 알립니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -32393,9 +34072,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3802"></a>
 
-### 022. RimKataNativeAttack.ClearOriginal
+### 023. RimKataNativeAttack.ClearOriginal
 
-`private static void ClearOriginal(Verb verb, VerbBinding binding)` · [1.6 L450](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:450) · [1.7 L450](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:450)
+`private static void ClearOriginal(Verb verb, VerbBinding binding)` · [1.6 L455](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:455) · [1.7 L455](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:455)
 
 - **역할** 원본 실행 연결을 끊고 남은 재사용 대기 시간을 보존하며 조준 중이었다면 해당 무기의 자세에서 중단합니다.
 - **호출받음** 직접 5곳 · 메서드 그룹 참조 0곳
@@ -32404,9 +34083,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3803"></a>
 
-### 023. RimKataNativeAttack.RetainOriginalCooldown
+### 024. RimKataNativeAttack.RetainOriginalCooldown
 
-`private static void RetainOriginalCooldown(OriginalExecution execution)` · [1.6 L466](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:466) · [1.7 L466](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:466)
+`private static void RetainOriginalCooldown(OriginalExecution execution)` · [1.6 L471](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:471) · [1.7 L471](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:471)
 
 - **역할** 같은 무기의 원본 재사용 대기 시간이 더 길면 무기 주기에 보존하고 원거리 공격 여부도 기록합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -32414,9 +34093,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3804"></a>
 
-### 024. RimKataNativeAttack.RemoveOriginal
+### 025. RimKataNativeAttack.RemoveOriginal
 
-`private static void RemoveOriginal(VerbBinding binding)` · [1.6 L477](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:477) · [1.7 L477](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:477)
+`private static void RemoveOriginal(VerbBinding binding)` · [1.6 L482](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:482) · [1.7 L482](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:482)
 
 - **역할** 해당 게임의 원본 실행을 틱 추적 수에서 제외하고 Verb에 연결된 원본 실행 참조를 비웁니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -32424,9 +34103,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3805"></a>
 
-### 025. RimKataNativeAttack.ResetOriginalExecutions
+### 026. RimKataNativeAttack.ResetOriginalExecutions
 
-`internal static void ResetOriginalExecutions()` · [1.6 L487](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:487) · [1.7 L487](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:487)
+`internal static void ResetOriginalExecutions()` · [1.6 L492](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:492) · [1.7 L492](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:492)
 
 - **역할** 게임별 틱 추적 슬롯과 등록 수를 초기화하고 세대를 올려 이전 게임의 대기 요청을 구분합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -32434,9 +34113,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-1498"></a>
 
-### 026. RimKataNativeAttack.Bind
+### 027. RimKataNativeAttack.Bind
 
-`internal static void Bind(Verb verb)` · [1.6 L495](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:495) · [1.7 L495](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:495)
+`internal static void Bind(Verb verb)` · [1.6 L500](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:500) · [1.7 L500](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:500)
 
 - **역할** Verb의 단발 준비 데이터를 바인딩하고 기존 대기 요청과 설정이 어긋나면 안전하게 취소합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -32445,9 +34124,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-1499"></a>
 
-### 027. RimKataNativeAttack.Queue
+### 028. RimKataNativeAttack.Queue
 
-`internal bool Queue(bool allowOriginalHandoff = false)` · [1.6 L511](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:511) · [1.7 L511](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:511)
+`internal bool Queue(bool allowOriginalHandoff = false)` · [1.6 L516](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:516) · [1.7 L516](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:516)
 
 - **역할** 사용 가능한 Verb에 틱 요청을 연결합니다. 원본 인계가 필요하면 기존 준비값을 복원하고, 직접 준비할 때는 표적·사냥 조건과 반응 동작·제압용 단발 제한을 반영합니다.
 - **호출받음** 직접 5곳 · 메서드 그룹 참조 0곳
@@ -32457,9 +34136,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3806"></a>
 
-### 028. RimKataNativeAttack.ResetNativeVerb
+### 029. RimKataNativeAttack.ResetNativeVerb
 
-`internal bool ResetNativeVerb()` · [1.6 L573](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:573) · [1.7 L573](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:573)
+`internal bool ResetNativeVerb()` · [1.6 L578](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:578) · [1.7 L578](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:578)
 
 - **역할** 일반 요청의 표적 설정 전에 Verb를 초기화하며 CE에서는 이 호출 직전에 탄약 준비 여부를 검사합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -32467,9 +34146,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-2481"></a>
 
-### 029. RimKataNativeAttack.BeginReactiveAttack
+### 030. RimKataNativeAttack.BeginReactiveAttack
 
-`internal void BeginReactiveAttack(RimKataReactiveMotionState motion)` · [1.6 L579](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:579) · [1.7 L579](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:579)
+`internal void BeginReactiveAttack(RimKataReactiveMotionState motion)` · [1.6 L584](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:584) · [1.7 L584](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:584)
 
 - **역할** 진행 중 공격 요청을 떨치기의 첫 타격으로 인계하고 발사 결과를 초기화하며 남은 공격을 한 발로 제한합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -32478,9 +34157,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-2482"></a>
 
-### 030. RimKataNativeAttack.LimitToSingleShot
+### 031. RimKataNativeAttack.LimitToSingleShot
 
-`private void LimitToSingleShot()` · [1.6 L588](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:588) · [1.7 L588](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:588)
+`private void LimitToSingleShot()` · [1.6 L593](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:593) · [1.7 L593](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:593)
 
 - **역할** 기존 점사 횟수를 보관하고 현재 요청만 한 발로 제한하며 특수 요청 계수를 갱신합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -32488,9 +34167,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-2483"></a>
 
-### 031. RimKataNativeAttack.ReactiveRequest
+### 032. RimKataNativeAttack.ReactiveRequest
 
-`internal static RimKataNativeAttack ReactiveRequest(Verb verb)` · [1.6 L597](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:597) · [1.7 L597](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:597)
+`internal static RimKataNativeAttack ReactiveRequest(Verb verb)` · [1.6 L602](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:602) · [1.7 L602](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:602)
 
 - **역할** 특수 요청이 있을 때만 Verb 바인딩을 조회하여 진행 중인 슬라이딩·떨치기 공격 요청을 반환합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -32498,9 +34177,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-1500"></a>
 
-### 032. RimKataNativeAttack.WaitingForNativeTick
+### 033. RimKataNativeAttack.WaitingForNativeTick
 
-`internal static bool WaitingForNativeTick(Verb verb)` · [1.6 L603](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:603) · [1.7 L603](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:603)
+`internal static bool WaitingForNativeTick(Verb verb)` · [1.6 L608](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:608) · [1.7 L608](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:608)
 
 - **역할** Verb에 연결된 요청이 아직 대기 중이고 현재 발사 처리 안에 들어가 있지 않은지 확인합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -32508,19 +34187,20 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-1501"></a>
 
-### 033. RimKataNativeAttack.CanBeginNativeTick
+### 034. RimKataNativeAttack.CanBeginNativeTick
 
-`internal static bool CanBeginNativeTick(RimKataNativeAttack request)` · [1.6 L607](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:607) · [1.7 L607](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:607)
+`internal static bool CanBeginNativeTick(RimKataNativeAttack request)` · [1.6 L612](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:612) · [1.7 L612](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:612)
 
-- **역할** 요청 세대와 실제 연결을 확인합니다. 시작한 요청은 재시작하지 않고, 시작 전이면 반응 동작의 예정 틱과 지속 조건·Verb 상태를 확인해 실행을 준비하거나 취소합니다.
+- **역할** 요청 세대와 실제 연결을 확인합니다. 시작한 요청은 재시작하지 않고, 시작 전이면 반응 동작의 예정 틱과 지속 조건·Verb 상태를 확인해 실행을 준비하거나 취소합니다. 1.7에서 밀리라가 처리한 근접 요청은 일반 공격을 중복 실행하지 않으며, 부 슬롯의 타격 대기 중에는 발사 준비를 반복하지 않습니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
-- **내부 호출** [RimKataNativeAttack.ReconcileNativeTick(System.Exception)](#m-3816) · [RimKataNativeAttack.CanContinue()](#m-1502) · [RimKataNativeAttack.Cancel()](#m-1511) · [RimKataNativeAttack.PrepareShot()](#m-1503)
+- **내부 호출 · 1.6** [RimKataNativeAttack.ReconcileNativeTick(System.Exception)](#m-3816) · [RimKataNativeAttack.CanContinue()](#m-1502) · [RimKataNativeAttack.Cancel()](#m-1511) · [RimKataNativeAttack.PrepareShot()](#m-1503)
+- **내부 호출 · 1.7** [RimKataNativeAttack.ReconcileNativeTick(System.Exception)](#m-3816) · [RimKataNativeAttack.CanContinue()](#m-1502) · [RimKataNativeAttack.Cancel()](#m-1511) · [RimKataNativeAttack.PrepareShot()](#m-1503) · [RimKataNativeAttack.TryMiliraAttack()](#m-4858)
 
 <a id="m-3807"></a>
 
-### 034. RimKataNativeAttack.HandOffOriginalCast
+### 035. RimKataNativeAttack.HandOffOriginalCast
 
-`internal void HandOffOriginalCast()` · [1.6 L629](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:629) · [1.7 L629](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:629)
+`internal void HandOffOriginalCast()` · [1.6 L634](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:634) · [1.7 L636](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:636)
 
 - **역할** 대기 요청을 분리해 무기별 자세에서 원본 발동을 시도하고 성공 여부를 무기 제어기에 알린 뒤 요청 참조를 정리합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -32529,9 +34209,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-1502"></a>
 
-### 035. RimKataNativeAttack.CanContinue
+### 036. RimKataNativeAttack.CanContinue
 
-`private bool CanContinue()` · [1.6 L685](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:685) · [1.7 L685](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:685)
+`private bool CanContinue()` · [1.6 L690](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:690) · [1.7 L692](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:692)
 
 - **역할** 발차기·반응 동작·제압은 전용 지속 판정에 맡기고 일반·사냥 요청은 작업·장비·표적·공격 권한과 근접 도달 조건을 재검사합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -32540,9 +34220,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-1503"></a>
 
-### 036. RimKataNativeAttack.PrepareShot
+### 037. RimKataNativeAttack.PrepareShot
 
-`internal bool PrepareShot()` · [1.6 L732](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:732) · [1.7 L732](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:732)
+`internal bool PrepareShot()` · [1.6 L737](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:737) · [1.7 L739](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:739)
 
 - **역할** 수동 방향 사격의 표적 갱신을 먼저 확인하고 성공하면 제압·근접 사격·반응 동작의 발사 전 처리를 진행합니다.
 - **호출받음** 직접 5곳 · 메서드 그룹 참조 0곳
@@ -32550,9 +34230,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3808"></a>
 
-### 037. RimKataNativeAttack.PrepareDirectionalTarget
+### 038. RimKataNativeAttack.PrepareDirectionalTarget
 
-`private bool PrepareDirectionalTarget()` · [1.6 L738](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:738) · [1.7 L738](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:738)
+`private bool PrepareDirectionalTarget()` · [1.6 L743](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:743) · [1.7 L745](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:745)
 
 - **역할** Perspective Shift 수동 방향 사격의 이번 탄착 셀을 요청·무기 주기·Verb에 맞추고 구할 수 없으면 취소합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -32561,9 +34241,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3809"></a>
 
-### 038. RimKataNativeAttack.PrepareShotBody
+### 039. RimKataNativeAttack.PrepareShotBody
 
-`private bool PrepareShotBody()` · [1.6 L757](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:757) · [1.7 L757](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:757)
+`private bool PrepareShotBody()` · [1.6 L762](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:762) · [1.7 L764](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:764)
 
 - **역할** 제압 공격과 근접 사격의 사전 방어 결과를 처리하고 발차기 전용 요청을 제외한 공격을 반응 동작 판정에 넘깁니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -32572,9 +34252,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3810"></a>
 
-### 039. RimKataNativeAttack.TryBeginNativeCast
+### 040. RimKataNativeAttack.TryBeginNativeCast
 
-`internal static bool TryBeginNativeCast(Verb verb, out RimKataNativeAttack scope)` · [1.6 L815](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:815) · [1.7 L815](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:815)
+`internal static bool TryBeginNativeCast(Verb verb, out RimKataNativeAttack scope)` · [1.6 L820](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:820) · [1.7 L822](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:822)
 
 - **역할** 대기 요청이 직접 발동되면 실행 문맥을 열고 원본 인계 예정 요청과 충돌하면 해당 예약을 취소합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -32583,9 +34263,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-1505"></a>
 
-### 040. RimKataNativeAttack.TryBeginBurstShot
+### 041. RimKataNativeAttack.TryBeginBurstShot
 
-`internal static bool TryBeginBurstShot(Verb verb, out RimKataNativeAttack scope)` · [1.6 L836](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:836) · [1.7 L836](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:836)
+`internal static bool TryBeginBurstShot(Verb verb, out RimKataNativeAttack scope)` · [1.6 L841](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:841) · [1.7 L843](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:843)
 
 - **역할** 원본 발사가 정지된 경우 다음 탄을 막고, 수동 난사 중에는 발사 지점을 다시 구합니다. 일반 요청은 지속 조건을 재검사하고 발사를 시작할 때만 실행 범위를 넘깁니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -32595,30 +34275,32 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-1506"></a>
 
-### 041. RimKataNativeAttack.BeginExecution
+### 042. RimKataNativeAttack.BeginExecution
 
-`private bool BeginExecution()` · [1.6 L886](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:886) · [1.7 L886](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:886)
+`private bool BeginExecution()` · [1.6 L891](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:891) · [1.7 L893](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:893)
 
 - **역할** 조준과 특수 자세·제압 방향을 보관하고 공격별 통계·발사·이동 원점·제압·방향 사격 문맥을 엽니다.
-- **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.6** 직접 2곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.7** 직접 3곳 · 메서드 그룹 참조 0곳
 - **내부 호출** [RimKataFireContext.Begin(Verse.Verb, Verse.Pawn, Verse.Thing, bool, bool, bool, Verse.Thing, bool, bool, RimKataCloseDefensePrecheck)](#m-1253) · [RimKataSlidingAttackOrigin.Begin(RimKataNativeAttack)](#m-2703) · [RimKataFlyingKickRender.BeginShot(RimKataNativeAttack)](#m-2936) · [RimKataKickRender.BeginShot(RimKataNativeAttack)](#m-2998) · [RimKataSubdueCombat.BeginNativeExecution(RimKataSubdueState)](#m-2607) · [RimKataDirectionalFire.BeginNativeExecution(RimKataNativeAttack)](#m-2840) · [RimKataNativeAttack.EndExecutionScopes()](#m-3811) · [RimKataNativeAttack.FailExecution(System.Exception, Verse.Pawn, RimKataWeaponCycleState, Verse.Verb, Verse.Thing)](#m-3812)
 - **외부 호출** `Verse.Pawn_RotationTracker.FaceCell(Verse.IntVec3)`
 
 <a id="m-3811"></a>
 
-### 042. RimKataNativeAttack.EndExecutionScopes
+### 043. RimKataNativeAttack.EndExecutionScopes
 
-`private Exception EndExecutionScopes()` · [1.6 L930](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:930) · [1.7 L930](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:930)
+`private Exception EndExecutionScopes()` · [1.6 L935](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:935) · [1.7 L937](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:937)
 
 - **역할** 이번 공격이 연 문맥만 역순으로 복원하고 발사 성공 여부를 보존한 뒤 첫 정리 오류를 반환합니다.
-- **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.6** 직접 2곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.7** 직접 3곳 · 메서드 그룹 참조 0곳
 - **내부 호출** [RimKataDirectionalFire.EndNativeExecution(RimKataDirectionalFire.ExecutionScope)](#m-2841) · [RimKataSubdueCombat.EndNativeExecution(RimKataSubdueCombat.ExecutionScope)](#m-2608) · [RimKataKickRender.EndShot(RimKataKickRender.ShotScope)](#m-2999) · [RimKataFlyingKickRender.EndShot(RimKataFlyingKickRender.ShotScope)](#m-2937) · [RimKataSlidingAttackOrigin.End(RimKataSlidingAttackOrigin.Scope)](#m-2704) · [RimKataFireContext.End(Verse.Verb, RimKataFireContext.ScopeState)](#m-1254) · [RimKataWeaponEffectStats.Scope.Dispose()](#m-4541)
 
 <a id="m-3812"></a>
 
-### 043. RimKataNativeAttack.FailExecution
+### 044. RimKataNativeAttack.FailExecution
 
-`private void FailExecution(Exception exception, Pawn owner, RimKataWeaponCycleState failedCycle, Verb failedVerb, Thing failedTarget)` · [1.6 L969](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:969) · [1.7 L969](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:969)
+`private void FailExecution(Exception exception, Pawn owner, RimKataWeaponCycleState failedCycle, Verb failedVerb, Thing failedTarget)` · [1.6 L974](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:974) · [1.7 L976](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:976)
 
 - **역할** 발사 처리 실패 시 요청을 취소하고 조준 복구와 종료를 시도한 뒤 오류와 대체 실행 여부를 무기 제어기에 알립니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -32626,9 +34308,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-1507"></a>
 
-### 044. RimKataNativeAttack.OwnsActiveMelee
+### 045. RimKataNativeAttack.OwnsActiveMelee
 
-`internal static bool OwnsActiveMelee(Verb verb)` · [1.6 L987](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:987) · [1.7 L987](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:987)
+`internal static bool OwnsActiveMelee(Verb verb)` · [1.6 L992](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:992) · [1.7 L994](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:994)
 
 - **역할** 지정 Verb의 RimKata 공격 요청이 현재 실행 문맥을 소유하고 있는지 확인합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -32636,9 +34318,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3001"></a>
 
-### 045. RimKataNativeAttack.NotifyMeleeAttackStarting
+### 046. RimKataNativeAttack.NotifyMeleeAttackStarting
 
-`internal static void NotifyMeleeAttackStarting(RimKataResponseVisualParticipantCache.BodyVisualEntry entry, RimWorld.Verb_MeleeAttack verb)` · [1.6 L991](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:991) · [1.7 L991](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:991)
+`internal static void NotifyMeleeAttackStarting(RimKataResponseVisualParticipantCache.BodyVisualEntry entry, RimWorld.Verb_MeleeAttack verb)` · [1.6 L996](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:996) · [1.7 L998](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:998)
 
 - **역할** 등록 게이트를 통과한 일반 근접 Verb만 발차기 기회 처리에 연결합니다. 실행 중인 네이티브 요청은 그 상태를 사용하고 그 외에는 이미 관찰 중인 바닐라 근접 공격자를 전달하며 두 발차기 전용 Verb는 제외합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -32647,9 +34329,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3002"></a>
 
-### 046. RimKataNativeAttack.NotifyKickAttackStarting
+### 047. RimKataNativeAttack.NotifyKickAttackStarting
 
-`private void NotifyKickAttackStarting()` · [1.6 L1001](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1001) · [1.7 L1001](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1001)
+`private void NotifyKickAttackStarting()` · [1.6 L1006](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1006) · [1.7 L1008](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1008)
 
 - **역할** 일반 공격 요청마다 한 번만 발차기 기회를 알리며 발차기 전용·반응 동작·제압·사냥 요청은 제외합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -32657,9 +34339,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-1508"></a>
 
-### 047. RimKataNativeAttack.FinishNativeCast
+### 048. RimKataNativeAttack.FinishNativeCast
 
-`internal void FinishNativeCast(Exception exception)` · [1.6 L1009](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1009) · [1.7 L1009](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1009)
+`internal void FinishNativeCast(Exception exception)` · [1.6 L1014](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1014) · [1.7 L1016](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1016)
 
 - **역할** 직접 발동이나 연사탄 처리 결과를 공통 정리 절차에 전달해 발사 문맥을 닫고 요청 완료 여부를 판단하게 합니다.
 - **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
@@ -32667,9 +34349,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3813"></a>
 
-### 048. RimKataNativeAttack.FinishObservedShot
+### 049. RimKataNativeAttack.FinishObservedShot
 
-`internal void FinishObservedShot(Exception exception)` · [1.6 L1012](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1012) · [1.7 L1012](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1012)
+`internal void FinishObservedShot(Exception exception)` · [1.6 L1017](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1017) · [1.7 L1019](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1019)
 
 - **역할** 별도로 관찰한 한 발의 실행 문맥을 정리하되 정상 요청의 완료 판정은 이후 네이티브 처리까지 미룹니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -32677,9 +34359,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3814"></a>
 
-### 049. RimKataNativeAttack.FinishNativeCastCore
+### 050. RimKataNativeAttack.FinishNativeCastCore
 
-`private void FinishNativeCastCore(Exception exception, bool deferCompletion)` · [1.6 L1015](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1015) · [1.7 L1015](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1015)
+`private void FinishNativeCastCore(Exception exception, bool deferCompletion)` · [1.6 L1020](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1020) · [1.7 L1022](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1022)
 
 - **역할** 발사 성공 여부를 보존하고 실행 문맥을 정리한 뒤 오류 처리·관찰 중인 탄의 완료 유예·일반 완료로 분기합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -32687,9 +34369,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-native-complete-native-cast"></a>
 
-### 050. RimKataNativeAttack.CompleteNativeCast
+### 051. RimKataNativeAttack.CompleteNativeCast
 
-`internal void CompleteNativeCast(Exception exception, bool rangedShot)` · [1.6 L1041](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1041) · [1.7 L1041](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1041)
+`internal void CompleteNativeCast(Exception exception, bool rangedShot)` · [1.6 L1046](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1046) · [1.7 L1048](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1048)
 
 - **역할** 자세를 복구하고 원거리 발사 성공 시 발차기 기회를 알린 뒤 취소·완료 신호·연사 종료 여부에 따라 요청을 마칩니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -32697,9 +34379,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3815"></a>
 
-### 051. RimKataNativeAttack.NativeCompleted
+### 052. RimKataNativeAttack.NativeCompleted
 
-`private void NativeCompleted()` · [1.6 L1068](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1068) · [1.7 L1068](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1068)
+`private void NativeCompleted()` · [1.6 L1073](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1073) · [1.7 L1075](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1075)
 
 - **역할** 원본 발동 완료 신호를 기록하고 요청 등록 전에 연결되어 있던 완료 콜백도 실행합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 1곳
@@ -32707,9 +34389,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3816"></a>
 
-### 052. RimKataNativeAttack.ReconcileNativeTick
+### 053. RimKataNativeAttack.ReconcileNativeTick
 
-`internal void ReconcileNativeTick(Exception exception)` · [1.6 L1074](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1074) · [1.7 L1074](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1074)
+`internal void ReconcileNativeTick(Exception exception)` · [1.6 L1079](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1079) · [1.7 L1081](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1081)
 
 - **역할** 틱 이후 미처리 원본 인계는 실패로 정리하고 일반 요청은 예외·완료 신호·연사 종료를 확인해 마무리합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -32717,9 +34399,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-1509"></a>
 
-### 053. RimKataNativeAttack.RestoreAimAfterShot
+### 054. RimKataNativeAttack.RestoreAimAfterShot
 
-`internal void RestoreAimAfterShot()` · [1.6 L1091](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1091) · [1.7 L1091](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1091)
+`internal void RestoreAimAfterShot()` · [1.6 L1096](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1096) · [1.7 L1098](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1098)
 
 - **역할** 이번 Verb가 차지한 자세를 같은 작업의 사냥·특수 자세나 기존 조준·이동 자세로 복구하고 유효한 제압 방향을 되돌립니다.
 - **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
@@ -32728,33 +34410,35 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-1510"></a>
 
-### 054. RimKataNativeAttack.CompleteRequest
+### 055. RimKataNativeAttack.CompleteRequest
 
-`private void CompleteRequest(bool resetNative)` · [1.6 L1119](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1119) · [1.7 L1119](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1119)
+`private void CompleteRequest(bool resetNative)` · [1.6 L1124](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1124) · [1.7 L1126](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1126)
 
 - **역할** 요청을 분리해 발차기·반응 동작·제압은 각 전용 처리기로, 일반 공격은 해당 무기 주기로 결과를 전달하고 참조를 정리합니다.
-- **호출받음** 직접 5곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.6** 직접 5곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.7** 직접 6곳 · 메서드 그룹 참조 0곳
 - **내부 호출** [RimKataNativeAttack.Detach()](#m-1517) · [RimKataWeaponExecutionRuntime.MarkExecutionFailed(Verse.Verb, System.Exception)](#m-4693) · [RimKataDualWeaponController.NotifyWeaponExecutionFailed(Verse.Pawn, RimKataWeaponCycleState, Verse.Verb, Verse.Thing, System.Exception, bool)](#m-3269) · [RimKataKickAttack.Complete(bool)](#m-2973) · [RimKataReactiveMotion.AttackCompleted(RimKataNativeAttack)](#m-2529) · [RimKataSubdueCombat.AttackCompleted(RimKataNativeAttack)](#m-2630) · [RimKataDualWeaponController.CompleteNativeAttack(RimKataNativeAttack, bool, bool)](#m-1074) · [RimKataPreparedWeaponData.Restore(Verse.Verb)](#m-1548) · [RimKataNativeAttack.ReleaseReferences()](#m-1518)
 - **외부 호출** `Verse.Verb.Reset()`
 - **델리게이트 호출** `HarmonyLib.AccessTools.FieldRef<T, F>.Invoke(T)`
 
 <a id="m-1511"></a>
 
-### 055. RimKataNativeAttack.Cancel
+### 056. RimKataNativeAttack.Cancel
 
-`internal void Cancel()` · [1.6 L1154](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1154) · [1.7 L1154](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1154)
+`internal void Cancel()` · [1.6 L1159](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1159) · [1.7 L1161](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1161)
 
 - **역할** 대기 요청을 취소하되 실행 중인 네이티브 호출은 반환될 때까지 초기화를 미룹니다.
-- **호출받음** 직접 26곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.6** 직접 26곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.7** 직접 28곳 · 메서드 그룹 참조 0곳
 - **내부 호출** [RimKataNativeAttack.Detach()](#m-1517) ×2 · [RimKataNativeAttack.ReleaseReferences()](#m-1518) ×2 · [RimKataWeaponExecutionRuntime.MarkExecutionFailed(Verse.Verb, System.Exception)](#m-4693) · [RimKataDualWeaponController.NotifyWeaponExecutionFailed(Verse.Pawn, RimKataWeaponCycleState, Verse.Verb, Verse.Thing, System.Exception, bool)](#m-3269)
 - **외부 호출** `Verse.Verb.Reset()`
 - **델리게이트 호출** `HarmonyLib.AccessTools.FieldRef<T, F>.Invoke(T)`
 
 <a id="m-3817"></a>
 
-### 056. RimKataNativeAttack.AbortAfterFailure
+### 057. RimKataNativeAttack.AbortAfterFailure
 
-`internal bool AbortAfterFailure(Exception exception)` · [1.6 L1182](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1182) · [1.7 L1182](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1182)
+`internal bool AbortAfterFailure(Exception exception)` · [1.6 L1187](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1187) · [1.7 L1189](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1189)
 
 - **역할** 무기 실행 실패를 기록해 요청을 취소하고 실행 중이 아니면 참조를 지운 뒤 대체 실행 여부를 반환합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -32762,9 +34446,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-1512"></a>
 
-### 057. RimKataNativeAttack.ForgetBinding
+### 058. RimKataNativeAttack.ForgetBinding
 
-`internal void ForgetBinding()` · [1.6 L1190](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1190) · [1.7 L1190](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1190)
+`internal void ForgetBinding()` · [1.6 L1195](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1195) · [1.7 L1197](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1197)
 
 - **역할** 공격을 취소하고 실행 중이 아니면 Verb 바인딩 캐시를 해제합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -32772,9 +34456,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-1513"></a>
 
-### 058. RimKataNativeAttack.NotifyReset
+### 059. RimKataNativeAttack.NotifyReset
 
-`internal static void NotifyReset(Verb verb)` · [1.6 L1198](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1198) · [1.7 L1198](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1198)
+`internal static void NotifyReset(Verb verb)` · [1.6 L1203](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1203) · [1.7 L1205](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1205)
 
 - **역할** Verb가 초기화되면 원본 실행을 해제하고 연결된 요청을 취소하되 실행 중인 요청의 분리는 미룹니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -32784,9 +34468,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-1514"></a>
 
-### 059. RimKataNativeAttack.NotifyEquipmentLost
+### 060. RimKataNativeAttack.NotifyEquipmentLost
 
-`internal static void NotifyEquipmentLost(Verb verb)` · [1.6 L1214](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1214) · [1.7 L1214](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1214)
+`internal static void NotifyEquipmentLost(Verb verb)` · [1.6 L1219](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1219) · [1.7 L1221](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1221)
 
 - **역할** 장비 상실 시 원본 실행과 대기 요청을 취소하고 해당 요청이 실행 중이 아니면 Verb 속성을 복원합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -32795,9 +34479,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3818"></a>
 
-### 060. RimKataNativeAttack.FinishOwnerTick
+### 061. RimKataNativeAttack.FinishOwnerTick
 
-`internal static Exception FinishOwnerTick(Verb verb, OriginalScope scope, Exception exception)` · [1.6 L1226](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1226) · [1.7 L1226](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1226)
+`internal static Exception FinishOwnerTick(Verb verb, OriginalScope scope, Exception exception)` · [1.6 L1231](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1231) · [1.7 L1233](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1233)
 
 - **역할** 원본 실행의 틱을 정리하고 남은 예외는 해당 Verb의 요청이 있으면 실패로 처리하며 없으면 그대로 전달합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -32805,9 +34489,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-1515"></a>
 
-### 061. RimKataNativeAttack.ExposeData
+### 062. RimKataNativeAttack.ExposeData
 
-`internal static void ExposeData(Verb verb)` · [1.6 L1255](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1255) · [1.7 L1255](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1255)
+`internal static void ExposeData(Verb verb)` · [1.6 L1260](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1260) · [1.7 L1262](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1262)
 
 - **역할** 저장 중 대기·부분 연사 상태를 기록하고 불러오기 뒤 임시 공격 문맥을 안전하게 초기화합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -32817,9 +34501,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-1516"></a>
 
-### 062. RimKataNativeAttack.ConsumeInterruptedBurstAfterLoad
+### 063. RimKataNativeAttack.ConsumeInterruptedBurstAfterLoad
 
-`internal static bool ConsumeInterruptedBurstAfterLoad(Verb verb)` · [1.6 L1282](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1282) · [1.7 L1282](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1282)
+`internal static bool ConsumeInterruptedBurstAfterLoad(Verb verb)` · [1.6 L1287](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1287) · [1.7 L1289](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1289)
 
 - **역할** 불러오기 때문에 중단된 부분 연사 표시를 한 번 읽고 제거합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -32827,21 +34511,22 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-1517"></a>
 
-### 063. RimKataNativeAttack.Detach
+### 064. RimKataNativeAttack.Detach
 
-`private void Detach()` · [1.6 L1293](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1293) · [1.7 L1293](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1293)
+`private void Detach()` · [1.6 L1298](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1298) · [1.7 L1300](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1300)
 
-- **역할** 기존 완료 콜백과 점사 횟수를 복원하고 Verb 연결·틱 추적·반응 동작 요청 수를 정리합니다.
+- **역할** 기존 완료 콜백과 점사 횟수를 복원하고 Verb 연결·틱 추적·반응 동작 요청 수를 정리합니다. 1.7에서는 밀리라 부 슬롯 타격의 완료·취소 여부에 맞춰 연결을 해제합니다.
 - **호출받음** 직접 6곳 · 메서드 그룹 참조 0곳
-- **내부 호출** [RimKataNativeAttack.UntrackTick(Verse.Verb)](#m-3783)
+- **내부 호출 · 1.6** [RimKataNativeAttack.UntrackTick(Verse.Verb)](#m-3783)
+- **내부 호출 · 1.7** [RimKataNativeAttack.ReleaseMiliraStrike()](#m-4860) · [RimKataNativeAttack.UntrackTick(Verse.Verb)](#m-3783)
 - **외부 호출** `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.TryGetValue(TKey, out TValue)`
 - **델리게이트 호출** `HarmonyLib.AccessTools.FieldRef<T, F>.Invoke(T)` ×3
 
 <a id="m-1518"></a>
 
-### 064. RimKataNativeAttack.ReleaseReferences
+### 065. RimKataNativeAttack.ReleaseReferences
 
-`private void ReleaseReferences()` · [1.6 L1314](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1314) · [1.7 L1314](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1314)
+`private void ReleaseReferences()` · [1.6 L1319](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1319) · [1.7 L1322](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1322)
 
 - **역할** 미완료 발차기를 취소하고 반응 동작의 공격 연결을 해제한 뒤 요청 재사용을 위해 남은 참조를 정리합니다.
 - **호출받음** 직접 8곳 · 메서드 그룹 참조 0곳
@@ -32849,19 +34534,19 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3819"></a>
 
-### 065. RimKataNativeAttack.ClearReferences
+### 066. RimKataNativeAttack.ClearReferences
 
-`private void ClearReferences()` · [1.6 L1327](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1327) · [1.7 L1327](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1327)
+`private void ClearReferences()` · [1.6 L1332](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1332) · [1.7 L1335](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1335)
 
-- **역할** 폰·무기·작업·표적과 특수 동작의 참조를 비우고 발사·원본 인계·발차기 알림 상태를 초기화합니다.
+- **역할** 폰·무기·작업·표적과 특수 동작의 참조를 비웁니다. 요청을 다시 쓸 때 연타 회복 시간이나 발사·원본 인계·발차기 알림 상태가 남지 않도록 초기화합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
 - **직접 호출** 없음
 
 <a id="m-1519"></a>
 
-### 066. RimKataNativeAttack.ClearCompletedReferences
+### 067. RimKataNativeAttack.ClearCompletedReferences
 
-`internal void ClearCompletedReferences()` · [1.6 L1366](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1366) · [1.7 L1366](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1366)
+`internal void ClearCompletedReferences()` · [1.6 L1372](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1372) · [1.7 L1375](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1375)
 
 - **역할** 완료된 공격 요청의 남은 참조를 공통 정리 메서드로 해제합니다.
 - **호출받음** 직접 5곳 · 메서드 그룹 참조 0곳
@@ -32869,9 +34554,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3820"></a>
 
-### 067. Patch_VerbTick_RimKataNativeAttack.Prefix
+### 068. Patch_VerbTick_RimKataNativeAttack.Prefix
 
-`private static void Prefix(Verb __instance, out RimKataNativeAttack.OriginalScope __state)` · [1.6 L1372](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1372) · [1.7 L1372](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1372)
+`private static void Prefix(Verb __instance, out RimKataNativeAttack.OriginalScope __state)` · [1.6 L1378](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1378) · [1.7 L1381](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1381)
 
 - **역할** 원본 실행이 등록돼 있을 때만 Verb 틱 진입 전에 해당 무기의 전용 자세와 사격 문맥을 준비합니다.
 - **패치 선언** `HarmonyPatch(typeof(Verb), nameof(Verb.VerbTick))`
@@ -32880,9 +34565,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-3821"></a>
 
-### 068. Patch_VerbTick_RimKataNativeAttack.Finalizer
+### 069. Patch_VerbTick_RimKataNativeAttack.Finalizer
 
-`private static Exception Finalizer(Verb __instance, Exception __exception, RimKataNativeAttack.OriginalScope __state)` · [1.6 L1379](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1379) · [1.7 L1379](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1379)
+`private static Exception Finalizer(Verb __instance, Exception __exception, RimKataNativeAttack.OriginalScope __state)` · [1.6 L1385](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1385) · [1.7 L1388](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1388)
 
 - **역할** Verb 틱 종료 시 원본 실행 문맥이나 예외가 있는 경우에만 자세 복구와 요청별 실패 처리를 호출합니다.
 - **패치 선언** `HarmonyPatch(typeof(Verb), nameof(Verb.VerbTick))`
@@ -32891,9 +34576,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-1520"></a>
 
-### 069. Patch_VerbTick_RimKataNativeAttack.Transpiler
+### 070. Patch_VerbTick_RimKataNativeAttack.Transpiler
 
-`internal static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)` · [1.6 L1383](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1383) · [1.7 L1383](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1383)
+`internal static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)` · [1.6 L1389](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1389) · [1.7 L1392](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1392)
 
 - **역할** Verb 틱에 요청 수 검사를 삽입합니다. 등록 건이 있을 때만 현재 Verb를 조회하며, 원본 발사가 정지됐거나 이번 틱에 조준을 마쳤으면 점사 처리를 건너뜁니다.
 - **패치 선언** `HarmonyPatch(typeof(Verb), nameof(Verb.VerbTick))`
@@ -32902,9 +34587,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-1521"></a>
 
-### 070. Patch_VerbNextBurstShot_RimKataNativeAttack.Prefix
+### 071. Patch_VerbNextBurstShot_RimKataNativeAttack.Prefix
 
-`private static bool Prefix(Verb __instance, out RimKataNativeAttack __state)` · [1.6 L1441](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1441) · [1.7 L1441](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1441)
+`private static bool Prefix(Verb __instance, out RimKataNativeAttack __state)` · [1.6 L1447](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1447) · [1.7 L1450](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1450)
 
 - **역할** 기본 후속 연사탄 실행 전에 연결된 RimKata 요청의 발사 문맥을 준비합니다.
 - **패치 선언** `HarmonyPatch(typeof(Verb), "TryCastNextBurstShot")`
@@ -32913,9 +34598,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-1522"></a>
 
-### 071. Patch_VerbNextBurstShot_RimKataNativeAttack.Finalizer
+### 072. Patch_VerbNextBurstShot_RimKataNativeAttack.Finalizer
 
-`private static Exception Finalizer(Exception __exception, RimKataNativeAttack __state)` · [1.6 L1444](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1444) · [1.7 L1444](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1444)
+`private static Exception Finalizer(Exception __exception, RimKataNativeAttack __state)` · [1.6 L1450](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1450) · [1.7 L1453](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1453)
 
 - **역할** 후속 연사탄 실행 종료 시 연결된 요청의 발사 결과와 예외를 마무리합니다.
 - **패치 선언** `HarmonyPatch(typeof(Verb), "TryCastNextBurstShot")`
@@ -32924,9 +34609,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-1523"></a>
 
-### 072. Patch_VerbReset_RimKataNativeAttack.Prefix
+### 073. Patch_VerbReset_RimKataNativeAttack.Prefix
 
-`private static void Prefix(Verb __instance)` · [1.6 L1454](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1454) · [1.7 L1454](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1454)
+`private static void Prefix(Verb __instance)` · [1.6 L1460](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1460) · [1.7 L1463](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1463)
 
 - **역할** 기본 Verb 초기화를 RimKata 요청 상태에 알립니다.
 - **패치 선언** `HarmonyPatch(typeof(Verb), nameof(Verb.Reset))`
@@ -32935,9 +34620,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-1524"></a>
 
-### 073. Patch_VerbExposeData_RimKataNativeAttack.Postfix
+### 074. Patch_VerbExposeData_RimKataNativeAttack.Postfix
 
-`private static void Postfix(Verb __instance)` · [1.6 L1460](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1460) · [1.7 L1460](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1460)
+`private static void Postfix(Verb __instance)` · [1.6 L1466](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1466) · [1.7 L1469](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1469)
 
 - **역할** Verb 저장·불러오기 과정에 RimKata의 임시 공격 및 부분 연사 복원 처리를 연결합니다.
 - **패치 선언** `HarmonyPatch(typeof(Verb), nameof(Verb.ExposeData))`
@@ -32946,9 +34631,9 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="m-1525"></a>
 
-### 074. Patch_VerbEquipmentLost_RimKataNativeAttack.Prefix
+### 075. Patch_VerbEquipmentLost_RimKataNativeAttack.Prefix
 
-`private static void Prefix(Verb __instance)` · [1.6 L1470](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1470) · [1.7 L1470](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1470)
+`private static void Prefix(Verb __instance)` · [1.6 L1476](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNativeAttack.cs:1476) · [1.7 L1479](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNativeAttack.cs:1479)
 
 - **역할** 기본 장비 상실 이벤트를 RimKata 공격 요청에 전달합니다.
 - **패치 선언** `HarmonyPatch(typeof(Verb), nameof(Verb.Notify_EquipmentLost))`
@@ -32957,7 +34642,7 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="file-65"></a>
 
-## 143. RimKataNeutralTargetCache.cs
+## 156. RimKataNeutralTargetCache.cs
 
 중립 표적 탐색 무효화를 위한 맵·전역 버전 관리 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNeutralTargetCache.cs) 5개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNeutralTargetCache.cs) 5개 · [목차](#files)
 
@@ -33014,7 +34699,7 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="file-66"></a>
 
-## 144. RimKataNonHumanEquipmentCatalog.cs
+## 157. RimKataNonHumanEquipmentCatalog.cs
 
 메카노이드·곤충·동물·기타 장비 분류 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataNonHumanEquipmentCatalog.cs) 10개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataNonHumanEquipmentCatalog.cs) 10개 · [목차](#files)
 
@@ -33129,7 +34814,7 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="file-rimkatapatchtargetcatalog"></a>
 
-## 145. RimKataPatchTargetCatalog.cs
+## 158. RimKataPatchTargetCatalog.cs
 
 패치 대상 형식의 어셈블리별 탐색과 검색 결과 재사용 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataPatchTargetCatalog.cs) 11개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataPatchTargetCatalog.cs) 11개 · [목차](#files)
 
@@ -33256,7 +34941,7 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="file-personal-activation"></a>
 
-## 146. RimKataPersonalActivation.cs
+## 159. RimKataPersonalActivation.cs
 
 진영별 특성 등급과 허용한 기술별 레벨에 따른 공통 자격 판정 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataPersonalActivation.cs) 7개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataPersonalActivation.cs) 7개 · [목차](#files)
 
@@ -33335,7 +35020,7 @@ Muzzle Flash 선택적 화염 기준 좌표 보정 · [1.6](C:/Users/user/Docume
 
 <a id="file-rimkataperspectiveshiftcombat"></a>
 
-## 147. RimKataPerspectiveShiftCombat.cs
+## 160. RimKataPerspectiveShiftCombat.cs
 
 Perspective Shift의 수동 사격과 슬롯별 집중 공격 제어 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataPerspectiveShiftCombat.cs) 35개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataPerspectiveShiftCombat.cs) 35개 · [목차](#files)
 
@@ -33695,7 +35380,7 @@ Perspective Shift의 수동 사격과 슬롯별 집중 공격 제어 · [1.6](C:
 
 <a id="file-rimkataperspectiveshiftcompat"></a>
 
-## 148. RimKataPerspectiveShiftCompat.cs
+## 161. RimKataPerspectiveShiftCompat.cs
 
 Perspective Shift의 직접 조작 폰 판별과 이동 사격 연동 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataPerspectiveShiftCompat.cs) 30개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataPerspectiveShiftCompat.cs) 30개 · [목차](#files)
 
@@ -34034,7 +35719,7 @@ Perspective Shift의 직접 조작 폰 판별과 이동 사격 연동 · [1.6](C
 
 <a id="file-rimkataperspectiveshiftgizmos"></a>
 
-## 149. RimKataPerspectiveShiftGizmos.cs
+## 162. RimKataPerspectiveShiftGizmos.cs
 
 직접 조작 화면의 무기 기즈모와 근접 명령·제압 메뉴 연결 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataPerspectiveShiftGizmos.cs) 11개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataPerspectiveShiftGizmos.cs) 11개 · [목차](#files)
 
@@ -34157,7 +35842,7 @@ Perspective Shift의 직접 조작 폰 판별과 이동 사격 연동 · [1.6](C
 
 <a id="file-rimkataperspectiveshiftmotion"></a>
 
-## 150. RimKataPerspectiveShiftMotion.cs
+## 163. RimKataPerspectiveShiftMotion.cs
 
 직접 조작 중 돌파·날아 차기 접근 경로와 제압 유지 처리 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataPerspectiveShiftMotion.cs) 15개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataPerspectiveShiftMotion.cs) 15개 · [목차](#files)
 
@@ -34316,7 +36001,7 @@ Perspective Shift의 직접 조작 폰 판별과 이동 사격 연동 · [1.6](C
 
 <a id="file-rimkataperspectiveshiftrender"></a>
 
-## 151. RimKataPerspectiveShiftRender.cs
+## 164. RimKataPerspectiveShiftRender.cs
 
 직접 조작 중 집중 공격선 표시와 돌파 카메라 위치 보정 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataPerspectiveShiftRender.cs) 9개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataPerspectiveShiftRender.cs) 9개 · [목차](#files)
 
@@ -34416,7 +36101,7 @@ Perspective Shift의 직접 조작 폰 판별과 이동 사격 연동 · [1.6](C
 
 <a id="file-93"></a>
 
-## 152. RimKataPocketSandCompat.cs
+## 165. RimKataPocketSandCompat.cs
 
 PocketSand 무기 교체 시 수납 방식 보존과 휠 클릭으로 부 슬롯 장착 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataPocketSandCompat.cs) 12개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataPocketSandCompat.cs) 12개 · [목차](#files)
 
@@ -34558,7 +36243,7 @@ PocketSand 무기 교체 시 수납 방식 보존과 휠 클릭으로 부 슬롯
 
 <a id="file-67"></a>
 
-## 153. RimKataPreparedWeaponData.cs
+## 166. RimKataPreparedWeaponData.cs
 
 복제 VerbProperties·원본 시점 값 준비와 복원 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataPreparedWeaponData.cs) 22개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataPreparedWeaponData.cs) 22개 · [목차](#files)
 
@@ -34804,7 +36489,7 @@ PocketSand 무기 교체 시 수납 방식 보존과 휠 클릭으로 부 슬롯
 
 <a id="file-68"></a>
 
-## 154. RimKataPreviewInfoCard.cs
+## 167. RimKataPreviewInfoCard.cs
 
 메인 메뉴 장비 미리보기 정보 카드 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataPreviewInfoCard.cs) 9개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataPreviewInfoCard.cs) 9개 · [목차](#files)
 
@@ -34906,7 +36591,7 @@ PocketSand 무기 교체 시 수납 방식 보존과 휠 클릭으로 부 슬롯
 
 <a id="file-69"></a>
 
-## 155. RimKataProfileMenu.cs
+## 168. RimKataProfileMenu.cs
 
 프로필 선택·이름 편집·추가·삭제 메뉴 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataProfileMenu.cs) 7개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataProfileMenu.cs) 7개 · [목차](#files)
 
@@ -34987,7 +36672,7 @@ PocketSand 무기 교체 시 수납 방식 보존과 휠 클릭으로 부 슬롯
 
 <a id="file-rimkataprofilerecord"></a>
 
-## 156. RimKataProfileRecord.cs
+## 169. RimKataProfileRecord.cs
 
 개인 설정에 남은 구형 프로필과 전송용 프로필의 공통 저장 형식 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataProfileRecord.cs) 1개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataProfileRecord.cs) 1개 · [목차](#files)
 
@@ -35003,7 +36688,7 @@ PocketSand 무기 교체 시 수납 방식 보존과 휠 클릭으로 부 슬롯
 
 <a id="file-70"></a>
 
-## 157. RimKataProfileStore.cs
+## 170. RimKataProfileStore.cs
 
 프로필 XML 로딩·저장·이름·파일 관리 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataProfileStore.cs) 29개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataProfileStore.cs) 29개 · [목차](#files)
 
@@ -35324,7 +37009,7 @@ PocketSand 무기 교체 시 수납 방식 보존과 휠 클릭으로 부 슬롯
 
 <a id="file-rimkataprofiletransport"></a>
 
-## 158. RimKataProfileTransport.cs
+## 171. RimKataProfileTransport.cs
 
 개인 프로필과 멀티플레이로 받은 프로필의 출처 및 적용 범위 관리 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataProfileTransport.cs) 17개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataProfileTransport.cs) 17개 · [목차](#files)
 
@@ -35524,7 +37209,7 @@ PocketSand 무기 교체 시 수납 방식 보존과 휠 클릭으로 부 슬롯
 
 <a id="file-71"></a>
 
-## 159. RimKataProjectileMissUtility.cs
+## 172. RimKataProjectileMissUtility.cs
 
 빗나감 위치와 회피 후 투사체 경로 변경 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataProjectileMissUtility.cs) 6개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataProjectileMissUtility.cs) 6개 · [목차](#files)
 
@@ -35595,7 +37280,7 @@ PocketSand 무기 교체 시 수납 방식 보존과 휠 클릭으로 부 슬롯
 
 <a id="file-143"></a>
 
-## 160. RimKataPushKick.cs
+## 173. RimKataPushKick.cs
 
 일반 발차기 명중 후 무게 조건에 따른 한 칸 밀기·구조물 충돌·지형 처리 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataPushKick.cs) 4개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataPushKick.cs) 4개 · [목차](#files)
 
@@ -35644,7 +37329,7 @@ PocketSand 무기 교체 시 수납 방식 보존과 휠 클릭으로 부 슬롯
 
 <a id="file-pushed-pawn"></a>
 
-## 161. RimKataPushMotion.cs
+## 174. RimKataPushMotion.cs
 
 밀려난 폰의 착지 셀 배치와 이동 연출 중 작업·저장 처리 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataPushMotion.cs) 10개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataPushMotion.cs) 10개 · [목차](#files)
 
@@ -35755,7 +37440,7 @@ PocketSand 무기 교체 시 수납 방식 보존과 휠 클릭으로 부 슬롯
 
 <a id="file-rimkatapushrender"></a>
 
-## 162. RimKataPushRender.cs
+## 175. RimKataPushRender.cs
 
 밀려나는 동안 기존 자세를 유지하는 화면상 이동 위치 계산 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataPushRender.cs) 2개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataPushRender.cs) 2개 · [목차](#files)
 
@@ -35782,7 +37467,7 @@ PocketSand 무기 교체 시 수납 방식 보존과 휠 클릭으로 부 슬롯
 
 <a id="file-qualification-display"></a>
 
-## 163. RimKataQualificationDisplay.cs
+## 176. RimKataQualificationDisplay.cs
 
 캐릭터 특성 목록의 표시 전용 RimKata 항목과 캐시된 전체 자격 사유 툴팁 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataQualificationDisplay.cs) 12개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataQualificationDisplay.cs) 12개 · [목차](#files)
 
@@ -35928,7 +37613,7 @@ PocketSand 무기 교체 시 수납 방식 보존과 휠 클릭으로 부 슬롯
 
 <a id="file-72"></a>
 
-## 164. RimKataRangedAttackStatus.cs
+## 177. RimKataRangedAttackStatus.cs
 
 외부 연동용 실제 원거리 공격 상태 제공 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataRangedAttackStatus.cs) 2개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataRangedAttackStatus.cs) 2개 · [목차](#files)
 
@@ -35955,7 +37640,7 @@ PocketSand 무기 교체 시 수납 방식 보존과 휠 클릭으로 부 슬롯
 
 <a id="file-73"></a>
 
-## 165. RimKataRangeUtility.cs
+## 178. RimKataRangeUtility.cs
 
 기본 사거리 구간 감지·유효 사거리 캐시 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataRangeUtility.cs) 19개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataRangeUtility.cs) 19개 · [목차](#files)
 
@@ -36162,7 +37847,7 @@ PocketSand 무기 교체 시 수납 방식 보존과 휠 클릭으로 부 슬롯
 
 <a id="file-rimkataratkinrendercompat"></a>
 
-## 166. RimKataRatkinRenderCompat.cs
+## 179. RimKataRatkinRenderCompat.cs
 
 랫킨 무기의 원래 크기와 반동을 보존하는 무기 렌더 연결 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataRatkinRenderCompat.cs) 5개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataRatkinRenderCompat.cs) 5개 · [목차](#files)
 
@@ -36220,7 +37905,7 @@ PocketSand 무기 교체 시 수납 방식 보존과 휠 클릭으로 부 슬롯
 
 <a id="file-110"></a>
 
-## 167. RimKataReactiveAttack.cs
+## 180. RimKataReactiveAttack.cs
 
 슬라이딩·떨치기 공격의 무기별 요청·native 실행 인계·마지막 공격 쿨다운 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataReactiveAttack.cs) 17개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataReactiveAttack.cs) 17개 · [목차](#files)
 
@@ -36413,7 +38098,7 @@ PocketSand 무기 교체 시 수납 방식 보존과 휠 클릭으로 부 슬롯
 
 <a id="file-111"></a>
 
-## 168. RimKataReactiveDefense.cs
+## 181. RimKataReactiveDefense.cs
 
 슬라이딩·떨치기 참가자의 근접 방어와 직접탄 무효 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataReactiveDefense.cs) 3개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataReactiveDefense.cs) 3개 · [목차](#files)
 
@@ -36451,7 +38136,7 @@ PocketSand 무기 교체 시 수납 방식 보존과 휠 클릭으로 부 슬롯
 
 <a id="file-112"></a>
 
-## 169. RimKataReactiveMotion.cs
+## 182. RimKataReactiveMotion.cs
 
 stagger 사건 기반 슬라이딩·떨치기 참가·진행·저장·종료 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataReactiveMotion.cs) 42개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataReactiveMotion.cs) 42개 · [목차](#files)
 
@@ -36804,9 +38489,9 @@ stagger 사건 기반 슬라이딩·떨치기 참가·진행·저장·종료 · 
 
 `internal static void AttackCompleted(RimKataNativeAttack request)` · [1.6 L540](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataReactiveMotion.cs:540) · [1.7 L540](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataReactiveMotion.cs:540)
 
-- **역할** 완료된 특수 공격의 무기 쿨다운·조준 정보를 갱신하고 슬라이딩 또는 마지막 떨치기 대상의 후속 탐색을 요청합니다.
+- **역할** 완료된 특수 공격과 같은 무기·동사의 슬롯에 연타를 반영한 쿨다운과 조준 정보를 기록합니다. 슬라이딩이나 마지막 떨치기 대상의 후속 탐색을 요청합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
-- **내부 호출** [RimKataReactiveMotion.Get(Verse.Pawn)](#m-2509) · [RimKataReactiveMotion.Valid(RimKataReactiveMotionState)](#m-2515) · [RimKataWeaponSlotUtility.CombatVerb(Verse.Pawn, Verse.ThingWithComps)](#m-1691) · [RimKataWeaponCycleState.ClearPlan(bool)](#m-0884) · [RimKataCombatMath.CooldownTicksForSingleShot(Verse.Verb, Verse.Pawn, bool)](#m-0472) · [RimKataWeaponCycleState.StampNativeActionTick()](#m-0882) · [RimKataSharedTargetSearch.TryAddKnownAutomaticTarget(Verse.Pawn, RimKataPawnCombatState, Verse.Thing)](#m-1883) · [RimKataReactiveMotion.RequestContinuationSearch(RimKataReactiveMotionState)](#m-2530)
+- **내부 호출** [RimKataReactiveMotion.Get(Verse.Pawn)](#m-2509) · [RimKataReactiveMotion.Valid(RimKataReactiveMotionState)](#m-2515) · [RimKataWeaponSlotUtility.CombatVerb(Verse.Pawn, Verse.ThingWithComps)](#m-1691) · [RimKataWeaponCycleState.ClearPlan(bool)](#m-0884) · [RimKataNativeAttack.RecoveryTicks(Verse.Verb)](#m-4981) · [RimKataWeaponCycleState.StampNativeActionTick()](#m-0882) · [RimKataSharedTargetSearch.TryAddKnownAutomaticTarget(Verse.Pawn, RimKataPawnCombatState, Verse.Thing)](#m-1883) · [RimKataReactiveMotion.RequestContinuationSearch(RimKataReactiveMotionState)](#m-2530)
 
 <a id="m-2530"></a>
 
@@ -36893,7 +38578,7 @@ stagger 사건 기반 슬라이딩·떨치기 참가·진행·저장·종료 · 
 
 <a id="file-113"></a>
 
-## 170. RimKataReactiveMovement.cs
+## 183. RimKataReactiveMovement.cs
 
 슬라이딩 빈 셀 선택·점유·주변 추격 경로 갱신과 종료 후 이동 인계 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataReactiveMovement.cs) 6개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataReactiveMovement.cs) 6개 · [목차](#files)
 
@@ -36965,7 +38650,7 @@ stagger 사건 기반 슬라이딩·떨치기 참가·진행·저장·종료 · 
 
 <a id="file-114"></a>
 
-## 171. RimKataReactiveRender.cs
+## 184. RimKataReactiveRender.cs
 
 슬라이딩 자세·기립·떨치기 회전 및 독립 무기 렌더 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataReactiveRender.cs) 17개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataReactiveRender.cs) 17개 · [목차](#files)
 
@@ -37145,7 +38830,7 @@ stagger 사건 기반 슬라이딩·떨치기 참가·진행·저장·종료 · 
 
 <a id="file-75"></a>
 
-## 172. RimKataReboundCompat.cs
+## 185. RimKataReboundCompat.cs
 
 Rebound 반사 처리의 주·부 근접 무기 선택과 내구도·드롭·반사 출처 일치 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataReboundCompat.cs) 8개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataReboundCompat.cs) 8개 · [목차](#files)
 
@@ -37234,7 +38919,7 @@ Rebound 반사 처리의 주·부 근접 무기 선택과 내구도·드롭·반
 
 <a id="file-128"></a>
 
-## 173. RimKataRegisteredPawnGate.cs
+## 186. RimKataRegisteredPawnGate.cs
 
 기존 참가·자격 등록 슬롯을 직접 읽어 일반 폰의 림카타 장비·표시기·작업 틱 진입을 제외하는 설치 시 IL 생성 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataRegisteredPawnGate.cs) 1개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataRegisteredPawnGate.cs) 1개 · [목차](#files)
 
@@ -37250,7 +38935,7 @@ Rebound 반사 처리의 주·부 근접 무기 선택과 내구도·드롭·반
 
 <a id="file-126"></a>
 
-## 174. RimKataRenderHookIL.cs
+## 187. RimKataRenderHookIL.cs
 
 기존 dead 필드로 시체의 림카타 함수 호출을 제외하는 설치용 IL 구성과 살아 있는 폰 몸 사전 그리기 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataRenderHookIL.cs) 5개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataRenderHookIL.cs) 5개 · [목차](#files)
 
@@ -37311,7 +38996,7 @@ Rebound 반사 처리의 주·부 근접 무기 선택과 내구도·드롭·반
 
 <a id="file-76"></a>
 
-## 175. RimKataRingGeometry.cs
+## 188. RimKataRingGeometry.cs
 
 원형 탐색 행 오프셋 사전 계산 자료 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataRingGeometry.cs) 1개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataRingGeometry.cs) 1개 · [목차](#files)
 
@@ -37327,7 +39012,7 @@ Rebound 반사 처리의 주·부 근접 무기 선택과 내구도·드롭·반
 
 <a id="file-77"></a>
 
-## 176. RimKataRingTraversal.cs
+## 189. RimKataRingTraversal.cs
 
 반지름·방향별 원형 셀 순회 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataRingTraversal.cs) 8개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataRingTraversal.cs) 8개 · [목차](#files)
 
@@ -37414,7 +39099,7 @@ Rebound 반사 처리의 주·부 근접 무기 선택과 내구도·드롭·반
 
 <a id="file-rimkatarulesofengagementequipment"></a>
 
-## 177. RimKataRulesOfEngagementEquipment.cs
+## 190. RimKataRulesOfEngagementEquipment.cs
 
 Rules of Engagement와 부 슬롯 장착 명령·장비 등록 통합 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataRulesOfEngagementEquipment.cs) 44개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataRulesOfEngagementEquipment.cs) 44개 · [목차](#files)
 
@@ -37887,7 +39572,7 @@ Rules of Engagement와 부 슬롯 장착 명령·장비 등록 통합 · [1.6](C
 
 <a id="file-rimkatarulesofengagementmovingfire"></a>
 
-## 178. RimKataRulesOfEngagementMovingFire.cs
+## 191. RimKataRulesOfEngagementMovingFire.cs
 
 이동 사격 사용 조건에 따른 Rules of Engagement와의 제어 조정 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataRulesOfEngagementMovingFire.cs) 39개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataRulesOfEngagementMovingFire.cs) 42개 · [목차](#files)
 
@@ -38360,7 +40045,7 @@ Rules of Engagement와 부 슬롯 장착 명령·장비 등록 통합 · [1.6](C
 
 <a id="file-rimkatarunandguncompat"></a>
 
-## 179. RimKataRunAndGunCompat.cs
+## 192. RimKataRunAndGunCompat.cs
 
 RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataRunAndGunCompat.cs) 8개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataRunAndGunCompat.cs) 8개 · [목차](#files)
 
@@ -38448,7 +40133,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 <a id="file-rimkatasecondaryequipmentgizmos"></a>
 
-## 180. RimKataSecondaryEquipmentGizmos.cs
+## 193. RimKataSecondaryEquipmentGizmos.cs
 
 부 슬롯 장비 기즈모의 이름표 표시와 주 슬롯 명령 구분 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryEquipmentGizmos.cs) 10개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryEquipmentGizmos.cs) 10개 · [목차](#files)
 
@@ -38481,7 +40166,8 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 `internal static Gizmo Mark(Gizmo gizmo, ThingWithComps weapon)` · [1.6 L30](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryEquipmentGizmos.cs:30) · [1.7 L30](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryEquipmentGizmos.cs:30)
 
 - **역할** 부 무기와 기즈모를 연결하고 명령의 원래 이름을 보관한 뒤 부 슬롯 표기를 추가합니다.
-- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.6** 직접 4곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.7** 직접 5곳 · 메서드 그룹 참조 0곳
 - **외부 호출 · 1.6** `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.TryGetValue(TKey, out TValue)` · `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.Add(TKey, TValue)` · `string.EndsWith(string, System.StringComparison)` · `string.IsNullOrEmpty(string)`
 - **외부 호출 · 1.7** `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.TryGetValue(TKey, out TValue)` · `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.Add(TKey, TValue)` · `string.EndsWith(string, System.StringComparison)` · `string.IsNullOrEmpty(string?)`
 
@@ -38492,7 +40178,8 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 `internal static void RestoreIfChanged(Gizmo gizmo, ThingWithComps currentSecondary)` · [1.6 L52](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryEquipmentGizmos.cs:52) · [1.7 L52](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryEquipmentGizmos.cs:52)
 
 - **역할** 기즈모가 더 이상 해당 부 무기용이 아니면 직접 붙인 이름표를 복원하고 연결을 해제합니다.
-- **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.6** 직접 3곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.7** 직접 4곳 · 메서드 그룹 참조 0곳
 - **외부 호출** `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.TryGetValue(TKey, out TValue)` · `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.Remove(TKey)`
 
 <a id="m-4107"></a>
@@ -38502,7 +40189,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 `internal static bool IsEquipmentExtra(Gizmo gizmo)` · [1.6 L60](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryEquipmentGizmos.cs:60) · [1.7 L60](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryEquipmentGizmos.cs:60)
 
 - **역할** 기즈모가 부 슬롯 장비의 추가 명령으로 등록되었는지 확인합니다.
-- **호출받음** 직접 5곳 · 메서드 그룹 참조 0곳
+- **호출받음** 직접 6곳 · 메서드 그룹 참조 0곳
 - **외부 호출** `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.TryGetValue(TKey, out TValue)`
 
 <a id="m-4108"></a>
@@ -38560,7 +40247,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 <a id="file-78"></a>
 
-## 181. RimKataSecondaryHandRequirement.cs
+## 194. RimKataSecondaryHandRequirement.cs
 
 유효한 조작 사지 수에 따른 부 슬롯 사용 판정과 장비 정리 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryHandRequirement.cs) 10개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryHandRequirement.cs) 10개 · [목차](#files)
 
@@ -38671,7 +40358,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 <a id="file-79"></a>
 
-## 182. RimKataSecondaryWeapon.cs
+## 195. RimKataSecondaryWeapon.cs
 
 부 무기 등록·교체·복구·장착·관련 메뉴 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs) 142개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs) 142개 · [목차](#files)
 
@@ -38806,7 +40493,8 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 `public ThingWithComps GetRegistered(Pawn pawn)` · [1.6 L206](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:206) · [1.7 L206](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:206)
 
 - **역할** 동일 틱 캐시를 우선 사용하여 폰에 등록된 보조 무기를 조회합니다.
-- **호출받음** 직접 31곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.6** 직접 31곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.7** 직접 34곳 · 메서드 그룹 참조 0곳
 - **내부 호출** [RimKataSecondaryWeaponRegistry.TryGetCachedRegisteredWeapon(Verse.Pawn, int, out Verse.ThingWithComps)](#m-1677) · [RimKataSecondaryWeaponRegistry.CacheRegisteredWeapon(Verse.Pawn, Verse.ThingWithComps, int)](#m-1679)
 - **외부 호출** `System.Collections.Generic.List<T>.IndexOf(T)`
 
@@ -39132,7 +40820,8 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 `public static ThingWithComps SecondaryWeapon(Pawn pawn)` · [1.6 L811](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:811) · [1.7 L811](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:811)
 
 - **역할** 게임 등록부에서 폰의 보조 무기를 반환합니다.
-- **호출받음** 직접 46곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.6** 직접 51곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.7** 직접 52곳 · 메서드 그룹 참조 0곳
 - **내부 호출** [RimKataSecondaryWeaponRegistry.Get(Verse.Pawn)](#m-1656)
 
 <a id="m-1688"></a>
@@ -39214,7 +40903,8 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 `internal static bool CanUseSecondarySlot(Pawn pawn, bool accessVerified)` · [1.6 L936](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:936) · [1.7 L936](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:936)
 
 - **역할** 현재 주 무기와 호출자가 전달한 접근 검증 여부를 부 슬롯 사용 판정에 넘깁니다.
-- **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.6** 직접 1곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.7** 직접 3곳 · 메서드 그룹 참조 0곳
 - **내부 호출** [RimKataWeaponSlotUtility.CanUseSecondarySlot(Verse.Pawn, Verse.ThingWithComps, bool)](#m-1696) · [RimKataWeaponSlotUtility.PrimaryWeapon(Verse.Pawn)](#m-1686)
 
 <a id="m-1696"></a>
@@ -39234,7 +40924,8 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 `internal static bool CanUseOneHandWeapon(Pawn pawn, ThingWithComps weapon, bool accessVerified = false)` · [1.6 L956](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:956) · [1.7 L956](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:956)
 
 - **역할** 부 슬롯 설정과 별개로 접근 자격과 무기 허용 여부, 폰의 근력을 반영한 한손 사용 가능 여부를 확인합니다.
-- **호출받음** 직접 6곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.6** 직접 6곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.7** 직접 8곳 · 메서드 그룹 참조 0곳
 - **내부 호출** [RimKataEligibility.HasAnyRimKataAccess(Verse.Pawn)](#m-3328) · [RimKataEquipmentUtility.IsWeaponEnabled(Verse.ThingDef)](#m-1234) · [RimKataGripUtility.GripTypeFor(Verse.Pawn, Verse.ThingDef)](#m-2800)
 
 <a id="m-1698"></a>
@@ -39388,16 +41079,16 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 `public static bool TrySwapPrimarySecondary(Pawn pawn)` · [1.6 L1349](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1349) · [1.7 L1349](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1349)
 
-- **역할** 장착 목록에서 주무기와 보조 무기 위치를 교환하고 등록·전투 캐시를 갱신합니다.
+- **역할** 장착 목록의 두 무기 위치를 바꾸고 부 슬롯 등록과 전투 캐시를 갱신합니다. 장착·해제 알림을 거치지 않는 교환이므로 어느 한쪽이라도 장비 기술을 부여하면 폰의 임시 능력 목록을 다시 읽도록 알립니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
 - **내부 호출** [RimKataWeaponSlotUtility.PrimaryWeapon(Verse.Pawn)](#m-1686) · [RimKataWeaponSlotUtility.SecondaryWeapon(Verse.Pawn)](#m-1687) · [RimKataSecondaryWeaponRegistry.Set(Verse.Pawn, Verse.ThingWithComps, bool)](#m-1659) · [RimKataWeaponSlotUtility.NotifyLoadoutChanged(Verse.Pawn)](#m-1710)
-- **외부 호출** `System.Collections.Generic.List<T>.IndexOf(T)` ×2
+- **외부 호출** `System.Collections.Generic.List<T>.IndexOf(T)` ×2 · `Verse.ThingCompUtility.TryGetComp<T>(Verse.Thing)` ×2 · `RimWorld.Pawn_AbilityTracker.Notify_TemporaryAbilitiesChanged()`
 
 <a id="m-1710"></a>
 
 ### 070. RimKataWeaponSlotUtility.NotifyLoadoutChanged
 
-`public static void NotifyLoadoutChanged(Pawn pawn)` · [1.6 L1383](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1383) · [1.7 L1383](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1383)
+`public static void NotifyLoadoutChanged(Pawn pawn)` · [1.6 L1386](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1386) · [1.7 L1386](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1386)
 
 - **역할** 무기 바인딩을 무효화한 뒤 장비 변경을 반영하고 대응 연출 참가 상태를 갱신합니다.
 - **호출받음** 직접 19곳 · 메서드 그룹 참조 0곳
@@ -39407,7 +41098,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 071. RimKataWeaponSlotUtility.NotifyLoadoutChanged
 
-`private static void NotifyLoadoutChanged(Pawn pawn, RimKataPawnCombatState state)` · [1.6 L1390](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1390) · [1.7 L1390](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1390)
+`private static void NotifyLoadoutChanged(Pawn pawn, RimKataPawnCombatState state)` · [1.6 L1393](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1393) · [1.7 L1393](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1393)
 
 - **역할** 전투 동작과 사거리 캐시를 비우고 장착 계획·양손 전투 상태·Simple Sidearms 기록을 동기화합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -39418,7 +41109,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 072. RimKataWeaponSlotUtility.NormalizeAllSpawnedLoadouts
 
-`public static void NormalizeAllSpawnedLoadouts()` · [1.6 L1407](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1407) · [1.7 L1407](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1407)
+`public static void NormalizeAllSpawnedLoadouts()` · [1.6 L1410](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1410) · [1.7 L1410](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1410)
 
 - **역할** 게임 보조 무기 등록부에 생성 폰 장비 정규화를 요청합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -39428,7 +41119,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 073. RimKataWeaponSlotUtility.NotifyCombatFeaturesChanged
 
-`public static void NotifyCombatFeaturesChanged()` · [1.6 L1413](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1413) · [1.7 L1413](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1413)
+`public static void NotifyCombatFeaturesChanged()` · [1.6 L1416](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1416) · [1.7 L1416](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1416)
 
 - **역할** 전투 기능 설정이 바뀌면 자격 재검사를 포함한 전체 장비·프로필 갱신을 요청합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -39438,7 +41129,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 074. RimKataWeaponSlotUtility.NotifyCombatFeaturesChanged
 
-`internal static void NotifyCombatFeaturesChanged(bool refreshEligibility)` · [1.6 L1415](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1415) · [1.7 L1415](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1415)
+`internal static void NotifyCombatFeaturesChanged(bool refreshEligibility)` · [1.6 L1418](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1418) · [1.7 L1418](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1418)
 
 - **역할** 요청에 따라 자격을 갱신하고 부 슬롯 정규화와 자격 폰의 예비 무기·프로필·연출 갱신을 처리합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -39448,7 +41139,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 075. RimKataWeaponSlotUtility.NotifyTargetProfileChanged
 
-`internal static void NotifyTargetProfileChanged(Pawn pawn)` · [1.6 L1438](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1438) · [1.7 L1438](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1438)
+`internal static void NotifyTargetProfileChanged(Pawn pawn)` · [1.6 L1441](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1441) · [1.7 L1441](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1441)
 
 - **역할** 대상 프로필이 달라진 폰의 근력·전투 캐시·부 무기 유효성과 장비 표시를 갱신합니다.
 - **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
@@ -39458,7 +41149,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 076. RimKataWeaponSlotUtility.InvalidateTargetProfileCaches
 
-`private static void InvalidateTargetProfileCaches(Pawn pawn)` · [1.6 L1458](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1458) · [1.7 L1458](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1458)
+`private static void InvalidateTargetProfileCaches(Pawn pawn)` · [1.6 L1461](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1461) · [1.7 L1461](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1461)
 
 - **역할** 폰의 전투 Verb·사거리·이중 무기 프로필 설정 캐시를 무효화합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -39469,7 +41160,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 077. RimKataWeaponSlotUtility.NotifyEquipmentChanged
 
-`internal static void NotifyEquipmentChanged(Pawn pawn, ThingWithComps changedEquipment, bool removed)` · [1.6 L1465](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1465) · [1.7 L1465](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1465)
+`internal static void NotifyEquipmentChanged(Pawn pawn, ThingWithComps changedEquipment, bool removed)` · [1.6 L1468](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1468) · [1.7 L1468](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1468)
 
 - **역할** 장비 추가·제거를 전투와 표시·복구에 알리고 자격 폰은 부 슬롯 등록과 주 무기 교체 상태도 조정합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -39480,7 +41171,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 078. RimKataWeaponSlotUtility.MoveOutOfEquipment
 
-`private static void MoveOutOfEquipment(Pawn pawn, ThingWithComps weapon, bool forbidDropped)` · [1.6 L1564](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1564) · [1.7 L1564](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1564)
+`private static void MoveOutOfEquipment(Pawn pawn, ThingWithComps weapon, bool forbidDropped)` · [1.6 L1567](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1567) · [1.7 L1567](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1567)
 
 - **역할** 지정 장비를 폰 위치에 떨어뜨리고 요청에 따라 금지 표시를 적용합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -39490,7 +41181,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 079. Patch_PawnEquipmentTracker_RimKataEquipmentAdded.Postfix
 
-`public static void Postfix(Pawn ___pawn, ThingWithComps __0)` · [1.6 L1587](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1587) · [1.7 L1587](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1587)
+`public static void Postfix(Pawn ___pawn, ThingWithComps __0)` · [1.6 L1590](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1590) · [1.7 L1590](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1590)
 
 - **역할** 장비 추가 알림 후 보조 무기 등록과 전투 장비 캐시를 동기화합니다.
 - **패치 선언** `HarmonyPatch( typeof(Pawn_EquipmentTracker), nameof(Pawn_EquipmentTracker.Notify_EquipmentAdded))`
@@ -39501,7 +41192,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 080. Patch_PawnEquipmentTracker_RimKataEquipmentRemoved.Postfix
 
-`public static void Postfix(Pawn ___pawn, ThingWithComps __0)` · [1.6 L1601](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1601) · [1.7 L1601](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1601)
+`public static void Postfix(Pawn ___pawn, ThingWithComps __0)` · [1.6 L1604](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1604) · [1.7 L1604](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1604)
 
 - **역할** 장비 제거 알림 후 보조 무기 등록과 전투 장비 캐시를 동기화합니다.
 - **패치 선언** `HarmonyPatch( typeof(Pawn_EquipmentTracker), nameof(Pawn_EquipmentTracker.Notify_EquipmentRemoved))`
@@ -39512,7 +41203,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 081. Patch_Pawn_RimKataAiSecondaryWeapon.Prefix
 
-`public static void Prefix(Pawn __instance, out bool __state)` · [1.6 L1613](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1613) · [1.7 L1613](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1613)
+`public static void Prefix(Pawn __instance, out bool __state)` · [1.6 L1616](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1616) · [1.7 L1616](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1616)
 
 - **역할** 폰 생성 전에 플레이어가 이미 본 폰인지 보존합니다.
 - **패치 선언** `HarmonyPatch(typeof(Pawn), nameof(Pawn.SpawnSetup))`
@@ -39523,7 +41214,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 082. Patch_Pawn_RimKataAiSecondaryWeapon.Postfix
 
-`public static void Postfix(Pawn __instance, bool respawningAfterLoad, bool __state)` · [1.6 L1618](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1618) · [1.7 L1618](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1618)
+`public static void Postfix(Pawn __instance, bool respawningAfterLoad, bool __state)` · [1.6 L1621](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1621) · [1.7 L1621](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1621)
 
 - **역할** 생성 사건에서 인종별 유전자 부여와 자격 등록을 처리한 뒤 최초 등장 AI의 보조 무기 지급을 예약합니다.
 - **패치 선언** `HarmonyPatch(typeof(Pawn), nameof(Pawn.SpawnSetup))`
@@ -39535,7 +41226,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 083. Patch_Pawn_RimKataAiSecondaryWeapon.TryGenerateSecondaryWeapon
 
-`private static void TryGenerateSecondaryWeapon(Pawn pawn)` · [1.6 L1637](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1637) · [1.7 L1637](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1637)
+`private static void TryGenerateSecondaryWeapon(Pawn pawn)` · [1.6 L1640](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1640) · [1.7 L1640](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1640)
 
 - **역할** 비플레이어 AI의 자격·확률·부 슬롯 조건을 확인한 뒤 주 무기와 같은 정의·재료의 보조 무기를 생성합니다. 인간형과 인외에 공통 적용하고 장착할 수 없으면 생성물을 제거합니다.
 - **패치 선언** `HarmonyPatch(typeof(Pawn), nameof(Pawn.SpawnSetup))`
@@ -39547,7 +41238,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 084. Patch_Pawn_RimKataAiSecondaryWeapon.HasUnregisteredPrimaryEquipment
 
-`private static bool HasUnregisteredPrimaryEquipment(Pawn pawn)` · [1.6 L1676](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1676) · [1.7 L1676](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1676)
+`private static bool HasUnregisteredPrimaryEquipment(Pawn pawn)` · [1.6 L1679](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1679) · [1.7 L1679](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1679)
 
 - **역할** 주무기 외에 미등록된 주 장비가 더 장착되어 있는지 확인합니다.
 - **패치 선언** `HarmonyPatch(typeof(Pawn), nameof(Pawn.SpawnSetup))`
@@ -39558,7 +41249,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 085. JobDriver_RimKataEquipSecondary.TryMakePreToilReservations
 
-`public override bool TryMakePreToilReservations(bool errorOnFailed)` · [1.6 L1698](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1698) · [1.7 L1698](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1698)
+`public override bool TryMakePreToilReservations(bool errorOnFailed)` · [1.6 L1701](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1701) · [1.7 L1701](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1701)
 
 - **역할** 보조 무기 장착 작업의 대상 무기 한 개를 예약합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -39568,7 +41259,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 086. JobDriver_RimKataEquipSecondary.ExposeData
 
-`public override void ExposeData()` · [1.6 L1703](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1703) · [1.7 L1703](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1703)
+`public override void ExposeData()` · [1.6 L1706](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1706) · [1.7 L1706](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1706)
 
 - **역할** 보조 무기 장착 작업의 장착 완료 상태를 저장·복원합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -39578,7 +41269,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 087. JobDriver_RimKataEquipSecondary.MakeNewToils
 
-`protected override IEnumerable<Toil> MakeNewToils()` · [1.6 L1709](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1709) · [1.7 L1709](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1709)
+`protected override IEnumerable<Toil> MakeNewToils()` · [1.6 L1712](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1712) · [1.7 L1712](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1712)
 
 - **역할** 대상 무기로 이동하고 손 결손·장착 자격을 재검사하여 보조 장착을 수행하는 작업 단계를 만듭니다. 실제 장착 성공 직후 무기 Def의 상호작용 소리를 해당 폰 위치에서 한 번 재생합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -39589,7 +41280,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 088. FloatMenuOptionProvider_RimKataEquipSecondary.SelectedPawnValid
 
-`public override bool SelectedPawnValid(Pawn pawn, FloatMenuContext context)` · [1.6 L1780](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1780) · [1.7 L1780](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1780)
+`public override bool SelectedPawnValid(Pawn pawn, FloatMenuContext context)` · [1.6 L1783](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1783) · [1.7 L1783](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1783)
 
 - **역할** 부 무기 장착 메뉴에서 변이체는 직접 허용하고 나머지 폰은 기본 선택 검사를 적용합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -39599,7 +41290,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 089. FloatMenuOptionProvider_RimKataEquipSecondary.GetSingleOptionFor
 
-`protected override FloatMenuOption GetSingleOptionFor(Thing clickedThing, FloatMenuContext context)` · [1.6 L1787](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1787) · [1.7 L1787](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1787)
+`protected override FloatMenuOption GetSingleOptionFor(Thing clickedThing, FloatMenuContext context)` · [1.6 L1790](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1790) · [1.7 L1790](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1790)
 
 - **역할** 보조 무기 장착 메뉴를 만들고 손 결손 비활성화·인격 무기 확인·장착 작업 발급을 연결합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -39611,7 +41302,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 090. FloatMenuOptionProvider_RimKataDropSecondary.SelectedPawnValid
 
-`public override bool SelectedPawnValid(Pawn pawn, FloatMenuContext context)` · [1.6 L1868](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1868) · [1.7 L1868](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1868)
+`public override bool SelectedPawnValid(Pawn pawn, FloatMenuContext context)` · [1.6 L1871](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1871) · [1.7 L1871](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1871)
 
 - **역할** 부 무기 내려놓기 메뉴에서 변이체를 허용하고 나머지 폰은 기본 선택 검사를 적용합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -39621,7 +41312,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 091. FloatMenuOptionProvider_RimKataDropSecondary.AppliesInt
 
-`protected override bool AppliesInt(FloatMenuContext context)` · [1.6 L1875](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1875) · [1.7 L1875](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1875)
+`protected override bool AppliesInt(FloatMenuContext context)` · [1.6 L1878](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1878) · [1.7 L1878](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1878)
 
 - **역할** 선택된 폰에게 보조 무기가 있을 때 보조 무기 내려놓기 메뉴를 활성화합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -39631,7 +41322,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 092. FloatMenuOptionProvider_RimKataDropSecondary.GetSingleOptionFor
 
-`protected override FloatMenuOption GetSingleOptionFor(Pawn clickedPawn, FloatMenuContext context)` · [1.6 L1882](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1882) · [1.7 L1882](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1882)
+`protected override FloatMenuOption GetSingleOptionFor(Pawn clickedPawn, FloatMenuContext context)` · [1.6 L1885](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1885) · [1.7 L1885](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1885)
 
 - **역할** 선택 폰의 보조 무기 내려놓기 메뉴를 만들고 퀘스트 장비 제한과 실제 장비 일치를 확인합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -39642,7 +41333,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 093. Patch_PawnEquipmentTracker_RimKataMakeRoom.HasPendingReplacement
 
-`internal static bool HasPendingReplacement(Pawn_EquipmentTracker tracker, ThingWithComps secondary)` · [1.6 L1930](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1930) · [1.7 L1930](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1930)
+`internal static bool HasPendingReplacement(Pawn_EquipmentTracker tracker, ThingWithComps secondary)` · [1.6 L1933](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1933) · [1.7 L1933](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1933)
 
 - **역할** 같은 틱의 주무기 교체 예약이 지정 보조 무기를 보존하는지 확인합니다.
 - **패치 선언** `HarmonyPatch`
@@ -39653,7 +41344,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 094. Patch_PawnEquipmentTracker_RimKataMakeRoom.TargetMethod
 
-`public static MethodBase TargetMethod()` · [1.6 L1937](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1937) · [1.7 L1937](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1937)
+`public static MethodBase TargetMethod()` · [1.6 L1940](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1940) · [1.7 L1940](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1940)
 
 - **역할** 장비 공간 확보의 참조 반환 인자 오버로드를 Harmony 패치 대상으로 선택합니다.
 - **패치 선언** `HarmonyPatch`
@@ -39664,7 +41355,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 095. Patch_PawnEquipmentTracker_RimKataMakeRoom.Prefix
 
-`public static bool Prefix(Pawn_EquipmentTracker __instance, Pawn ___pawn, ThingWithComps eq, ref ThingWithComps __1)` · [1.6 L1949](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1949) · [1.7 L1949](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1949)
+`public static bool Prefix(Pawn_EquipmentTracker __instance, Pawn ___pawn, ThingWithComps eq, ref ThingWithComps __1)` · [1.6 L1952](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:1952) · [1.7 L1952](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:1952)
 
 - **역할** 새 주 무기의 허용과 유효 그립을 검사해 기존 장비를 내려놓거나 교체 중 부 무기 보존을 예약합니다.
 - **패치 선언** `HarmonyPatch`
@@ -39676,7 +41367,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 096. Patch_PawnEquipmentTracker_RimKataMakeRoom.TryConsumePending
 
-`public static bool TryConsumePending(Pawn_EquipmentTracker tracker, ThingWithComps incoming, out ThingWithComps secondary)` · [1.6 L2004](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2004) · [1.7 L2004](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2004)
+`public static bool TryConsumePending(Pawn_EquipmentTracker tracker, ThingWithComps incoming, out ThingWithComps secondary)` · [1.6 L2007](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2007) · [1.7 L2007](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2007)
 
 - **역할** 같은 틱에 예상 무기가 추가될 때 주무기 교체 중 보조 무기 보존 예약을 소비합니다.
 - **패치 선언** `HarmonyPatch`
@@ -39687,7 +41378,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 097. Patch_PawnEquipmentTracker_RimKataMakeRoom.DropEnabledWeaponsToSides
 
-`private static void DropEnabledWeaponsToSides(Pawn pawn, Pawn_EquipmentTracker tracker, ThingWithComps primary, ThingWithComps secondary, out ThingWithComps droppedPrimary)` · [1.6 L2026](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2026) · [1.7 L2026](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2026)
+`private static void DropEnabledWeaponsToSides(Pawn pawn, Pawn_EquipmentTracker tracker, ThingWithComps primary, ThingWithComps secondary, out ThingWithComps droppedPrimary)` · [1.6 L2029](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2029) · [1.7 L2029](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2029)
 
 - **역할** 주·보조 무기를 폰의 서로 다른 측면 셀에 떨어뜨립니다.
 - **패치 선언** `HarmonyPatch`
@@ -39698,7 +41389,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 098. Patch_PawnEquipmentTracker_RimKataMakeRoom.TryDropAtSide
 
-`private static bool TryDropAtSide(Pawn pawn, Pawn_EquipmentTracker tracker, ThingWithComps equipment, out ThingWithComps dropped, IntVec3 preferred, IntVec3 opposite, bool forbidDropped)` · [1.6 L2044](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2044) · [1.7 L2044](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2044)
+`private static bool TryDropAtSide(Pawn pawn, Pawn_EquipmentTracker tracker, ThingWithComps equipment, out ThingWithComps dropped, IntVec3 preferred, IntVec3 opposite, bool forbidDropped)` · [1.6 L2047](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2047) · [1.7 L2047](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2047)
 
 - **역할** 선호 측면·반대 측면·폰 위치 순으로 장비를 떨어뜨립니다.
 - **패치 선언** `HarmonyPatch`
@@ -39710,7 +41401,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 099. Patch_PawnEquipmentTracker_RimKataMakeRoom.TryDropExactly
 
-`private static bool TryDropExactly(Pawn pawn, Pawn_EquipmentTracker tracker, ThingWithComps equipment, IntVec3 cell, out ThingWithComps dropped, bool forbidDropped)` · [1.6 L2061](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2061) · [1.7 L2061](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2061)
+`private static bool TryDropExactly(Pawn pawn, Pawn_EquipmentTracker tracker, ThingWithComps equipment, IntVec3 cell, out ThingWithComps dropped, bool forbidDropped)` · [1.6 L2064](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2064) · [1.7 L2064](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2064)
 
 - **역할** 지정 셀에만 장비 내려놓기를 시도하고 금지 상태를 설정합니다.
 - **패치 선언** `HarmonyPatch`
@@ -39721,7 +41412,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 100. Patch_PawnEquipmentTracker_RimKataSecondaryGizmo.Postfix
 
-`public static void Postfix(Pawn ___pawn, ref IEnumerable<Gizmo> __result)` · [1.6 L2091](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2091) · [1.7 L2091](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2091)
+`public static void Postfix(Pawn ___pawn, ref IEnumerable<Gizmo> __result)` · [1.6 L2094](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2094) · [1.7 L2094](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2094)
 
 - **역할** 자격 폰의 부 무기 기즈모를 정리하고 통합 명령 대상인 일반 소집 폰은 주 무기 공격 명령을 숨깁니다.
 - **패치 선언** `HarmonyPatch(typeof(Pawn_EquipmentTracker), nameof(Pawn_EquipmentTracker.GetGizmos))`
@@ -39732,9 +41423,9 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 101. Patch_PawnEquipmentTracker_RimKataSecondaryGizmo.AppendSecondaryEquipmentGizmos
 
-`private static IEnumerable<Gizmo> AppendSecondaryEquipmentGizmos(Pawn pawn, ThingWithComps secondary, IEnumerable<Gizmo> original)` · [1.6 L2122](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2122) · [1.7 L2122](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2122)
+`private static IEnumerable<Gizmo> AppendSecondaryEquipmentGizmos(Pawn pawn, ThingWithComps secondary, IEnumerable<Gizmo> original)` · [1.6 L2125](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2125) · [1.7 L2125](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2125)
 
-- **역할** 실제 부 무기의 추가 기즈모 중 원래 목록과 중복되지 않는 항목만 부 슬롯 표기를 붙여 덧붙입니다.
+- **역할** 실제 부 무기의 `CompEquippable.CompGetEquippedGizmosExtra()`를 한 번 열거합니다. 기존 목록과 같은 기즈모 객체는 건너뛰고 새 항목만 부 슬롯으로 표시합니다. 외부 모드가 폰에 직접 추가한 게이지의 생성은 해당 호환 패치가 담당합니다.
 - **패치 선언** `HarmonyPatch(typeof(Pawn_EquipmentTracker), nameof(Pawn_EquipmentTracker.GetGizmos))`
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
 - **내부 호출** [RimKataSecondaryEquipmentGizmos.RestoreIfChanged(Verse.Gizmo, Verse.ThingWithComps)](#m-4106) · [RimKataSecondaryEquipmentGizmos.Mark(Verse.Gizmo, Verse.ThingWithComps)](#m-4105)
@@ -39744,7 +41435,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 102. Patch_PawnEquipmentTracker_RimKataSecondaryGizmo.HidePrimaryWeaponAttackGizmos
 
-`private static IEnumerable<Gizmo> HidePrimaryWeaponAttackGizmos(ThingWithComps primary, IEnumerable<Gizmo> gizmos)` · [1.6 L2148](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2148) · [1.7 L2148](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2148)
+`private static IEnumerable<Gizmo> HidePrimaryWeaponAttackGizmos(ThingWithComps primary, IEnumerable<Gizmo> gizmos)` · [1.6 L2151](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2151) · [1.7 L2151](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2151)
 
 - **역할** 지정된 주 무기에서 나온 표적 지정 명령만 제외하고 나머지 기즈모를 원래 순서대로 전달합니다.
 - **패치 선언** `HarmonyPatch(typeof(Pawn_EquipmentTracker), nameof(Pawn_EquipmentTracker.GetGizmos))`
@@ -39755,7 +41446,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 103. Patch_PawnEquipmentTracker_RimKataSecondaryGizmo.MarkSecondaryWeaponGizmos
 
-`private static IEnumerable<Gizmo> MarkSecondaryWeaponGizmos(Pawn pawn, ThingWithComps secondary, IEnumerable<Gizmo> gizmos)` · [1.6 L2164](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2164) · [1.7 L2164](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2164)
+`private static IEnumerable<Gizmo> MarkSecondaryWeaponGizmos(Pawn pawn, ThingWithComps secondary, IEnumerable<Gizmo> gizmos)` · [1.6 L2167](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2167) · [1.7 L2167](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2167)
 
 - **역할** 통합 공격 명령 사용 시 중복 무기 명령을 숨기고 그 외에는 보조 명령 이름·비징집 제한·순서를 조정합니다.
 - **패치 선언** `HarmonyPatch(typeof(Pawn_EquipmentTracker), nameof(Pawn_EquipmentTracker.GetGizmos))`
@@ -39767,7 +41458,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 104. Patch_CommandVerbTarget_RimKataSecondarySwap.Prefix
 
-`public static bool Prefix(Command_VerbTarget __instance)` · [1.6 L2309](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2309) · [1.7 L2309](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2309)
+`public static bool Prefix(Command_VerbTarget __instance)` · [1.6 L2312](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2312) · [1.7 L2312](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2312)
 
 - **역할** 보조 무기 명령의 기본 입력을 가로채 전용 메뉴가 처리하도록 합니다.
 - **패치 선언** `HarmonyPatch(typeof(Command_VerbTarget), nameof(Command_VerbTarget.ProcessInput))`
@@ -39778,7 +41469,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 105. Patch_CommandVerbTarget_RimKataSecondarySwap.IsRimKataSecondaryCommand
 
-`public static bool IsRimKataSecondaryCommand(Command_VerbTarget command)` · [1.6 L2316](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2316) · [1.7 L2316](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2316)
+`public static bool IsRimKataSecondaryCommand(Command_VerbTarget command)` · [1.6 L2319](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2319) · [1.7 L2319](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2319)
 
 - **역할** 명령이 활성 자격 폰의 유효한 RimKata 보조 무기 명령인지 확인합니다.
 - **패치 선언** `HarmonyPatch(typeof(Command_VerbTarget), nameof(Command_VerbTarget.ProcessInput))`
@@ -39789,7 +41480,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 106. Patch_CommandVerbTarget_RimKataSecondarySwap.IsTaggedRimKataSecondaryCommand
 
-`private static bool IsTaggedRimKataSecondaryCommand(Command_VerbTarget command)` · [1.6 L2325](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2325) · [1.7 L2325](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2325)
+`private static bool IsTaggedRimKataSecondaryCommand(Command_VerbTarget command)` · [1.6 L2328](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2328) · [1.7 L2328](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2328)
 
 - **역할** RimKata 표시와 실제 보조 무기 출처로 보조 명령을 식별합니다.
 - **패치 선언** `HarmonyPatch(typeof(Command_VerbTarget), nameof(Command_VerbTarget.ProcessInput))`
@@ -39800,7 +41491,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 107. Patch_CommandVerbTarget_RimKataSecondarySwap.OpenMenu
 
-`public static void OpenMenu(Command_VerbTarget representative, List<Gizmo> group)` · [1.6 L2339](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2339) · [1.7 L2339](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2339)
+`public static void OpenMenu(Command_VerbTarget representative, List<Gizmo> group)` · [1.6 L2342](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2342) · [1.7 L2342](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2342)
 
 - **역할** 그룹의 보조 무기 명령에서 무기 교환·공격·돌진 메뉴를 구성합니다.
 - **패치 선언** `HarmonyPatch(typeof(Command_VerbTarget), nameof(Command_VerbTarget.ProcessInput))`
@@ -39812,7 +41503,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 108. Patch_CommandVerbTarget_RimKataSecondarySwap.BeginRushTargeting
 
-`private static void BeginRushTargeting(List<Pawn> pawns)` · [1.6 L2462](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2462) · [1.7 L2462](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2462)
+`private static void BeginRushTargeting(List<Pawn> pawns)` · [1.6 L2465](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2465) · [1.7 L2465](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2465)
 
 - **역할** 선택한 폰들의 돌진 명령을 위한 공격 대상 선택을 시작합니다.
 - **패치 선언** `HarmonyPatch(typeof(Command_VerbTarget), nameof(Command_VerbTarget.ProcessInput))`
@@ -39824,7 +41515,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 109. Patch_CommandVerbTarget_RimKataSecondarySwap.ExecuteRushOrders
 
-`private static void ExecuteRushOrders(List<Pawn> pawns, LocalTargetInfo target)` · [1.6 L2480](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2480) · [1.7 L2480](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2480)
+`private static void ExecuteRushOrders(List<Pawn> pawns, LocalTargetInfo target)` · [1.6 L2483](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2483) · [1.7 L2483](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2483)
 
 - **역할** 유효한 플레이어 폰들에 선택 표적의 근접 돌진 명령을 실행하고 실패 사유를 표시합니다.
 - **패치 선언** `HarmonyPatch(typeof(Command_VerbTarget), nameof(Command_VerbTarget.ProcessInput))`
@@ -39837,7 +41528,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 110. Patch_CommandVerbTarget_RimKataSecondarySwap.ReplayAttackCommands
 
-`private static void ReplayAttackCommands(Command_VerbTarget representative, List<Command_VerbTarget> commands)` · [1.6 L2514](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2514) · [1.7 L2514](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2514)
+`private static void ReplayAttackCommands(Command_VerbTarget representative, List<Command_VerbTarget> commands)` · [1.6 L2517](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2517) · [1.7 L2517](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2517)
 
 - **역할** 보조 무기 명령들의 원래 공격 입력을 재실행한 뒤 단일 근접 명령 연결을 준비합니다.
 - **패치 선언** `HarmonyPatch(typeof(Command_VerbTarget), nameof(Command_VerbTarget.ProcessInput))`
@@ -39849,7 +41540,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 111. Patch_CommandVerbTarget_RimKataSecondarySwap.ArmPendingMeleeAttack
 
-`private static void ArmPendingMeleeAttack(List<Command_VerbTarget> commands)` · [1.6 L2549](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2549) · [1.7 L2549](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2549)
+`private static void ArmPendingMeleeAttack(List<Command_VerbTarget> commands)` · [1.6 L2552](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2552) · [1.7 L2552](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2552)
 
 - **역할** 단일 비징집 폰의 보조 근접 무기에서 시작된 표적 선택을 임시 기록합니다.
 - **패치 선언** `HarmonyPatch(typeof(Command_VerbTarget), nameof(Command_VerbTarget.ProcessInput))`
@@ -39860,7 +41551,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 112. Patch_CommandVerbTarget_RimKataSecondarySwap.TryConsumePendingMeleeAttack
 
-`internal static bool TryConsumePendingMeleeAttack(Pawn pawn, Job job, out Verb verb)` · [1.6 L2593](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2593) · [1.7 L2593](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2593)
+`internal static bool TryConsumePendingMeleeAttack(Pawn pawn, Job job, out Verb verb)` · [1.6 L2596](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2596) · [1.7 L2596](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2596)
 
 - **역할** 현재 표적 선택과 강제 근접 공격 작업이 일치하면 보조 근접 Verb 예약을 한 번 소비합니다.
 - **패치 선언** `HarmonyPatch(typeof(Command_VerbTarget), nameof(Command_VerbTarget.ProcessInput))`
@@ -39871,7 +41562,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 113. Patch_CommandVerbTarget_RimKataSecondarySwap.ClearPendingMeleeAttack
 
-`internal static void ClearPendingMeleeAttack()` · [1.6 L2625](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2625) · [1.7 L2625](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2625)
+`internal static void ClearPendingMeleeAttack()` · [1.6 L2628](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2628) · [1.7 L2628](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2628)
 
 - **역할** 보조 근접 명령의 임시 폰·Verb·표적 선택 참조를 비웁니다.
 - **패치 선언** `HarmonyPatch(typeof(Command_VerbTarget), nameof(Command_VerbTarget.ProcessInput))`
@@ -39882,7 +41573,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 114. Patch_Targeter_BeginTargeting_RimKataSecondaryMelee.TargetMethods
 
-`public static IEnumerable<MethodBase> TargetMethods()` · [1.6 L2636](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2636) · [1.7 L2636](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2636)
+`public static IEnumerable<MethodBase> TargetMethods()` · [1.6 L2639](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2639) · [1.7 L2639](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2639)
 
 - **역할** Targeter의 모든 표적 선택 시작 오버로드를 Harmony 패치 대상으로 열거합니다.
 - **패치 선언** `HarmonyPatch`
@@ -39893,7 +41584,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 115. Patch_Targeter_BeginTargeting_RimKataSecondaryMelee.Prefix
 
-`public static void Prefix()` · [1.6 L2651](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2651) · [1.7 L2651](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2651)
+`public static void Prefix()` · [1.6 L2654](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2654) · [1.7 L2654](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2654)
 
 - **역할** 새 표적 선택을 시작하기 전에 이전 보조 근접 명령 예약을 비웁니다.
 - **패치 선언** `HarmonyPatch`
@@ -39904,7 +41595,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 116. Patch_Targeter_StopTargeting_RimKataSecondaryMelee.Postfix
 
-`public static void Postfix()` · [1.6 L2661](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2661) · [1.7 L2661](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2661)
+`public static void Postfix()` · [1.6 L2664](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2664) · [1.7 L2664](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2664)
 
 - **역할** 표적 선택 종료 후 보조 근접 명령 예약을 비웁니다.
 - **패치 선언** `HarmonyPatch(typeof(Targeter), nameof(Targeter.StopTargeting))`
@@ -39915,7 +41606,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 117. Patch_Gizmo_RimKataSecondaryMenu.Postfix
 
-`public static void Postfix(Gizmo __instance, List<Gizmo> group)` · [1.6 L2671](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2671) · [1.7 L2671](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2671)
+`public static void Postfix(Gizmo __instance, List<Gizmo> group)` · [1.6 L2674](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2674) · [1.7 L2674](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2674)
 
 - **역할** 그룹 Gizmo 상호작용 뒤 보조 무기 명령의 전용 메뉴를 엽니다.
 - **패치 선언** `HarmonyPatch(typeof(Gizmo), nameof(Gizmo.ProcessGroupInput))`
@@ -39926,7 +41617,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 118. Patch_CommandVerbTarget_RimKataSecondaryGrouping.Postfix
 
-`public static void Postfix(Command_VerbTarget __instance, Gizmo other, ref bool __result)` · [1.6 L2687](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2687) · [1.7 L2687](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2687)
+`public static void Postfix(Command_VerbTarget __instance, Gizmo other, ref bool __result)` · [1.6 L2690](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2690) · [1.7 L2690](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2690)
 
 - **역할** 기본적으로 묶이는 무기 명령이라도 주무기와 보조 무기 명령은 별도 그룹으로 유지합니다.
 - **패치 선언** `HarmonyPatch(typeof(Command_VerbTarget), nameof(Command_VerbTarget.GroupsWith))`
@@ -39937,7 +41628,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 119. Patch_CommandVerbTarget_RimKataSecondaryGrouping.IsSecondaryCommand
 
-`private static bool IsSecondaryCommand(Command_VerbTarget command)` · [1.6 L2703](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2703) · [1.7 L2703](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2703)
+`private static bool IsSecondaryCommand(Command_VerbTarget command)` · [1.6 L2706](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2706) · [1.7 L2706](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2706)
 
 - **역할** 명령의 Verb가 폰의 보조 무기에서 나온 것인지 확인합니다.
 - **패치 선언** `HarmonyPatch(typeof(Command_VerbTarget), nameof(Command_VerbTarget.GroupsWith))`
@@ -39948,7 +41639,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 120. Patch_PawnAttackGizmoUtility_RimKataMeleeAttackGizmo.Prefix
 
-`public static bool Prefix(Pawn pawn, ref bool __result, out bool? __state)` · [1.6 L2714](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2714) · [1.7 L2714](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2714)
+`public static bool Prefix(Pawn pawn, ref bool __result, out bool? __state)` · [1.6 L2717](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2717) · [1.7 L2717](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2717)
 
 - **역할** 소집 자격자의 돌진 기능이 활성화돼 있으면 공격 가능 여부를 저장하고 가능할 때만 기본 판정을 생략합니다.
 - **패치 선언** `HarmonyPatch(typeof(PawnAttackGizmoUtility), "ShouldUseMeleeAttackGizmo")`
@@ -39959,7 +41650,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 121. Patch_PawnAttackGizmoUtility_RimKataMeleeAttackGizmo.Postfix
 
-`public static void Postfix(Pawn pawn, ref bool __result, bool? __state)` · [1.6 L2740](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2740) · [1.7 L2740](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2740)
+`public static void Postfix(Pawn pawn, ref bool __result, bool? __state)` · [1.6 L2743](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2743) · [1.7 L2743](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2743)
 
 - **역할** 소집한 자격 폰의 공격 가능 여부를 전달받거나 값이 없을 때 다시 확인해 근접 명령을 허용합니다.
 - **패치 선언** `HarmonyPatch(typeof(PawnAttackGizmoUtility), "ShouldUseMeleeAttackGizmo")`
@@ -39970,7 +41661,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 122. RimKataMultiSelectAttackGizmoUtility.ShouldUseUnifiedAttackGizmo
 
-`public static bool ShouldUseUnifiedAttackGizmo()` · [1.6 L2788](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2788) · [1.7 L2788](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2788)
+`public static bool ShouldUseUnifiedAttackGizmo()` · [1.6 L2791](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2791) · [1.7 L2791](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2791)
 
 - **역할** 여러 대상 선택 시 보조 무기를 포함한 통합 공격 Gizmo가 필요한지 확인합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -39980,7 +41671,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 123. RimKataMultiSelectAttackGizmoUtility.GetSelectedAttackGizmoFacts
 
-`internal static SelectedAttackGizmoFacts GetSelectedAttackGizmoFacts()` · [1.6 L2801](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2801) · [1.7 L2801](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2801)
+`internal static SelectedAttackGizmoFacts GetSelectedAttackGizmoFacts()` · [1.6 L2804](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2804) · [1.7 L2804](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2804)
 
 - **역할** 선택 목록 참조·개수·첫 항목·마지막 항목과 프레임·이벤트 유형이 같으면 통합 명령 판정 자료를 재사용합니다.
 - **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
@@ -39992,7 +41683,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 124. RimKataMultiSelectAttackGizmoUtility.BuildSelectedAttackGizmoFacts
 
-`private static SelectedAttackGizmoFacts BuildSelectedAttackGizmoFacts(List<object> selected)` · [1.6 L2834](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2834) · [1.7 L2834](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2834)
+`private static SelectedAttackGizmoFacts BuildSelectedAttackGizmoFacts(List<object> selected)` · [1.6 L2837](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2837) · [1.7 L2837](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2837)
 
 - **역할** 선택한 플레이어 폰을 한 번 훑어 통합 공격 명령과 자동 범위·원거리 부 무기·난사 표시 조건을 모읍니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -40002,7 +41693,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 125. Patch_PawnAttackGizmoUtility_RimKataSquadAttack.Postfix
 
-`public static void Postfix(ref bool __result)` · [1.6 L2920](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2920) · [1.7 L2920](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2920)
+`public static void Postfix(ref bool __result)` · [1.6 L2923](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2923) · [1.7 L2923](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2923)
 
 - **역할** 다중 선택에 유효 보조 무기가 있거나 공격 가능한 자격자와 원거리 주 무기의 일반 폰이 함께 있으면 통합 분대 공격 Gizmo를 허용합니다. 바닐라가 이미 통합 명령을 허용했다면 그대로 유지합니다.
 - **패치 선언** `HarmonyPatch(typeof(PawnAttackGizmoUtility), "ShouldUseSquadAttackGizmo")`
@@ -40013,7 +41704,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 126. Patch_PawnAttackGizmoUtility_RimKataRangedWeapon.Postfix
 
-`public static void Postfix(ref bool __result)` · [1.6 L2934](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2934) · [1.7 L2934](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2934)
+`public static void Postfix(ref bool __result)` · [1.6 L2937](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2937) · [1.7 L2937](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2937)
 
 - **역할** 바닐라 원거리 무기 존재 결과가 false일 때만 동일 GUI 이벤트의 공용 선택 판정에서 원거리 부무기 존재 여부를 재사용합니다. 폰별 전체 선택 재순회와 직접 Registry 조회를 제거하며 비소집 부무기 메뉴 지원을 유지합니다.
 - **패치 선언** `HarmonyPatch(typeof(PawnAttackGizmoUtility), "AtLeastOneSelectedPlayerPawnHasRangedWeapon")`
@@ -40024,7 +41715,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 127. Patch_PawnEquipmentTracker_RimKataRestoreSecondary.Prefix
 
-`public static bool Prefix(Pawn_EquipmentTracker __instance, Pawn ___pawn, ThingWithComps newEq, out bool __state)` · [1.6 L2949](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2949) · [1.7 L2949](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2949)
+`public static bool Prefix(Pawn_EquipmentTracker __instance, Pawn ___pawn, ThingWithComps newEq, out bool __state)` · [1.6 L2952](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:2952) · [1.7 L2952](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:2952)
 
 - **역할** 주 무기 회수·교체 시 기존 부 무기의 보존 여부를 검사해 삽입 순서를 정하거나 수납·드롭을 처리합니다.
 - **패치 선언** `HarmonyPatch(typeof(Pawn_EquipmentTracker), nameof(Pawn_EquipmentTracker.AddEquipment))`
@@ -40035,7 +41726,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 128. Patch_PawnEquipmentTracker_RimKataRestoreSecondary.Postfix
 
-`public static void Postfix(Pawn_EquipmentTracker __instance, Pawn ___pawn, ThingWithComps newEq, bool __state)` · [1.6 L3054](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3054) · [1.7 L3054](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3054)
+`public static void Postfix(Pawn_EquipmentTracker __instance, Pawn ___pawn, ThingWithComps newEq, bool __state)` · [1.6 L3057](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3057) · [1.7 L3057](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3057)
 
 - **역할** 예상 자동 회수 주무기가 실제 장착되면 보조 무기 복구 단계를 진행합니다.
 - **패치 선언** `HarmonyPatch(typeof(Pawn_EquipmentTracker), nameof(Pawn_EquipmentTracker.AddEquipment))`
@@ -40046,7 +41737,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 129. Patch_PawnEquipmentTracker_RimKataRestoreSecondary.TryInsertPrimaryBeforeSecondary
 
-`private static bool TryInsertPrimaryBeforeSecondary(Pawn_EquipmentTracker tracker, Pawn pawn, ThingWithComps incoming, ThingWithComps secondary)` · [1.6 L3067](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3067) · [1.7 L3067](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3067)
+`private static bool TryInsertPrimaryBeforeSecondary(Pawn_EquipmentTracker tracker, Pawn pawn, ThingWithComps incoming, ThingWithComps secondary)` · [1.6 L3070](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3070) · [1.7 L3070](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3070)
 
 - **역할** 새 주무기를 기존 보조 무기 앞에 삽입하고 보조 등록·장비 상태를 복원합니다.
 - **패치 선언** `HarmonyPatch(typeof(Pawn_EquipmentTracker), nameof(Pawn_EquipmentTracker.AddEquipment))`
@@ -40058,7 +41749,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 130. Patch_PawnEquipmentTracker_RimKataRestoreSecondary.CompleteExternalPrimaryReplacement
 
-`internal static void CompleteExternalPrimaryReplacement(Pawn_EquipmentTracker tracker, Pawn pawn, ThingWithComps incoming, ThingWithComps secondary, bool alreadyAdded = false)` · [1.6 L3102](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3102) · [1.7 L3102](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3102)
+`internal static void CompleteExternalPrimaryReplacement(Pawn_EquipmentTracker tracker, Pawn pawn, ThingWithComps incoming, ThingWithComps secondary, bool alreadyAdded = false)` · [1.6 L3105](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3105) · [1.7 L3105](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3105)
 
 - **역할** Simple Sidearms에 주 무기 교체 시작과 종료를 알리고 실제 슬롯 정렬·복구 처리를 위임합니다.
 - **패치 선언** `HarmonyPatch(typeof(Pawn_EquipmentTracker), nameof(Pawn_EquipmentTracker.AddEquipment))`
@@ -40069,7 +41760,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 131. Patch_PawnEquipmentTracker_RimKataRestoreSecondary.CompleteExternalPrimaryReplacementCore
 
-`private static void CompleteExternalPrimaryReplacementCore(Pawn_EquipmentTracker tracker, Pawn pawn, ThingWithComps incoming, ThingWithComps secondary, bool alreadyAdded)` · [1.6 L3111](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3111) · [1.7 L3111](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3111)
+`private static void CompleteExternalPrimaryReplacementCore(Pawn_EquipmentTracker tracker, Pawn pawn, ThingWithComps incoming, ThingWithComps secondary, bool alreadyAdded)` · [1.6 L3114](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3114) · [1.7 L3114](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3114)
 
 - **역할** 새 주 무기를 앞에 배치하고 기존 부 무기의 재등록·수납·드롭이 불가능하면 교체를 되돌립니다.
 - **패치 선언** `HarmonyPatch(typeof(Pawn_EquipmentTracker), nameof(Pawn_EquipmentTracker.AddEquipment))`
@@ -40081,7 +41772,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 132. Patch_PawnEquipmentTracker_RimKataRestoreSecondary.RestoreUnheldIncoming
 
-`private static void RestoreUnheldIncoming(Pawn pawn, ThingWithComps incoming)` · [1.6 L3166](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3166) · [1.7 L3166](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3166)
+`private static void RestoreUnheldIncoming(Pawn pawn, ThingWithComps incoming)` · [1.6 L3169](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3169) · [1.7 L3169](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3169)
 
 - **역할** 소유자가 없는 장착 실패 무기를 소지품 또는 폰 근처에 되돌립니다.
 - **패치 선언** `HarmonyPatch(typeof(Pawn_EquipmentTracker), nameof(Pawn_EquipmentTracker.AddEquipment))`
@@ -40092,7 +41783,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 133. Patch_PawnEquipmentTracker_RimKataRestoreSecondary.MovePromotedSecondaryOut
 
-`private static void MovePromotedSecondaryOut(Pawn_EquipmentTracker tracker, Pawn pawn, ThingWithComps secondary, bool forbidDropped)` · [1.6 L3171](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3171) · [1.7 L3171](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3171)
+`private static void MovePromotedSecondaryOut(Pawn_EquipmentTracker tracker, Pawn pawn, ThingWithComps secondary, bool forbidDropped)` · [1.6 L3174](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3174) · [1.7 L3174](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3174)
 
 - **역할** 주무기 위치로 승격된 보조 무기를 지정 금지 상태로 떨어뜨립니다.
 - **패치 선언** `HarmonyPatch(typeof(Pawn_EquipmentTracker), nameof(Pawn_EquipmentTracker.AddEquipment))`
@@ -40103,7 +41794,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 134. Patch_DebugToolsPawns_RimKataSecondaryWeapon.HasActivePrimaryReplacement
 
-`internal static bool HasActivePrimaryReplacement(Pawn_EquipmentTracker tracker)` · [1.6 L3198](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3198) · [1.7 L3198](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3198)
+`internal static bool HasActivePrimaryReplacement(Pawn_EquipmentTracker tracker)` · [1.6 L3201](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3201) · [1.7 L3201](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3201)
 
 - **역할** 개발자 도구가 해당 장비 추적기의 주무기를 교체 중인지 확인합니다.
 - **패치 선언** `HarmonyPatch`
@@ -40114,7 +41805,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 135. Patch_DebugToolsPawns_RimKataSecondaryWeapon.TargetMethod
 
-`public static MethodBase TargetMethod()` · [1.6 L3203](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3203) · [1.7 L3203](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3203)
+`public static MethodBase TargetMethod()` · [1.6 L3206](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3206) · [1.7 L3206](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3206)
 
 - **역할** 개발자 도구의 주무기 지정 메뉴 생성 메서드를 패치 대상으로 선택합니다.
 - **패치 선언** `HarmonyPatch`
@@ -40125,7 +41816,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 136. Patch_DebugToolsPawns_RimKataSecondaryWeapon.Postfix
 
-`public static void Postfix(Pawn pawn, List<DebugMenuOption> __result)` · [1.6 L3208](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3208) · [1.7 L3208](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3208)
+`public static void Postfix(Pawn pawn, List<DebugMenuOption> __result)` · [1.6 L3211](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3211) · [1.7 L3211](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3211)
 
 - **역할** 개발자 주무기 메뉴에 보조 무기 보존 처리를 감싸고 보조 무기 선택 메뉴를 추가합니다.
 - **패치 선언** `HarmonyPatch`
@@ -40137,7 +41828,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 137. Patch_DebugToolsPawns_RimKataSecondaryWeapon.TryGetActivePrimaryReplacement
 
-`public static bool TryGetActivePrimaryReplacement(Pawn_EquipmentTracker tracker, Pawn pawn, ThingWithComps incoming, out ThingWithComps secondary)` · [1.6 L3241](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3241) · [1.7 L3241](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3241)
+`public static bool TryGetActivePrimaryReplacement(Pawn_EquipmentTracker tracker, Pawn pawn, ThingWithComps incoming, out ThingWithComps secondary)` · [1.6 L3244](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3244) · [1.7 L3244](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3244)
 
 - **역할** 개발자 주무기 교체 문맥에서 유지 중인 보조 무기를 검증하여 반환합니다.
 - **패치 선언** `HarmonyPatch`
@@ -40148,7 +41839,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 138. Patch_DebugToolsPawns_RimKataSecondaryWeapon.WrapPrimaryWeaponOption
 
-`private static Action WrapPrimaryWeaponOption(Pawn pawn, Action original)` · [1.6 L3264](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3264) · [1.7 L3264](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3264)
+`private static Action WrapPrimaryWeaponOption(Pawn pawn, Action original)` · [1.6 L3267](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3267) · [1.7 L3267](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3267)
 
 - **역할** 개발자 주무기 교체 작업 동안 기존 보조 무기 참조를 보존하는 실행 범위를 만듭니다.
 - **패치 선언** `HarmonyPatch`
@@ -40160,7 +41851,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 139. Patch_DebugToolsPawns_RimKataSecondaryWeapon.SecondaryWeaponOptions
 
-`private static List<DebugMenuOption> SecondaryWeaponOptions(Pawn pawn)` · [1.6 L3298](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3298) · [1.7 L3298](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3298)
+`private static List<DebugMenuOption> SecondaryWeaponOptions(Pawn pawn)` · [1.6 L3301](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3301) · [1.7 L3301](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3301)
 
 - **역할** 해당 폰이 한손으로 쓸 수 있는 허용 무기를 이름순으로 정렬해 개발자 부 슬롯 메뉴를 구성합니다.
 - **패치 선언** `HarmonyPatch`
@@ -40173,7 +41864,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 140. Patch_DebugToolsPawns_RimKataSecondaryWeapon.EquipSecondary
 
-`private static void EquipSecondary(Pawn pawn, ThingDef weaponDef)` · [1.6 L3318](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3318) · [1.7 L3318](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3318)
+`private static void EquipSecondary(Pawn pawn, ThingDef weaponDef)` · [1.6 L3321](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3321) · [1.7 L3321](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3321)
 
 - **역할** 폰의 유효 그립과 허용 여부를 확인해 개발자 메뉴에서 선택한 무기를 생성하고 부 슬롯을 교체합니다.
 - **패치 선언** `HarmonyPatch`
@@ -40185,7 +41876,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 141. Patch_PawnDraftController_RimKataFireAtWill.Postfix
 
-`public static void Postfix(Pawn_DraftController __instance, ref IEnumerable<Gizmo> __result)` · [1.6 L3336](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3336) · [1.7 L3336](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3336)
+`public static void Postfix(Pawn_DraftController __instance, ref IEnumerable<Gizmo> __result)` · [1.6 L3339](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3339) · [1.7 L3339](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3339)
 
 - **역할** 주무기는 근접이고 보조 무기는 원거리인 징집 자격 폰에게 자유 사격 Gizmo를 추가합니다.
 - **패치 선언** `HarmonyPatch(typeof(Pawn_DraftController), "GetGizmos")`
@@ -40196,7 +41887,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 ### 142. Patch_PawnDraftController_RimKataFireAtWill.AppendFireAtWillGizmo
 
-`private static IEnumerable<Gizmo> AppendFireAtWillGizmo(Pawn_DraftController drafter, IEnumerable<Gizmo> source)` · [1.6 L3374](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3374) · [1.7 L3374](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3374)
+`private static IEnumerable<Gizmo> AppendFireAtWillGizmo(Pawn_DraftController drafter, IEnumerable<Gizmo> source)` · [1.6 L3377](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSecondaryWeapon.cs:3377) · [1.7 L3377](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSecondaryWeapon.cs:3377)
 
 - **역할** 자유 사격 토글을 징집 토글 뒤에 삽입하고 없으면 목록 끝에 붙입니다.
 - **패치 선언** `HarmonyPatch(typeof(Pawn_DraftController), "GetGizmos")`
@@ -40205,7 +41896,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 <a id="file-80"></a>
 
-## 183. RimKataSettings.cs
+## 196. RimKataSettings.cs
 
 공통·프로필 설정 값과 저장·마이그레이션 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSettings.cs) 67개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSettings.cs) 67개 · [목차](#files)
 
@@ -40910,7 +42601,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 <a id="file-81"></a>
 
-## 184. RimKataSettingsDrawer.cs
+## 197. RimKataSettingsDrawer.cs
 
 메인 설정 창의 가변 너비·수치 입력·섹션 표시 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSettingsDrawer.cs) 33개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSettingsDrawer.cs) 33개 · [목차](#files)
 
@@ -41265,7 +42956,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 <a id="file-settings-window-safety"></a>
 
-## 185. RimKataSettingsWindowSafety.cs
+## 198. RimKataSettingsWindowSafety.cs
 
 설정 창 종료·확인 동작의 공통 예외 처리와 안내 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSettingsWindowSafety.cs) 6개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSettingsWindowSafety.cs) 6개 · [목차](#files)
 
@@ -41337,7 +43028,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 <a id="file-82"></a>
 
-## 186. RimKataSharedTargetSearch.cs
+## 199. RimKataSharedTargetSearch.cs
 
 공유 자동 표적 탐색·후보 관리·범위 전환 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSharedTargetSearch.cs) 89개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSharedTargetSearch.cs) 89개 · [목차](#files)
 
@@ -42262,7 +43953,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 <a id="file-146"></a>
 
-## 187. RimKataSidearmInventoryEquip.cs
+## 200. RimKataSidearmInventoryEquip.cs
 
 본인 소지품의 부 슬롯 교체·기존 무기 수납·Persona 확인·실패 복구 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSidearmInventoryEquip.cs) 7개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSidearmInventoryEquip.cs) 7개 · [목차](#files)
 
@@ -42343,7 +44034,7 @@ RunAndGun이 수락한 이동 사격의 조준 시작과 발사 인계 · [1.6](
 
 <a id="file-145"></a>
 
-## 188. RimKataSimpleSidearmsCompat.cs
+## 201. RimKataSimpleSidearmsCompat.cs
 
 Simple Sidearms의 강제 맨손 전환 시 주·부 무기 수납과 복원 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSimpleSidearmsCompat.cs) 11개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSimpleSidearmsCompat.cs) 11개 · [목차](#files)
 
@@ -42470,7 +44161,7 @@ Simple Sidearms의 강제 맨손 전환 시 주·부 무기 수납과 복원 · 
 
 <a id="file-rimkatasimplesidearmsinventory"></a>
 
-## 189. RimKataSimpleSidearmsInventory.cs
+## 202. RimKataSimpleSidearmsInventory.cs
 
 Simple Sidearms의 부 슬롯 예비 무기 수량과 소지품 정리 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSimpleSidearmsInventory.cs) 15개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSimpleSidearmsInventory.cs) 15개 · [목차](#files)
 
@@ -42632,7 +44323,7 @@ Simple Sidearms의 부 슬롯 예비 무기 수량과 소지품 정리 · [1.6](
 
 <a id="file-rimkatasimplesidearmspickup"></a>
 
-## 190. RimKataSimpleSidearmsPickup.cs
+## 203. RimKataSimpleSidearmsPickup.cs
 
 바닥 무기의 부 슬롯용 예비 무기 등록 메뉴와 줍기 작업 연결 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSimpleSidearmsPickup.cs) 23개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSimpleSidearmsPickup.cs) 23개 · [목차](#files)
 
@@ -42884,7 +44575,7 @@ Simple Sidearms의 부 슬롯 예비 무기 수량과 소지품 정리 · [1.6](
 
 <a id="file-rimkatasimplesidearmssecondary"></a>
 
-## 191. RimKataSimpleSidearmsSecondary.cs
+## 204. RimKataSimpleSidearmsSecondary.cs
 
 Simple Sidearms의 부 슬롯 예비 무기 목록과 교체·해제 관리 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSimpleSidearmsSecondary.cs) 31개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSimpleSidearmsSecondary.cs) 31개 · [목차](#files)
 
@@ -43222,7 +44913,7 @@ Simple Sidearms의 부 슬롯 예비 무기 목록과 교체·해제 관리 · [
 
 <a id="file-rimkatasimplesidearmsselection"></a>
 
-## 192. RimKataSimpleSidearmsSelection.cs
+## 205. RimKataSimpleSidearmsSelection.cs
 
 주·부 슬롯별 예비 무기 후보 분리와 전투 상황에 맞는 선택 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSimpleSidearmsSelection.cs) 30개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSimpleSidearmsSelection.cs) 30개 · [목차](#files)
 
@@ -43549,7 +45240,7 @@ Simple Sidearms의 부 슬롯 예비 무기 목록과 교체·해제 관리 · [
 
 <a id="file-rimkatasimplesidearmsswitch"></a>
 
-## 193. RimKataSimpleSidearmsSwitch.cs
+## 206. RimKataSimpleSidearmsSwitch.cs
 
 Simple Sidearms의 무기 교체 시 기존 부 무기 수납·드롭 연동 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSimpleSidearmsSwitch.cs) 8개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSimpleSidearmsSwitch.cs) 8개 · [목차](#files)
 
@@ -43638,7 +45329,7 @@ Simple Sidearms의 무기 교체 시 기존 부 무기 수납·드롭 연동 · 
 
 <a id="file-rimkatasimplesidearmsui"></a>
 
-## 194. RimKataSimpleSidearmsUI.cs
+## 207. RimKataSimpleSidearmsUI.cs
 
 부 슬롯용 예비 무기 창 표시와 무기 선택 입력 처리 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSimpleSidearmsUI.cs) 15개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSimpleSidearmsUI.cs) 15개 · [목차](#files)
 
@@ -43810,7 +45501,7 @@ Simple Sidearms의 무기 교체 시 기존 부 무기 수납·드롭 연동 · 
 
 <a id="file-123"></a>
 
-## 195. RimKataSlidingAttackOrigin.cs
+## 208. RimKataSlidingAttackOrigin.cs
 
 슬라이딩 공격의 중간 좌표 문맥, 근접 타격 방향 및 총구 섬광 보정 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSlidingAttackOrigin.cs) 9개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSlidingAttackOrigin.cs) 9개 · [목차](#files)
 
@@ -43912,7 +45603,7 @@ Simple Sidearms의 무기 교체 시 기존 부 무기 수납·드롭 연동 · 
 
 <a id="file-rimkatasquishymeleeapi"></a>
 
-## 196. RimKataSquishyMeleeApi.cs
+## 209. RimKataSquishyMeleeApi.cs
 
 SQUISHY Melee의 무기 동작 제어에 필요한 메서드와 필드 연결 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeApi.cs) 5개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeApi.cs) 5개 · [목차](#files)
 
@@ -43920,60 +45611,60 @@ SQUISHY Melee의 무기 동작 제어에 필요한 메서드와 필드 연결 ·
 
 ### 001. RimKataSquishyMeleeApi.Bind
 
-`internal static void Bind(Type attackPatch, Type engine)` · [1.6 L32](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeApi.cs:32) · [1.7 L32](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeApi.cs:32)
+`internal static void Bind(Type attackPatch, Type engine)` · [1.6 L33](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeApi.cs:33) · [1.7 L33](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeApi.cs:33)
 
-- **역할** SQUISHY Melee의 공격·동작 형식을 검증하고 연속 공격과 동작 목록을 분리할 접근 함수를 준비합니다.
+- **역할** SQUISHY Melee의 버전에 맞는 PlayLocked와 동작 판정 함수를 찾고, 연속 공격 이력·스레드별 임시 필드·전환 효과를 처리할 함수를 준비합니다. 타격음이 있는 버전은 시각화용 복사본에서만 소리를 비웁니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
-- **내부 호출** [RimKataSquishyMeleeApi.RequiredType(System.Reflection.Assembly, string)](#m-4268) ×6 · [RimKataSquishyMeleeApi.RequiredField(System.Type, string, System.Type, bool)](#m-4269) ×7 · [RimKataSquishyMeleeApi.RequiredMethod(System.Type, string, System.Type, params System.Type\[\])](#m-4271) ×4 · [RimKataSquishyMeleeApi.RequiredWritableField(System.Type, string, System.Type, bool)](#m-4270) ×4
-- **외부 호출 · 1.6** `System.Type.GetNestedType(string, System.Reflection.BindingFlags)` ×2 · `System.Enum.GetUnderlyingType(System.Type)` · `System.Enum.IsDefined(System.Type, object)` · `System.Enum.Parse(System.Type, string)` · `System.Type.MakeGenericType(params System.Type[])` ×3 · `System.Reflection.FieldInfo.GetRawConstantValue()` · `System.Linq.Expressions.Expression.Parameter(System.Type, string)` ×4 · `System.Linq.Expressions.Expression.Convert(System.Linq.Expressions.Expression, System.Type)` ×5 · `System.Type.GetMethod(string, System.Reflection.BindingFlags)` · `System.Reflection.MethodBase.GetParameters()` · `System.Linq.Expressions.Expression<TDelegate>.Compile()` ×9 · `System.Linq.Expressions.Expression.Lambda<TDelegate>(System.Linq.Expressions.Expression, params System.Linq.Expressions.ParameterExpression[])` ×9 · `System.Linq.Expressions.Expression.New(System.Type)` · `System.Linq.Expressions.Expression.Call(System.Linq.Expressions.Expression, System.Reflection.MethodInfo)` · `System.Linq.Expressions.Expression.Field(System.Linq.Expressions.Expression, System.Reflection.FieldInfo)` ×10 · `System.Linq.Expressions.Expression.Call(System.Reflection.MethodInfo, System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.IfThenElse(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.IfThen(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` ×2 · `System.Linq.Expressions.Expression.Equal(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.Constant(object)` ×3 · `System.Linq.Expressions.Expression.Assign(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` ×4 · `System.Linq.Expressions.Expression.Not(System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.Block(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Type.GetFields(System.Reflection.BindingFlags)` · `System.Linq.Expressions.Expression.ArrayIndex(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.Empty()` · `System.Linq.Expressions.Expression.NewArrayInit(System.Type, params System.Linq.Expressions.Expression[])` · `System.Linq.Expressions.Expression.Block(params System.Linq.Expressions.Expression[])` · `System.Linq.Expressions.Expression.NotEqual(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.Constant(object, System.Type)` · `System.Reflection.FieldInfo.GetValue(object)` ×3
-- **외부 호출 · 1.7** `System.Type.GetNestedType(string, System.Reflection.BindingFlags)` ×2 · `System.Enum.GetUnderlyingType(System.Type)` · `System.Enum.IsDefined(System.Type, object)` · `System.Enum.Parse(System.Type, string)` · `System.Type.MakeGenericType(params System.Type[])` ×3 · `System.Reflection.FieldInfo.GetRawConstantValue()` · `System.Linq.Expressions.Expression.Parameter(System.Type, string?)` ×4 · `System.Linq.Expressions.Expression.Convert(System.Linq.Expressions.Expression, System.Type)` ×5 · `System.Type.GetMethod(string, System.Reflection.BindingFlags)` · `System.Reflection.MethodBase.GetParameters()` · `System.Linq.Expressions.Expression<TDelegate>.Compile()` ×9 · `System.Linq.Expressions.Expression.Lambda<TDelegate>(System.Linq.Expressions.Expression, params System.Linq.Expressions.ParameterExpression[]?)` ×9 · `System.Linq.Expressions.Expression.New(System.Type)` · `System.Linq.Expressions.Expression.Call(System.Linq.Expressions.Expression?, System.Reflection.MethodInfo)` · `System.Linq.Expressions.Expression.Field(System.Linq.Expressions.Expression?, System.Reflection.FieldInfo)` ×10 · `System.Linq.Expressions.Expression.Call(System.Reflection.MethodInfo, System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.IfThenElse(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.IfThen(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` ×2 · `System.Linq.Expressions.Expression.Equal(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.Constant(object?)` ×3 · `System.Linq.Expressions.Expression.Assign(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` ×4 · `System.Linq.Expressions.Expression.Not(System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.Block(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Type.GetFields(System.Reflection.BindingFlags)` · `System.Linq.Expressions.Expression.ArrayIndex(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.Empty()` · `System.Linq.Expressions.Expression.NewArrayInit(System.Type, params System.Linq.Expressions.Expression[])` · `System.Linq.Expressions.Expression.Block(params System.Linq.Expressions.Expression[])` · `System.Linq.Expressions.Expression.NotEqual(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.Constant(object?, System.Type)` · `System.Reflection.FieldInfo.GetValue(object?)` ×3
+- **내부 호출** [RimKataSquishyMeleeApi.RequiredType(System.Reflection.Assembly, string)](#m-4268) ×3 · [RimKataSquishyMeleeApi.RequiredField(System.Type, string, System.Type, bool)](#m-4269) ×6 · [RimKataSquishyMeleeApi.RequiredMethod(System.Type, string, System.Type, params System.Type\[\])](#m-4271) ×6 · [RimKataSquishyMeleeApi.RequiredWritableField(System.Type, string, System.Type, bool)](#m-4270) ×5
+- **외부 호출 · 1.6** `System.Type.GetNestedType(string, System.Reflection.BindingFlags)` ×2 · `System.Enum.GetUnderlyingType(System.Type)` · `System.Enum.IsDefined(System.Type, object)` · `System.Enum.Parse(System.Type, string)` · `System.Type.MakeGenericType(params System.Type[])` ×3 · `System.Reflection.FieldInfo.GetRawConstantValue()` · `System.Type.GetField(string, System.Reflection.BindingFlags)` · `System.Type.GetMethod(string, System.Reflection.BindingFlags, System.Reflection.Binder, System.Type[], System.Reflection.ParameterModifier[])` · `System.Linq.Expressions.Expression.Parameter(System.Type, string)` ×4 · `System.Linq.Expressions.Expression.Convert(System.Linq.Expressions.Expression, System.Type)` ×7 · `System.Type.GetMethod(string, System.Reflection.BindingFlags)` · `System.Reflection.MethodBase.GetParameters()` · `System.Linq.Expressions.Expression<TDelegate>.Compile()` ×9 · `System.Linq.Expressions.Expression.Lambda<TDelegate>(System.Linq.Expressions.Expression, params System.Linq.Expressions.ParameterExpression[])` ×9 · `System.Linq.Expressions.Expression.New(System.Type)` · `System.Linq.Expressions.Expression.Call(System.Linq.Expressions.Expression, System.Reflection.MethodInfo)` · `System.Linq.Expressions.Expression.Variable(System.Type, string)` · `System.Linq.Expressions.Expression.Block(System.Collections.Generic.IEnumerable<System.Linq.Expressions.ParameterExpression>, params System.Linq.Expressions.Expression[])` · `System.Linq.Expressions.Expression.Assign(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` ×6 · `System.Linq.Expressions.Expression.Field(System.Linq.Expressions.Expression, System.Reflection.FieldInfo)` ×11 · `System.Linq.Expressions.Expression.Constant(object, System.Type)` ×2 · `System.Linq.Expressions.Expression.Call(System.Reflection.MethodInfo, System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.IfThen(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` ×2 · `System.Linq.Expressions.Expression.Equal(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.Constant(object)` ×3 · `System.Linq.Expressions.Expression.IfThenElse(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.Not(System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.Block(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.Empty()` ×2 · `System.Type.GetFields(System.Reflection.BindingFlags)` · `System.Reflection.MemberInfo.IsDefined(System.Type, bool)` · `System.Linq.Expressions.Expression.ArrayIndex(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.NewArrayInit(System.Type, params System.Linq.Expressions.Expression[])` · `System.Linq.Expressions.Expression.Block(params System.Linq.Expressions.Expression[])` · `System.Linq.Expressions.Expression.NotEqual(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Reflection.FieldInfo.GetValue(object)` ×3
+- **외부 호출 · 1.7** `System.Type.GetNestedType(string, System.Reflection.BindingFlags)` ×2 · `System.Enum.GetUnderlyingType(System.Type)` · `System.Enum.IsDefined(System.Type, object)` · `System.Enum.Parse(System.Type, string)` · `System.Type.MakeGenericType(params System.Type[])` ×3 · `System.Reflection.FieldInfo.GetRawConstantValue()` · `System.Type.GetField(string, System.Reflection.BindingFlags)` · `System.Type.GetMethod(string, System.Reflection.BindingFlags, System.Reflection.Binder?, System.Type[], System.Reflection.ParameterModifier[]?)` · `System.Linq.Expressions.Expression.Parameter(System.Type, string?)` ×4 · `System.Linq.Expressions.Expression.Convert(System.Linq.Expressions.Expression, System.Type)` ×7 · `System.Type.GetMethod(string, System.Reflection.BindingFlags)` · `System.Reflection.MethodBase.GetParameters()` · `System.Linq.Expressions.Expression<TDelegate>.Compile()` ×9 · `System.Linq.Expressions.Expression.Lambda<TDelegate>(System.Linq.Expressions.Expression, params System.Linq.Expressions.ParameterExpression[]?)` ×9 · `System.Linq.Expressions.Expression.New(System.Type)` · `System.Linq.Expressions.Expression.Call(System.Linq.Expressions.Expression?, System.Reflection.MethodInfo)` · `System.Linq.Expressions.Expression.Variable(System.Type, string?)` · `System.Linq.Expressions.Expression.Block(System.Collections.Generic.IEnumerable<System.Linq.Expressions.ParameterExpression>?, params System.Linq.Expressions.Expression[])` · `System.Linq.Expressions.Expression.Assign(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` ×6 · `System.Linq.Expressions.Expression.Field(System.Linq.Expressions.Expression?, System.Reflection.FieldInfo)` ×11 · `System.Linq.Expressions.Expression.Constant(object?, System.Type)` ×2 · `System.Linq.Expressions.Expression.Call(System.Reflection.MethodInfo, System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.IfThen(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` ×2 · `System.Linq.Expressions.Expression.Equal(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.Constant(object?)` ×3 · `System.Linq.Expressions.Expression.IfThenElse(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.Not(System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.Block(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.Empty()` ×2 · `System.Type.GetFields(System.Reflection.BindingFlags)` · `System.Reflection.MemberInfo.IsDefined(System.Type, bool)` · `System.Linq.Expressions.Expression.ArrayIndex(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Linq.Expressions.Expression.NewArrayInit(System.Type, params System.Linq.Expressions.Expression[])` · `System.Linq.Expressions.Expression.Block(params System.Linq.Expressions.Expression[])` · `System.Linq.Expressions.Expression.NotEqual(System.Linq.Expressions.Expression, System.Linq.Expressions.Expression)` · `System.Reflection.FieldInfo.GetValue(object?)` ×3
 
 <a id="m-4268"></a>
 
 ### 002. RimKataSquishyMeleeApi.RequiredType
 
-`private static Type RequiredType(Assembly assembly, string name)` · [1.6 L163](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeApi.cs:163) · [1.7 L163](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeApi.cs:163)
+`private static Type RequiredType(Assembly assembly, string name)` · [1.6 L183](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeApi.cs:183) · [1.7 L183](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeApi.cs:183)
 
 - **역할** 동일한 SQUISHY Melee 어셈블리에서 필수 형식을 찾고 누락되면 설치를 중단합니다.
-- **호출받음** 직접 6곳 · 메서드 그룹 참조 0곳
+- **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
 - **외부 호출** `System.Reflection.Assembly.GetType(string, bool)`
 
 <a id="m-4269"></a>
 
 ### 003. RimKataSquishyMeleeApi.RequiredField
 
-`private static FieldInfo RequiredField(Type owner, string name, Type type, bool isStatic)` · [1.6 L170](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeApi.cs:170) · [1.7 L170](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeApi.cs:170)
+`private static FieldInfo RequiredField(Type owner, string name, Type type, bool isStatic)` · [1.6 L190](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeApi.cs:190) · [1.7 L190](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeApi.cs:190)
 
 - **역할** 연동 대상 필드의 존재와 자료형, 정적·인스턴스 구분이 예상과 일치하는지 검사합니다.
-- **호출받음** 직접 8곳 · 메서드 그룹 참조 0곳
+- **호출받음** 직접 7곳 · 메서드 그룹 참조 0곳
 - **외부 호출** `System.Type.GetField(string, System.Reflection.BindingFlags)`
 
 <a id="m-4270"></a>
 
 ### 004. RimKataSquishyMeleeApi.RequiredWritableField
 
-`private static FieldInfo RequiredWritableField(Type owner, string name, Type type, bool isStatic)` · [1.6 L178](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeApi.cs:178) · [1.7 L178](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeApi.cs:178)
+`private static FieldInfo RequiredWritableField(Type owner, string name, Type type, bool isStatic)` · [1.6 L198](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeApi.cs:198) · [1.7 L198](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeApi.cs:198)
 
 - **역할** 공격·동작 상태를 교체할 필드가 읽기 전용이나 상수로 선언되지 않았는지 검사합니다.
-- **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
+- **호출받음** 직접 5곳 · 메서드 그룹 참조 0곳
 - **내부 호출** [RimKataSquishyMeleeApi.RequiredField(System.Type, string, System.Type, bool)](#m-4269)
 
 <a id="m-4271"></a>
 
 ### 005. RimKataSquishyMeleeApi.RequiredMethod
 
-`private static MethodInfo RequiredMethod(Type owner, string name, Type result, params Type[] parameters)` · [1.6 L186](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeApi.cs:186) · [1.7 L186](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeApi.cs:186)
+`private static MethodInfo RequiredMethod(Type owner, string name, Type result, params Type[] parameters)` · [1.6 L206](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeApi.cs:206) · [1.7 L206](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeApi.cs:206)
 
 - **역할** 지정한 인수형과 반환형을 갖추고 제네릭 인수가 확정된 외부 정적 메서드를 확인합니다.
-- **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
+- **호출받음** 직접 6곳 · 메서드 그룹 참조 0곳
 - **외부 호출 · 1.6** `System.Type.GetMethod(string, System.Reflection.BindingFlags, System.Reflection.Binder, System.Type[], System.Reflection.ParameterModifier[])`
 - **외부 호출 · 1.7** `System.Type.GetMethod(string, System.Reflection.BindingFlags, System.Reflection.Binder?, System.Type[], System.Reflection.ParameterModifier[]?)`
 
 <a id="file-rimkatasquishymeleecompat"></a>
 
-## 197. RimKataSquishyMeleeCompat.cs
+## 210. RimKataSquishyMeleeCompat.cs
 
-SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs) 19개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs) 19개 · [목차](#files)
+SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs) 20개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs) 20개 · [목차](#files)
 
 <a id="m-4272"></a>
 
@@ -43991,19 +45682,19 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 `internal static void Apply(Harmony harmony)` · [1.6 L79](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:79) · [1.7 L79](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:79)
 
-- **역할** SQUISHY Melee 공격·재생·그리기 연동을 설치하고 실패 시 이미 연결한 패치를 해제합니다.
+- **역할** SQUISHY Melee의 공격·동작 지속 판정·재생·그리기 훅을 설치합니다. 설치 도중 실패하면 이번에 추가한 연결만 해제합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
-- **내부 호출** [RimKataActiveModTypes.Find(string)](#m-3138) ×2 · [RimKataCompatibilityCatalog.Expect(string, System.Type, string, params string\[\])](#m-3185) · [RimKataSquishyMeleeApi.Bind(System.Type, System.Type)](#m-4267) · [RimKataSquishyMeleeCompat.Install(HarmonyLib.Harmony, System.Collections.Generic.List\<System.Collections.Generic.KeyValuePair\<System.Reflection.MethodBase, System.Reflection.MethodInfo\>\>, System.Reflection.MethodBase, string, string, string, int)](#m-4274) ×5 · [RimKataCompatibilityCatalog.Set(string, string, bool)](#m-3188)
+- **내부 호출** [RimKataActiveModTypes.Find(string)](#m-3138) ×2 · [RimKataCompatibilityCatalog.Expect(string, System.Type, string, params string\[\])](#m-3185) · [RimKataSquishyMeleeApi.Bind(System.Type, System.Type)](#m-4267) · [RimKataSquishyMeleeCompat.Install(HarmonyLib.Harmony, System.Collections.Generic.List\<System.Collections.Generic.KeyValuePair\<System.Reflection.MethodBase, System.Reflection.MethodInfo\>\>, System.Reflection.MethodBase, string, string, string, int)](#m-4274) ×6 · [RimKataCompatibilityCatalog.Set(string, string, bool)](#m-3188)
 - **외부 호출** `HarmonyLib.AccessTools.DeclaredMethod(System.Type, string, System.Type[], System.Type[])` · `HarmonyLib.AccessTools.Method(System.Type, string, System.Type[], System.Type[])` ×3 · `HarmonyLib.Harmony.Unpatch(System.Reflection.MethodBase, System.Reflection.MethodInfo)` · `Verse.Log.Message(string)` · `Verse.Log.Warning(string)`
 
 <a id="m-4274"></a>
 
 ### 003. RimKataSquishyMeleeCompat.Install
 
-`private static void Install(Harmony harmony, List<KeyValuePair<MethodBase, MethodInfo>> installed, MethodBase target, string prefix, string postfix, string finalizer, int priority = Priority.First)` · [1.6 L116](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:116) · [1.7 L116](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:116)
+`private static void Install(Harmony harmony, List<KeyValuePair<MethodBase, MethodInfo>> installed, MethodBase target, string prefix, string postfix, string finalizer, int priority = Priority.First)` · [1.6 L118](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:118) · [1.7 L118](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:118)
 
 - **역할** 대상과 패치 함수 쌍을 복구용으로 기록하고 지정한 공격·렌더 패치를 설치합니다.
-- **호출받음** 직접 5곳 · 메서드 그룹 참조 0곳
+- **호출받음** 직접 6곳 · 메서드 그룹 참조 0곳
 - **내부 호출** [RimKataSquishyMeleeCompat.Hook(string, int)](#m-4275) ×3 · [RimKataStartupPatches.Patch(HarmonyLib.Harmony, System.Reflection.MethodBase, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod)](#m-4307)
 - **외부 호출** `System.Collections.Generic.List<T>.Add(T)`
 
@@ -44011,7 +45702,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 004. RimKataSquishyMeleeCompat.Hook
 
-`private static HarmonyMethod Hook(string name, int priority)` · [1.6 L127](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:127) · [1.7 L127](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:127)
+`private static HarmonyMethod Hook(string name, int priority)` · [1.6 L129](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:129) · [1.7 L129](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:129)
 
 - **역할** 지정한 연동 함수에 실행 우선순위를 부여하고 생략된 단계는 패치에서 제외합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -44021,7 +45712,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 005. RimKataSquishyMeleeCompat.IsWeapon
 
-`private static bool IsWeapon(Pawn pawn, ThingWithComps weapon, out ThingWithComps secondary)` · [1.6 L130](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:130) · [1.7 L130](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:130)
+`private static bool IsWeapon(Pawn pawn, ThingWithComps weapon, out ThingWithComps secondary)` · [1.6 L132](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:132) · [1.7 L132](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:132)
 
 - **역할** 지도에 있는 생존 폰이 해당 무기를 주 무기나 등록 부 무기로 실제 장착했는지 확인합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -44031,7 +45722,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 006. RimKataSquishyMeleeCompat.Playback
 
-`private static WeaponPlayback Playback(Pawn pawn, ThingWithComps weapon, ThingWithComps secondary)` · [1.6 L139](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:139) · [1.7 L139](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:139)
+`private static WeaponPlayback Playback(Pawn pawn, ThingWithComps weapon, ThingWithComps secondary)` · [1.6 L141](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:141) · [1.7 L141](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:141)
 
 - **역할** 폰별 재생 기록을 조회하거나 생성하고 현재 무기에 대응하는 상태를 반환합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -44042,7 +45733,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 007. RimKataSquishyMeleeCompat.BeforeAttack
 
-`private static void BeforeAttack(Verb_MeleeAttack __instance, bool __runOriginal, out AttackScope __state)` · [1.6 L142](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:142) · [1.7 L142](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:142)
+`private static void BeforeAttack(Verb_MeleeAttack __instance, bool __runOriginal, out AttackScope __state)` · [1.6 L144](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:144) · [1.7 L144](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:144)
 
 - **역할** 공격 전 외부 동작 추적 상태를 보관하고 해당 무기 전용 연속 공격 기록을 연결합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -44054,7 +45745,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 008. RimKataSquishyMeleeCompat.AfterAttack
 
-`private static Exception AfterAttack(Exception __exception, AttackScope __state)` · [1.6 L194](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:194) · [1.7 L194](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:194)
+`private static Exception AfterAttack(Exception __exception, AttackScope __state)` · [1.6 L196](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:196) · [1.7 L196](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:196)
 
 - **역할** 예외 발생 여부를 반영해 공격 범위를 종료한 뒤 원래 예외를 그대로 전달합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -44064,7 +45755,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 009. RimKataSquishyMeleeCompat.EndAttack
 
-`private static void EndAttack(AttackScope scope, bool completed)` · [1.6 L200](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:200) · [1.7 L200](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:200)
+`private static void EndAttack(AttackScope scope, bool completed)` · [1.6 L202](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:202) · [1.7 L202](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:202)
 
 - **역할** 완료한 연속 공격 기록을 반영하고 기존 추적 정보와 중첩 전 공격 상태를 복원한 뒤 잠금을 해제합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -44072,11 +45763,22 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 - **외부 호출** `System.Threading.Monitor.Exit(object)`
 - **델리게이트 호출** `System.Action<T>.Invoke(T)`
 
+<a id="m-4840"></a>
+
+### 010. RimKataSquishyMeleeCompat.AfterMotionActive
+
+`private static void AfterMotionActive(Pawn __0, ref bool __result, bool __runOriginal)` · [1.6 L238](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:238) · [1.7 L238](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:238)
+
+- **역할** SQUISHY Melee가 연속 공격 가능 여부를 확인할 때 현재 공격한 무기에서 아직 끝나지 않은 동작만 셉니다. 반대쪽 무기가 움직인다는 이유로 만료된 연속 공격이 이어지지 않게 합니다.
+- **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
+- **내부 호출** [RimKataSquishyMeleeCompat.Fail(RimKataSquishyMeleeCompat.WeaponPlayback, Verse.Pawn, Verse.ThingWithComps, System.Exception)](#m-4290)
+- **델리게이트 호출** `System.Func<T1, T2, TResult>.Invoke(T1, T2)`
+
 <a id="m-4281"></a>
 
-### 010. RimKataSquishyMeleeCompat.BeforePlay
+### 011. RimKataSquishyMeleeCompat.BeforePlay
 
-`private static void BeforePlay(Pawn __0, object __2, out object __state)` · [1.6 L234](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:234) · [1.7 L234](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:234)
+`private static void BeforePlay(Pawn __0, object __2, out object __state)` · [1.6 L258](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:258) · [1.7 L258](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:258)
 
 - **역할** 외부 재생 시작 전에 기존 목록의 마지막 동작을 기억해 새로 추가될 동작과 구별합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -44084,9 +45786,9 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 <a id="m-4282"></a>
 
-### 011. RimKataSquishyMeleeCompat.CanCapture
+### 012. RimKataSquishyMeleeCompat.CanCapture
 
-`private static bool CanCapture(Pawn pawn, object layer)` · [1.6 L242](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:242) · [1.7 L242](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:242)
+`private static bool CanCapture(Pawn pawn, object layer)` · [1.6 L266](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:266) · [1.7 L266](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:266)
 
 - **역할** 활성화된 무기별 공격 범위에서 같은 폰의 기본 레이어 동작만 수집하도록 제한합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -44095,11 +45797,12 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 <a id="m-4283"></a>
 
-### 012. RimKataSquishyMeleeCompat.AfterPlay
+### 013. RimKataSquishyMeleeCompat.AfterPlay
 
-`private static void AfterPlay(Pawn __0, object __1, object __2, bool __6, object __state, bool __runOriginal)` · [1.6 L246](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:246) · [1.7 L246](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:246)
+`private static void AfterPlay(Pawn __0, object __1, object __2, bool __6, object __state, bool __runOriginal)` · [1.6 L270](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:270) · [1.7 L270](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:270)
 
-- **역할** 새로 재생된 동작을 복제하고 기존 동작의 종료 시점과 목록 상한을 반영해 무기별로 저장합니다.
+- **역할** 원본 동작을 무기별로 복제해 교체·사라짐 시점과 목록 상한을 반영합니다. 타격음 재생은 폰의 원본 동작에 남겨 둡니다.
+- **세부 동작** [BeforePlay](#m-4281)에서 기억한 동작과 새로 추가된 동작을 구분합니다. 연속 공격 가능 여부는 [AfterMotionActive](#m-4840)에서 공격한 무기의 이력으로 확인하고, 그릴 때는 [BeforeDraw](#m-4284)와 [EndDraw](#m-4286)에서 해당 무기의 이력을 적용하고 복원합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
 - **내부 호출** [RimKataSquishyMeleeCompat.CanCapture(Verse.Pawn, object)](#m-4282) · [RimKataSquishyMeleeCompat.Fail(RimKataSquishyMeleeCompat.WeaponPlayback, Verse.Pawn, Verse.ThingWithComps, System.Exception)](#m-4290)
 - **외부 호출 · 1.6** `object.ReferenceEquals(object, object)` ×2 · `System.Collections.IList.RemoveAt(int)` ×2 · `System.Collections.IList.Add(object)`
@@ -44108,20 +45811,20 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 <a id="m-4284"></a>
 
-### 013. RimKataSquishyMeleeCompat.BeforeDraw
+### 014. RimKataSquishyMeleeCompat.BeforeDraw
 
-`private static void BeforeDraw(Thing eq, bool __runOriginal, out DrawScope __state)` · [1.6 L271](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:271) · [1.7 L271](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:271)
+`private static void BeforeDraw(Thing eq, bool __runOriginal, out DrawScope __state)` · [1.6 L295](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:295) · [1.7 L295](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:295)
 
-- **역할** 월드 무기 출력 전에 기존 동작 목록을 보관하고 현재 그리는 무기 전용 목록을 임시 적용합니다.
+- **역할** 월드 장비 렌더에 그 무기의 동작 목록을 임시 연결합니다. 창을 위에서 내리찍는 각도에 연속 공격 이력이 필요한 버전은 해당 무기의 이력도 연결합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
-- **내부 호출** [RimKataWorldRenderContext.BodyFor(Verse.Pawn)](#m-2373) · [RimKataSquishyMeleeCompat.EndDraw(ref RimKataSquishyMeleeCompat.DrawScope)](#m-4286) ×3 · [RimKataSquishyMeleeCompat.Playback(Verse.Pawn, Verse.ThingWithComps, Verse.ThingWithComps)](#m-4277) · [RimKataSquishyMeleeCompat.RestoreEntry(System.Collections.IDictionary, object, object)](#m-4287) · [RimKataSquishyMeleeCompat.Fail(RimKataSquishyMeleeCompat.WeaponPlayback, Verse.Pawn, Verse.ThingWithComps, System.Exception)](#m-4290)
+- **내부 호출** [RimKataWorldRenderContext.BodyFor(Verse.Pawn)](#m-2373) · [RimKataSquishyMeleeCompat.EndDraw(ref RimKataSquishyMeleeCompat.DrawScope)](#m-4286) ×3 · [RimKataSquishyMeleeCompat.Playback(Verse.Pawn, Verse.ThingWithComps, Verse.ThingWithComps)](#m-4277) · [RimKataSquishyMeleeCompat.RestoreEntry(System.Collections.IDictionary, object, object)](#m-4287) ×2 · [RimKataSquishyMeleeCompat.Fail(RimKataSquishyMeleeCompat.WeaponPlayback, Verse.Pawn, Verse.ThingWithComps, System.Exception)](#m-4290)
 - **외부 호출** `System.Threading.Monitor.Enter(object, ref bool)` · `System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>.TryGetValue(TKey, out TValue)`
 
 <a id="m-4285"></a>
 
-### 014. RimKataSquishyMeleeCompat.AfterDraw
+### 015. RimKataSquishyMeleeCompat.AfterDraw
 
-`private static Exception AfterDraw(Exception __exception, ref DrawScope __state)` · [1.6 L317](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:317) · [1.7 L317](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:317)
+`private static Exception AfterDraw(Exception __exception, ref DrawScope __state)` · [1.6 L350](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:350) · [1.7 L350](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:350)
 
 - **역할** 무기 렌더가 끝나면 동작 목록 복원을 요청하고 발생한 예외를 전달합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -44129,30 +45832,30 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 <a id="m-4286"></a>
 
-### 015. RimKataSquishyMeleeCompat.EndDraw
+### 016. RimKataSquishyMeleeCompat.EndDraw
 
-`private static void EndDraw(ref DrawScope scope)` · [1.6 L323](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:323) · [1.7 L323](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:323)
+`private static void EndDraw(ref DrawScope scope)` · [1.6 L356](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:356) · [1.7 L356](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:356)
 
-- **역할** 기존 폰의 동작 목록을 복원하고 그리기 범위와 동기화 잠금을 정리합니다.
+- **역할** 그리기 전의 동작 목록과 연속 공격 이력을 각각 복원한 뒤 예외가 발생해도 범위와 동기화 잠금을 해제합니다.
 - **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
-- **내부 호출** [RimKataSquishyMeleeCompat.RestoreEntry(System.Collections.IDictionary, object, object)](#m-4287) · [RimKataSquishyMeleeCompat.Fail(RimKataSquishyMeleeCompat.WeaponPlayback, Verse.Pawn, Verse.ThingWithComps, System.Exception)](#m-4290)
+- **내부 호출** [RimKataSquishyMeleeCompat.RestoreEntry(System.Collections.IDictionary, object, object)](#m-4287) ×2 · [RimKataSquishyMeleeCompat.Fail(RimKataSquishyMeleeCompat.WeaponPlayback, Verse.Pawn, Verse.ThingWithComps, System.Exception)](#m-4290)
 - **외부 호출** `System.Threading.Monitor.Exit(object)`
 
 <a id="m-4287"></a>
 
-### 016. RimKataSquishyMeleeCompat.RestoreEntry
+### 017. RimKataSquishyMeleeCompat.RestoreEntry
 
-`private static void RestoreEntry(IDictionary dictionary, object key, object value)` · [1.6 L338](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:338) · [1.7 L338](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:338)
+`private static void RestoreEntry(IDictionary dictionary, object key, object value)` · [1.6 L380](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:380) · [1.7 L380](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:380)
 
 - **역할** 저장한 사전 항목을 되돌리고 원래 값이 없었던 키는 사전에서 제거합니다.
-- **호출받음** 직접 5곳 · 메서드 그룹 참조 0곳
+- **호출받음** 직접 7곳 · 메서드 그룹 참조 0곳
 - **외부 호출** `System.Collections.IDictionary.Remove(object)`
 
 <a id="m-4288"></a>
 
-### 017. RimKataSquishyMeleeCompat.EquipmentChanged
+### 018. RimKataSquishyMeleeCompat.EquipmentChanged
 
-`private static void EquipmentChanged(Pawn pawn, ThingWithComps changedEquipment)` · [1.6 L344](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:344) · [1.7 L344](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:344)
+`private static void EquipmentChanged(Pawn pawn, ThingWithComps changedEquipment)` · [1.6 L386](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:386) · [1.7 L386](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:386)
 
 - **역할** 장비가 바뀌면 해당 무기와 일치하는 주·부 슬롯의 재생 기록을 초기화합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -44160,9 +45863,9 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 <a id="m-4289"></a>
 
-### 018. RimKataSquishyMeleeCompat.PawnDespawned
+### 019. RimKataSquishyMeleeCompat.PawnDespawned
 
-`private static void PawnDespawned(Pawn pawn)` · [1.6 L355](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:355) · [1.7 L355](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:355)
+`private static void PawnDespawned(Pawn pawn)` · [1.6 L397](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:397) · [1.7 L397](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:397)
 
 - **역할** 폰이 지도에서 사라지면 해당 폰의 무기별 재생 기록을 제거합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -44170,17 +45873,17 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 <a id="m-4290"></a>
 
-### 019. RimKataSquishyMeleeCompat.Fail
+### 020. RimKataSquishyMeleeCompat.Fail
 
-`private static void Fail(WeaponPlayback state, Pawn pawn, ThingWithComps weapon, Exception exception)` · [1.6 L360](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:360) · [1.7 L360](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:360)
+`private static void Fail(WeaponPlayback state, Pawn pawn, ThingWithComps weapon, Exception exception)` · [1.6 L402](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSquishyMeleeCompat.cs:402) · [1.7 L402](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSquishyMeleeCompat.cs:402)
 
 - **역할** 오류가 난 무기의 분리 재생을 중지하고 동작 목록과 연속 공격 기록을 비운 뒤 한 번만 알립니다.
-- **호출받음** 직접 6곳 · 메서드 그룹 참조 0곳
+- **호출받음** 직접 7곳 · 메서드 그룹 참조 0곳
 - **외부 호출** `System.Collections.IList.Clear()` · `Verse.Log.Message(string)`
 
 <a id="file-rimkatastartupdiagnostics"></a>
 
-## 198. RimKataStartupDiagnostics.cs
+## 211. RimKataStartupDiagnostics.cs
 
 게임 시작 시 림카타 초기화 단계별 소요 시간과 처리 건수 기록 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataStartupDiagnostics.cs) 8개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataStartupDiagnostics.cs) 8개 · [목차](#files)
 
@@ -44271,7 +45974,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 <a id="file-startup-patches-versioned"></a>
 
-## 199. RimKataStartupPatches.cs
+## 212. RimKataStartupPatches.cs
 
 시작 시 Harmony 패치 설치와 개별 대상의 실패 처리 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataStartupPatches.cs) 9개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataStartupPatches.cs) 9개 · [목차](#files)
 
@@ -44369,14 +46072,14 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 `internal static MethodInfo Patch(Harmony harmony, MethodBase original, HarmonyMethod prefix = null, HarmonyMethod postfix = null, HarmonyMethod transpiler = null, HarmonyMethod finalizer = null)` · [1.6 L281](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataStartupPatches.cs:281) · [1.7 L281](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataStartupPatches.cs:281)
 
 - **역할** 수동으로 지정한 패치들을 공통 설치 경로에 넘기고 리플렉션 실패 시 내부 예외를 전달합니다.
-- **호출받음 · 1.6** 직접 142곳 · 메서드 그룹 참조 0곳
-- **호출받음 · 1.7** 직접 148곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.6** 직접 146곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.7** 직접 157곳 · 메서드 그룹 참조 0곳
 - **내부 호출** [RimKataStartupDiagnostics.Measure(string, string)](#m-4293) · [RimKataStartupPatches.Install(System.Reflection.MethodBase, System.Collections.Generic.List\<RimKataStartupPatches.Entry\>)](#m-4304)
 - **외부 호출** `System.Collections.Generic.List<T>.Add(T)` ×4 · `HarmonyLib.Harmony.Patch(System.Reflection.MethodBase, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod, HarmonyLib.HarmonyMethod)`
 
 <a id="file-rimkatastatactivation"></a>
 
-## 200. RimKataStatActivation.cs
+## 213. RimKataStatActivation.cs
 
 자격 판정에 쓰는 스탯 변화 감시와 폰별 재평가 예약 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataStatActivation.cs) 19개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataStatActivation.cs) 19개 · [목차](#files)
 
@@ -44584,7 +46287,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 <a id="file-132"></a>
 
-## 201. RimKataStrengthRule.cs
+## 214. RimKataStrengthRule.cs
 
 종류별 강화 허용과 독립 추가 근력 저장 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataStrengthRule.cs) 5개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataStrengthRule.cs) 5개 · [목차](#files)
 
@@ -44642,7 +46345,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 <a id="file-133"></a>
 
-## 202. RimKataStrengthUtility.cs
+## 215. RimKataStrengthUtility.cs
 
 지도 및 관리 대상 상단의 근력 보너스 갱신과 이탈 정리·운반 한도 적용 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataStrengthUtility.cs) 36개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataStrengthUtility.cs) 36개 · [목차](#files)
 
@@ -45037,7 +46740,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 <a id="file-115"></a>
 
-## 203. RimKataSubdue.cs
+## 216. RimKataSubdue.cs
 
 제압 접근·운반 관계·자격·참가 등록·해제와 저장 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSubdue.cs) 28개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSubdue.cs) 28개 · [목차](#files)
 
@@ -45335,7 +47038,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 <a id="file-rimkatasubdueattackselection"></a>
 
-## 204. RimKataSubdueAttackSelection.cs
+## 217. RimKataSubdueAttackSelection.cs
 
 제압 공격에 쓸 장착 무기 한 자루 또는 신체 근접 공격 선택 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSubdueAttackSelection.cs) 3개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSubdueAttackSelection.cs) 3개 · [목차](#files)
 
@@ -45374,7 +47077,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 <a id="file-116"></a>
 
-## 205. RimKataSubdueAutomaticFire.cs
+## 218. RimKataSubdueAutomaticFire.cs
 
 제압 유지 중 외부 표적 자동 탐색 허용 조건과 공격 인계 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSubdueAutomaticFire.cs) 11개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSubdueAutomaticFire.cs) 11개 · [목차](#files)
 
@@ -45492,7 +47195,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 <a id="file-117"></a>
 
-## 206. RimKataSubdueCombat.cs
+## 219. RimKataSubdueCombat.cs
 
 제압 대상 공격과 외부 대상 전투의 배타적 전환·무기 실행·쿨다운 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSubdueCombat.cs) 34개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSubdueCombat.cs) 34개 · [목차](#files)
 
@@ -45856,7 +47559,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 <a id="file-118"></a>
 
-## 207. RimKataSubdueDefense.cs
+## 220. RimKataSubdueDefense.cs
 
 제압 대상에게 피해 전가와 방어 발동 시 관계 해제 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSubdueDefense.cs) 6개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSubdueDefense.cs) 6개 · [목차](#files)
 
@@ -45925,7 +47628,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 <a id="file-119"></a>
 
-## 208. RimKataSubdueEvents.cs
+## 221. RimKataSubdueEvents.cs
 
 작업·퇴장 사건 및 제압 공격·공격 허용·던지기 기즈모 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSubdueEvents.cs) 11개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSubdueEvents.cs) 11개 · [목차](#files)
 
@@ -46052,7 +47755,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 <a id="file-120"></a>
 
-## 209. RimKataSubdueJobs.cs
+## 222. RimKataSubdueJobs.cs
 
 운반을 유지하는 제압 전용 전투 작업과 이동·근접 명령 처리 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSubdueJobs.cs) 9개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSubdueJobs.cs) 9개 · [목차](#files)
 
@@ -46150,7 +47853,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 <a id="file-121"></a>
 
-## 210. RimKataSubdueRender.cs
+## 223. RimKataSubdueRender.cs
 
 방향별 운반 배치·발버둥·무기 타격과 제압 독립 무기 출력 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSubdueRender.cs) 21개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSubdueRender.cs) 21개 · [목차](#files)
 
@@ -46373,7 +48076,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 <a id="file-122"></a>
 
-## 211. RimKataSubdueThrow.cs
+## 224. RimKataSubdueThrow.cs
 
 제압 던지기·밀어 차기의 지연 이동 렌더·착지·구조물 충격·이동 불가 결과 처리 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataSubdueThrow.cs) 16개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataSubdueThrow.cs) 16개 · [목차](#files)
 
@@ -46548,7 +48251,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 <a id="file-83"></a>
 
-## 212. RimKataTargetAccess.cs
+## 225. RimKataTargetAccess.cs
 
 대상별 제한 해제 규칙과 적용 프로필 선택 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataTargetAccess.cs) 7개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataTargetAccess.cs) 7개 · [목차](#files)
 
@@ -46630,7 +48333,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 <a id="file-84"></a>
 
-## 213. RimKataTargetCatalog.cs
+## 226. RimKataTargetCatalog.cs
 
 종족·이종족·샴블러 등 게임 내 대상 선택 목록과 내부 이름·시체 여부 표시 캐시 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataTargetCatalog.cs) 4개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataTargetCatalog.cs) 4개 · [목차](#files)
 
@@ -46680,7 +48383,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 <a id="file-85"></a>
 
-## 214. RimKataTargeting.cs
+## 227. RimKataTargeting.cs
 
 공격·요격 표적 유효성 및 폭발체 요격 결과 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataTargeting.cs) 17개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataTargeting.cs) 17개 · [목차](#files)
 
@@ -46864,7 +48567,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 <a id="file-86"></a>
 
-## 215. RimKataTemporaryInactivity.cs
+## 228. RimKataTemporaryInactivity.cs
 
 일시적인 림카타 비활성 상태와 표시 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataTemporaryInactivity.cs) 16개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataTemporaryInactivity.cs) 16개 · [목차](#files)
 
@@ -47044,7 +48747,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 <a id="file-87"></a>
 
-## 216. RimKataVisualPatches.cs
+## 229. RimKataVisualPatches.cs
 
 몸·무기·대응 연출·전투 표시·사거리 렌더 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs) 123개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs) 123개 · [목차](#files)
 
@@ -47636,15 +49339,16 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 `private static void DrawWeapon(Pawn pawn, ThingWithComps primary, ThingWithComps weapon, Vector3 primaryDrawLoc, Vector3 equipmentPivot, float fallbackAngle, bool secondary, bool snapshotActive, RimKataVisualSnapshot snapshot, float bodyAltitude, bool nativeCombat = false, Rot4? facingOverride = null, bool fallbackIsIdle = false)` · [1.6 L1313](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1313) · [1.7 L1313](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1313)
 
-- **역할** 무기별 대응·조준·낙상 표적과 대기 자세를 구분해 해당 슬롯의 출력 경로에 위치와 각도를 전달합니다.
+- **역할** 무기별 대응·조준·낙상 표적과 대기 자세를 구분해 해당 슬롯의 출력 경로에 위치와 각도를 전달합니다. 1.7에서는 대응 동작이 없는 부 슬롯의 밀리라 연출에 성공하면 같은 무기를 다시 그리지 않습니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
-- **내부 호출** [RimKataVisualUtility.TryGetLiveResponseFocus(Verse.Pawn, RimKataVisualSnapshot, out Verse.LocalTargetInfo)](#m-2003) · [RimKataPerspectiveShiftCompat.HasExternalAim(Verse.Pawn)](#m-3937) · [RimKataGunReadyDrawUtility.TryGetVisualData(Verse.Pawn, Verse.ThingWithComps, out RimKataWeaponVisualData)](#m-gunready-visual-data) · [RimKataWeaponRenderProbe.DrawSpecialSecondary(Verse.Pawn, Verse.ThingWithComps, float, bool, out UnityEngine.Vector3, out float)](#m-2128) · [Patch\_PawnRenderUtility\_RimKataDeflection.GetVisualAngleOffset(Verse.ThingWithComps, RimKataVisualSnapshot)](#m-2057) · [RimKataDualWeaponRenderUtility.AngleToTarget(Verse.Pawn, Verse.ThingWithComps, Verse.LocalTargetInfo, float)](#m-2036) · [RimKataDualWeaponRenderUtility.VisualAimAngle(Verse.Pawn, Verse.ThingWithComps, RimKataWeaponVisualData, float, out bool)](#m-2698) · [RimKataDualWeaponRenderUtility.EquipmentCenter(Verse.Pawn, Verse.ThingWithComps, UnityEngine.Vector3, float)](#m-2035) ×3 · [RimKataGunReadyDrawUtility.TryGetNextAim(Verse.Pawn, out Verse.ThingWithComps, out Verse.LocalTargetInfo)](#m-gunready-next-aim) · [RimKataWeaponRenderProbe.TryGetDrawPivot(Verse.Pawn, out UnityEngine.Vector3, out float)](#m-2126) · [RimKataWeaponRenderProbe.TryGetVanillaIdlePose(Verse.Pawn, Verse.ThingWithComps, UnityEngine.Vector3, out UnityEngine.Vector3, out float, Verse.Rot4?)](#m-2129) · [RimKataDualWeaponRenderUtility.SecondaryOffsetForFacing(UnityEngine.Vector3, Verse.Rot4)](#m-2025) · [RimKataDualWeaponRenderUtility.DrawNativeWeapon(Verse.ThingWithComps, UnityEngine.Vector3, float, bool, bool, Verse.Rot4, UnityEngine.Vector3, float, RimKataDualWeaponRenderUtility.AimPreparation)](#m-2024)
+- **내부 호출 · 1.6** [RimKataVisualUtility.TryGetLiveResponseFocus(Verse.Pawn, RimKataVisualSnapshot, out Verse.LocalTargetInfo)](#m-2003) · [RimKataPerspectiveShiftCompat.HasExternalAim(Verse.Pawn)](#m-3937) · [RimKataGunReadyDrawUtility.TryGetVisualData(Verse.Pawn, Verse.ThingWithComps, out RimKataWeaponVisualData)](#m-gunready-visual-data) · [RimKataWeaponRenderProbe.DrawSpecialSecondary(Verse.Pawn, Verse.ThingWithComps, float, bool, out UnityEngine.Vector3, out float)](#m-2128) · [Patch\_PawnRenderUtility\_RimKataDeflection.GetVisualAngleOffset(Verse.ThingWithComps, RimKataVisualSnapshot)](#m-2057) · [RimKataDualWeaponRenderUtility.AngleToTarget(Verse.Pawn, Verse.ThingWithComps, Verse.LocalTargetInfo, float)](#m-2036) · [RimKataDualWeaponRenderUtility.VisualAimAngle(Verse.Pawn, Verse.ThingWithComps, RimKataWeaponVisualData, float, out bool)](#m-2698) · [RimKataDualWeaponRenderUtility.EquipmentCenter(Verse.Pawn, Verse.ThingWithComps, UnityEngine.Vector3, float)](#m-2035) ×3 · [RimKataGunReadyDrawUtility.TryGetNextAim(Verse.Pawn, out Verse.ThingWithComps, out Verse.LocalTargetInfo)](#m-gunready-next-aim) · [RimKataWeaponRenderProbe.TryGetDrawPivot(Verse.Pawn, out UnityEngine.Vector3, out float)](#m-2126) · [RimKataWeaponRenderProbe.TryGetVanillaIdlePose(Verse.Pawn, Verse.ThingWithComps, UnityEngine.Vector3, out UnityEngine.Vector3, out float, Verse.Rot4?)](#m-2129) · [RimKataDualWeaponRenderUtility.SecondaryOffsetForFacing(UnityEngine.Vector3, Verse.Rot4)](#m-2025) · [RimKataDualWeaponRenderUtility.DrawNativeWeapon(Verse.ThingWithComps, UnityEngine.Vector3, float, bool, bool, Verse.Rot4, UnityEngine.Vector3, float, RimKataDualWeaponRenderUtility.AimPreparation)](#m-2024)
+- **내부 호출 · 1.7** [RimKataVisualUtility.TryGetLiveResponseFocus(Verse.Pawn, RimKataVisualSnapshot, out Verse.LocalTargetInfo)](#m-2003) · [RimKataPerspectiveShiftCompat.HasExternalAim(Verse.Pawn)](#m-3937) · [RimKataGunReadyDrawUtility.TryGetVisualData(Verse.Pawn, Verse.ThingWithComps, out RimKataWeaponVisualData)](#m-gunready-visual-data) · [RimKataMiliraCompat.DrawSecondary(Verse.Pawn, Verse.ThingWithComps, UnityEngine.Vector3, Verse.Rot4, float)](#m-4871) · [RimKataWeaponRenderProbe.DrawSpecialSecondary(Verse.Pawn, Verse.ThingWithComps, float, bool, out UnityEngine.Vector3, out float)](#m-2128) · [Patch\_PawnRenderUtility\_RimKataDeflection.GetVisualAngleOffset(Verse.ThingWithComps, RimKataVisualSnapshot)](#m-2057) · [RimKataDualWeaponRenderUtility.AngleToTarget(Verse.Pawn, Verse.ThingWithComps, Verse.LocalTargetInfo, float)](#m-2036) · [RimKataDualWeaponRenderUtility.VisualAimAngle(Verse.Pawn, Verse.ThingWithComps, RimKataWeaponVisualData, float, out bool)](#m-2698) · [RimKataDualWeaponRenderUtility.EquipmentCenter(Verse.Pawn, Verse.ThingWithComps, UnityEngine.Vector3, float)](#m-2035) ×3 · [RimKataGunReadyDrawUtility.TryGetNextAim(Verse.Pawn, out Verse.ThingWithComps, out Verse.LocalTargetInfo)](#m-gunready-next-aim) · [RimKataWeaponRenderProbe.TryGetDrawPivot(Verse.Pawn, out UnityEngine.Vector3, out float)](#m-2126) · [RimKataWeaponRenderProbe.TryGetVanillaIdlePose(Verse.Pawn, Verse.ThingWithComps, UnityEngine.Vector3, out UnityEngine.Vector3, out float, Verse.Rot4?)](#m-2129) · [RimKataDualWeaponRenderUtility.SecondaryOffsetForFacing(UnityEngine.Vector3, Verse.Rot4)](#m-2025) · [RimKataDualWeaponRenderUtility.DrawNativeWeapon(Verse.ThingWithComps, UnityEngine.Vector3, float, bool, bool, Verse.Rot4, UnityEngine.Vector3, float, RimKataDualWeaponRenderUtility.AimPreparation)](#m-2024)
 
 <a id="m-2024"></a>
 
 ### 059. RimKataDualWeaponRenderUtility.DrawNativeWeapon
 
-`private static void DrawNativeWeapon(ThingWithComps weapon, Vector3 drawLoc, float aimAngle, bool secondary, bool secondaryIdle, Rot4 facing, Vector3 placementPivot, float bodyAltitude, AimPreparation prepared = default)` · [1.6 L1410](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1410) · [1.7 L1410](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1410)
+`private static void DrawNativeWeapon(ThingWithComps weapon, Vector3 drawLoc, float aimAngle, bool secondary, bool secondaryIdle, Rot4 facing, Vector3 placementPivot, float bodyAltitude, AimPreparation prepared = default)` · [1.6 L1410](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1410) · [1.7 L1413](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1413)
 
 - **역할** 부 슬롯의 방향별 깊이·조준축·근접 기울임 문맥을 설정해 바닐라 무기 출력을 호출하고 이전 문맥을 복원합니다. 실제 몸 깊이도 중첩 가능한 출력 문맥으로 보관·복원합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -47655,7 +49359,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 060. RimKataDualWeaponRenderUtility.SecondaryOffsetForFacing
 
-`private static Vector3 SecondaryOffsetForFacing(Vector3 offset, Rot4 facing)` · [1.6 L1456](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1456) · [1.7 L1456](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1456)
+`private static Vector3 SecondaryOffsetForFacing(Vector3 offset, Rot4 facing)` · [1.6 L1456](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1456) · [1.7 L1459](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1459)
 
 - **역할** 남북 부무기의 위치를 몸 방향 축으로 반사하고 동서 위치는 최종 높이 보정에 맡깁니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -47665,7 +49369,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 061. RimKataDualWeaponRenderUtility.EquipmentRadial
 
-`private static Vector3 EquipmentRadial(ThingWithComps weapon, float angle, float distanceFactor)` · [1.6 L1470](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1470) · [1.7 L1470](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1470)
+`private static Vector3 EquipmentRadial(ThingWithComps weapon, float angle, float distanceFactor)` · [1.6 L1470](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1470) · [1.7 L1473](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1473)
 
 - **역할** 무기 정의의 장착 거리와 생애 단계 배율을 반영한 조준 방향 방사 위치를 계산합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -47675,7 +49379,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 062. RimKataDualWeaponRenderUtility.DrawCombatIndicatorForWeapon
 
-`private static void DrawCombatIndicatorForWeapon(Pawn pawn, RimKataWeaponVisualData visual, Verb verb, float altitudeOffset, bool pauseFireForDodge)` · [1.6 L1483](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1483) · [1.7 L1483](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1483)
+`private static void DrawCombatIndicatorForWeapon(Pawn pawn, RimKataWeaponVisualData visual, Verb verb, float altitudeOffset, bool pauseFireForDodge)` · [1.6 L1483](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1483) · [1.7 L1486](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1486)
 
 - **역할** 무기 종류·예열·쿨다운·회피 중단 설정에 따라 전투 표시를 그립니다. 엎드림·기어 사격은 현재 제출된 해당 무기 중심, 그 외는 기존 폰 중심을 사용합니다.
 - **호출받음** 직접 6곳 · 메서드 그룹 참조 0곳
@@ -47686,7 +49390,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 063. RimKataDualWeaponRenderUtility.TryGetIndicatorWeaponCenter
 
-`private static bool TryGetIndicatorWeaponCenter(Pawn pawn, ThingWithComps weapon, out Vector3 center)` · [1.6 L1556](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1556) · [1.7 L1556](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1556)
+`private static bool TryGetIndicatorWeaponCenter(Pawn pawn, ThingWithComps weapon, out Vector3 center)` · [1.6 L1556](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1556) · [1.7 L1559](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1559)
 
 - **역할** 엎드림 또는 기어 사격 렌더가 제출한 해당 무기의 현재 화면 중심을 읽어 전투 표시와 공유합니다.
 - **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
@@ -47696,7 +49400,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 064. RimKataDualWeaponRenderUtility.TryDrawGroundWarmup
 
-`internal static bool TryDrawGroundWarmup(Stance_Warmup warmup, float pieSizeFactor)` · [1.6 L1561](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1561) · [1.7 L1561](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1561)
+`internal static bool TryDrawGroundWarmup(Stance_Warmup warmup, float pieSizeFactor)` · [1.6 L1561](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1561) · [1.7 L1564](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1564)
 
 - **역할** 선택 폰의 네이티브 조준 표시를 현재 엎드림·기어 사격 무기 중심으로 옮기고 성공 여부를 반환합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -47707,7 +49411,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 065. RimKataDualWeaponRenderUtility.TryDrawGroundCooldown
 
-`internal static bool TryDrawGroundCooldown(Stance_Cooldown cooldown)` · [1.6 L1573](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1573) · [1.7 L1573](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1573)
+`internal static bool TryDrawGroundCooldown(Stance_Cooldown cooldown)` · [1.6 L1573](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1573) · [1.7 L1576](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1576)
 
 - **역할** 기존 슬롯 표시가 맡지 않은 네이티브 쿨다운 원을 현재 엎드림·기어 사격 무기 중심으로 옮깁니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -47718,7 +49422,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 066. RimKataDualWeaponRenderUtility.DrawBlackCooldownCircle
 
-`private static void DrawBlackCooldownCircle(Vector3 center, float radius)` · [1.6 L1585](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1585) · [1.7 L1585](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1585)
+`private static void DrawBlackCooldownCircle(Vector3 center, float radius)` · [1.6 L1585](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1585) · [1.7 L1588](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1588)
 
 - **역할** 지정 중심과 반경으로 검은 쿨다운 원을 그립니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -47728,7 +49432,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 067. RimKataDualWeaponRenderUtility.DrawAimPie
 
-`private static void DrawAimPie(Vector3 origin, LocalTargetInfo target, int degreesWide, float altitudeOffset)` · [1.6 L1600](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1600) · [1.7 L1600](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1600)
+`private static void DrawAimPie(Vector3 origin, LocalTargetInfo target, int degreesWide, float altitudeOffset)` · [1.6 L1600](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1600) · [1.7 L1603](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1603)
 
 - **역할** 전달받은 폰 또는 실제 무기 중심에서 현재 표적을 향한 기본 조준 부채꼴을 그립니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -47739,7 +49443,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 068. RimKataDualWeaponRenderUtility.DrawBlackAimPie
 
-`private static void DrawBlackAimPie(Vector3 origin, LocalTargetInfo target, int degreesWide, float altitudeOffset)` · [1.6 L1620](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1620) · [1.7 L1620](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1620)
+`private static void DrawBlackAimPie(Vector3 origin, LocalTargetInfo target, int degreesWide, float altitudeOffset)` · [1.6 L1620](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1620) · [1.7 L1623](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1623)
 
 - **역할** 전달받은 폰 또는 실제 무기 중심에서 현재 표적 방향과 남은 시간 각도로 검은 쿨다운 부채꼴을 그립니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -47750,7 +49454,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 069. RimKataDualWeaponRenderUtility.AimPieFacing
 
-`private static float AimPieFacing(Vector3 origin, LocalTargetInfo target)` · [1.6 L1641](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1641) · [1.7 L1641](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1641)
+`private static float AimPieFacing(Vector3 origin, LocalTargetInfo target)` · [1.6 L1641](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1641) · [1.7 L1644](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1644)
 
 - **역할** 전달받은 표시 중심에서 표적의 현재 그리기 위치 또는 셀을 향한 연속 방향을 계산합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -47760,7 +49464,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 070. RimKataDualWeaponRenderUtility.ClaimsVanillaCombatCooldown
 
-`public static bool ClaimsVanillaCombatCooldown(Stance_Cooldown cooldown)` · [1.6 L1656](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1656) · [1.7 L1656](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1656)
+`public static bool ClaimsVanillaCombatCooldown(Stance_Cooldown cooldown)` · [1.6 L1656](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1656) · [1.7 L1659](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1659)
 
 - **역할** 림카타가 해당 무기의 쿨다운 표시를 담당하는지 확인해 바닐라 중복 표시 여부를 결정합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -47771,7 +49475,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 071. RimKataDualWeaponRenderUtility.TryGetCurrentEquipmentPivot
 
-`internal static bool TryGetCurrentEquipmentPivot(out Vector3 equipmentPivot)` · [1.6 L1716](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1716) · [1.7 L1716](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1716)
+`internal static bool TryGetCurrentEquipmentPivot(out Vector3 equipmentPivot)` · [1.6 L1716](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1716) · [1.7 L1719](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1719)
 
 - **역할** 현재 쌍수 렌더 중인 장비 배치 기준점을 반환합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -47781,7 +49485,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 072. RimKataDualWeaponRenderUtility.ResolveEquipmentPivot
 
-`internal static Vector3 ResolveEquipmentPivot(Pawn pawn, ThingWithComps primary, Vector3 originalDrawLoc, float originalAimAngle)` · [1.6 L1723](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1723) · [1.7 L1723](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1723)
+`internal static Vector3 ResolveEquipmentPivot(Pawn pawn, ThingWithComps primary, Vector3 originalDrawLoc, float originalAimAngle)` · [1.6 L1723](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1723) · [1.7 L1726](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1726)
 
 - **역할** 휴대 문맥·외부 대기 렌더 기준점 또는 원래 장비 위치에서 Pawn 기준점을 복원합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -47791,7 +49495,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 073. RimKataDualWeaponRenderUtility.EquipmentCenter
 
-`private static Vector3 EquipmentCenter(Pawn pawn, ThingWithComps weapon, Vector3 equipmentPivot, float aimAngle)` · [1.6 L1757](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1757) · [1.7 L1757](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1757)
+`private static Vector3 EquipmentCenter(Pawn pawn, ThingWithComps weapon, Vector3 equipmentPivot, float aimAngle)` · [1.6 L1757](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1757) · [1.7 L1760](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1760)
 
 - **역할** Pawn의 생애 단계 거리 배율과 무기 방사 위치로 장비 중심을 계산합니다.
 - **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
@@ -47801,7 +49505,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 074. RimKataDualWeaponRenderUtility.VisualAimAngle
 
-`internal static float VisualAimAngle(Pawn pawn, ThingWithComps weapon, RimKataWeaponVisualData visual, float fallback)` · [1.6 L1769](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1769) · [1.7 L1769](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1769)
+`internal static float VisualAimAngle(Pawn pawn, ThingWithComps weapon, RimKataWeaponVisualData visual, float fallback)` · [1.6 L1769](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1769) · [1.7 L1772](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1772)
 
 - **역할** 표적 전환을 반영한 조준 각도 계산을 위임하고 방향 계산의 성공 여부 없이 각도만 반환합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -47811,7 +49515,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 075. RimKataDualWeaponRenderUtility.VisualAimAngle
 
-`private static float VisualAimAngle(Pawn pawn, ThingWithComps weapon, RimKataWeaponVisualData visual, float fallback, out bool resolved)` · [1.6 L1773](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1773) · [1.7 L1773](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1773)
+`private static float VisualAimAngle(Pawn pawn, ThingWithComps weapon, RimKataWeaponVisualData visual, float fallback, out bool resolved)` · [1.6 L1773](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1773) · [1.7 L1776](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1776)
 
 - **역할** 표적 방향을 계산하고 회전 중이면 시작 각도에서 부드럽게 보간해 각도와 계산 성공 여부를 반환합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -47822,7 +49526,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 076. RimKataDualWeaponRenderUtility.AdjustCooldownAim
 
-`internal static void AdjustCooldownAim(Thing equipment, ref Vector3 drawLoc, ref float aimAngle, out AimPreparation prepared)` · [1.6 L1791](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1791) · [1.7 L1791](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1791)
+`internal static void AdjustCooldownAim(Thing equipment, ref Vector3 drawLoc, ref float aimAngle, out AimPreparation prepared)` · [1.6 L1791](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1791) · [1.7 L1794](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1794)
 
 - **역할** 주 무기 단독 출력의 쿨다운 동안 예약 목표로 향하는 각도와 무기 위치를 부드럽게 보간합니다. 낙상 중에는 같은 호출에서 확보한 단독 무기의 실제 조준 표적을 원래 날아 차기 표적보다 우선합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -47833,7 +49537,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 077. RimKataDualWeaponRenderUtility.AngleToTarget
 
-`internal static float AngleToTarget(Pawn pawn, ThingWithComps weapon, LocalTargetInfo target, float fallback)` · [1.6 L1821](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1821) · [1.7 L1821](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1821)
+`internal static float AngleToTarget(Pawn pawn, ThingWithComps weapon, LocalTargetInfo target, float fallback)` · [1.6 L1821](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1821) · [1.7 L1824](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1824)
 
 - **역할** 현재 자세의 조준 원점과 표적을 기준으로 각도를 구하고 방향이 불분명하면 전달받은 각도를 유지합니다.
 - **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
@@ -47843,7 +49547,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 078. RimKataDualWeaponRenderUtility.AngleToTarget
 
-`private static float AngleToTarget(Pawn pawn, ThingWithComps weapon, LocalTargetInfo target, float fallback, out bool resolved)` · [1.6 L1824](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1824) · [1.7 L1824](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1824)
+`private static float AngleToTarget(Pawn pawn, ThingWithComps weapon, LocalTargetInfo target, float fallback, out bool resolved)` · [1.6 L1824](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1824) · [1.7 L1827](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1827)
 
 - **역할** 발차기·날아 차기·눕기 순으로 조준 원점을 확인하고 폰 위치까지 고려해 표적 방향과 계산 여부를 반환합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -47854,7 +49558,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 079. RimKataDualWeaponRenderUtility.CreateVFlippedMesh (1.7 전용)
 
-`internal static Mesh CreateVFlippedMesh(bool flipped)` · [1.7 L1841](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1841)
+`internal static Mesh CreateVFlippedMesh(bool flipped)` · [1.7 L1844](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1844)
 
 - **역할** 1.7에서 좌우 반전 선택에 맞는 독립 평면을 새로 만들고 텍스처의 V 좌표를 뒤집습니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -47874,7 +49578,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 081. RimKataAutomaticRangeVisualUtility.CanDrawAutomaticSearchRange
 
-`public static bool CanDrawAutomaticSearchRange(Pawn pawn)` · [1.6 L1861](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1861) · [1.7 L1863](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1863)
+`public static bool CanDrawAutomaticSearchRange(Pawn pawn)` · [1.6 L1861](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1861) · [1.7 L1866](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1866)
 
 - **역할** 자동 탐색 범위 표시 대상인지 자격 캐시로 확인합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -47884,7 +49588,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 082. RimKataAutomaticRangeVisualUtility.DrawAutomaticSearchRange
 
-`public static void DrawAutomaticSearchRange(Pawn pawn)` · [1.6 L1866](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1866) · [1.7 L1868](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1868)
+`public static void DrawAutomaticSearchRange(Pawn pawn)` · [1.6 L1866](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1866) · [1.7 L1871](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1871)
 
 - **역할** 주·부무기의 최대 후보 셀 반경에 맞춰 검은 자동 탐색 범위 테두리를 그립니다.
 - **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
@@ -47895,7 +49599,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 083. RimKataAutomaticRangeVisualUtility.DrawLongestRangedWeaponRange
 
-`public static void DrawLongestRangedWeaponRange(Pawn pawn)` · [1.6 L1918](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1918) · [1.7 L1920](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1920)
+`public static void DrawLongestRangedWeaponRange(Pawn pawn)` · [1.6 L1918](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1918) · [1.7 L1923](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1923)
 
 - **역할** 현재 표시할 원거리 무기 중 사거리가 가장 긴 Verb의 기본 범위 링을 그립니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -47906,7 +49610,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 084. RimKataAutomaticRangeVisualUtility.LongestRangedWeaponVerb
 
-`private static Verb LongestRangedWeaponVerb(Pawn pawn)` · [1.6 L1924](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1924) · [1.7 L1926](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1926)
+`private static Verb LongestRangedWeaponVerb(Pawn pawn)` · [1.6 L1924](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1924) · [1.7 L1929](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1929)
 
 - **역할** 표시할 부 무기가 있으면 양쪽의 유효 사거리를 비교하고 없으면 기본 원거리 명령을 선택합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -47916,7 +49620,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 085. RimKataAutomaticRangeVisualUtility.FirstVanillaRangedCommandVerb
 
-`private static Verb FirstVanillaRangedCommandVerb(Pawn pawn)` · [1.6 L1967](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1967) · [1.7 L1969](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1969)
+`private static Verb FirstVanillaRangedCommandVerb(Pawn pawn)` · [1.6 L1967](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1967) · [1.7 L1972](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1972)
 
 - **역할** 장비 목록의 첫 원거리 무기에서 기본 공격 명령 Verb를 찾습니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -47926,7 +49630,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 086. RimKataAutomaticRangeVisualUtility.StandardCommandVerb
 
-`private static Verb StandardCommandVerb(ThingWithComps weapon)` · [1.6 L1990](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1990) · [1.7 L1992](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1992)
+`private static Verb StandardCommandVerb(ThingWithComps weapon)` · [1.6 L1990](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:1990) · [1.7 L1995](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:1995)
 
 - **역할** 무기에 표준 명령을 제공하는 첫 원거리 Verb를 반환합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -47936,7 +49640,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 087. RimKataAutomaticRangeVisualUtility.MaximumAutomaticSearchVisualCellRadius
 
-`private static float MaximumAutomaticSearchVisualCellRadius(Pawn pawn, ThingWithComps primary, ThingWithComps secondary)` · [1.6 L2011](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2011) · [1.7 L2013](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2013)
+`private static float MaximumAutomaticSearchVisualCellRadius(Pawn pawn, ThingWithComps primary, ThingWithComps secondary)` · [1.6 L2011](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2011) · [1.7 L2016](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2016)
 
 - **역할** 주·부무기의 표시용 자동 탐색 반경 중 최대값을 구합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -47947,7 +49651,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 088. RimKataAutomaticRangeVisualUtility.AutomaticSearchVisualCellRadius
 
-`private static float AutomaticSearchVisualCellRadius(Pawn pawn, ThingWithComps weapon, Verb verb)` · [1.6 L2027](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2027) · [1.7 L2029](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2029)
+`private static float AutomaticSearchVisualCellRadius(Pawn pawn, ThingWithComps weapon, Verb verb)` · [1.6 L2027](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2027) · [1.7 L2032](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2032)
 
 - **역할** 근접 무기는 실제 사거리, 원거리 무기는 후보 셀 반경을 표시용으로 반환합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -47958,7 +49662,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 089. Patch_PawnAttackGizmoUtility_RimKataMeleeRange.Postfix
 
-`public static void Postfix(Pawn pawn, ref Gizmo __result)` · [1.6 L2056](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2056) · [1.7 L2058](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2058)
+`public static void Postfix(Pawn pawn, ref Gizmo __result)` · [1.6 L2056](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2056) · [1.7 L2061](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2061)
 
 - **역할** 근접 공격 기즈모에 대상 지정 문맥 래퍼와 선택 Pawn의 자동 탐색 범위 표시를 붙입니다.
 - **패치 선언** `HarmonyPatch(typeof(PawnAttackGizmoUtility), "GetMeleeAttackGizmo")`
@@ -47969,7 +49673,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 090. Patch_PawnAttackGizmoUtility_RimKataMeleeRange.DrawSelectedMeleeRanges
 
-`private static void DrawSelectedMeleeRanges(LocalTargetInfo _)` · [1.6 L2084](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2084) · [1.7 L2086](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2086)
+`private static void DrawSelectedMeleeRanges(LocalTargetInfo _)` · [1.6 L2084](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2084) · [1.7 L2089](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2089)
 
 - **역할** 현재 선택된 자격 Pawn들의 자동 탐색 범위를 그립니다.
 - **패치 선언** `HarmonyPatch(typeof(PawnAttackGizmoUtility), "GetMeleeAttackGizmo")`
@@ -47981,7 +49685,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 091. Patch_PawnStanceTracker_RimKataCombatIndicators.Transpiler
 
-`private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)` · [1.6 L2112](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2112) · [1.7 L2114](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2114)
+`private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)` · [1.6 L2112](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2112) · [1.7 L2117](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2117)
 
 - **역할** 바닐라 자세 표시가 끝난 뒤 등록 자격자에게만 기존 선택 폰 전투 표시기를 호출합니다. 일반 폰은 표시기 및 상태·장비 조회에 진입하지 않습니다.
 - **패치 선언** `HarmonyPatch(typeof(Pawn_StanceTracker), nameof(Pawn_StanceTracker.StanceTrackerDraw))`
@@ -47993,7 +49697,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 092. Patch_StanceWarmup_RimKataGroundIndicator.Prefix
 
-`private static bool Prefix(Stance_Warmup __instance, bool ___drawAimPie, float ___pieSizeFactor)` · [1.6 L2143](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2143) · [1.7 L2145](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2145)
+`private static bool Prefix(Stance_Warmup __instance, bool ___drawAimPie, float ___pieSizeFactor)` · [1.6 L2143](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2143) · [1.7 L2148](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2148)
 
 - **역할** 무기 중심 조준 표시가 실제로 그려졌을 때만 네이티브 Stance_Warmup 표시를 생략하여 이중 표시를 막습니다.
 - **패치 선언** `HarmonyPatch( typeof(Stance_Warmup), nameof(Stance_Warmup.StanceDraw))`
@@ -48004,7 +49708,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 093. Patch_StanceCooldown_RimKataRangedIndicator.Prefix
 
-`public static bool Prefix(Stance_Cooldown __instance)` · [1.6 L2153](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2153) · [1.7 L2155](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2155)
+`public static bool Prefix(Stance_Cooldown __instance)` · [1.6 L2153](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2153) · [1.7 L2158](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2158)
 
 - **역할** 기존 림카타 슬롯 표시가 쿨다운을 맡으면 원본 표시를 생략하고 그 외 엎드림·기어 사격은 실제 무기 중심에서 네이티브 원을 대체합니다.
 - **패치 선언** `HarmonyPatch( typeof(Stance_Cooldown), nameof(Stance_Cooldown.StanceDraw))`
@@ -48015,7 +49719,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 094. Patch_PawnRenderer_RimKataDodgeOffset.Prefix
 
-`public static void Prefix(Pawn ___pawn, DrawPhase phase, ref Vector3 drawLoc, ref Rot4? rotOverride, out RimKataWorldRenderContext.Scope __state)` · [1.6 L2164](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2164) · [1.7 L2166](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2166)
+`public static void Prefix(Pawn ___pawn, DrawPhase phase, ref Vector3 drawLoc, ref Rot4? rotOverride, out RimKataWorldRenderContext.Scope __state)` · [1.6 L2164](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2164) · [1.7 L2169](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2169)
 
 - **역할** 폰과 그림자 출력 준비 시 이동 조준·회피 위치와 시선을 보정하고 발차기 중 중복 보정을 방지합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -48026,7 +49730,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 095. Patch_PawnRenderer_RimKataDodgeOffset.Finalizer
 
-`public static void Finalizer(RimKataWorldRenderContext.Scope __state)` · [1.6 L2233](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2233) · [1.7 L2235](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2235)
+`public static void Finalizer(RimKataWorldRenderContext.Scope __state)` · [1.6 L2233](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2233) · [1.7 L2238](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2238)
 
 - **역할** 위치·시선 보정 전에 열었던 월드 렌더 범위를 닫고 상위 범위를 복원합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -48036,7 +49740,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 096. Patch_PawnRenderer_RimKataDynamicRotationCache.Prefix
 
-`public static void Prefix(Pawn ___pawn, ref bool disableCache, out RimKataWorldRenderContext.Scope __state)` · [1.6 L2240](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2240) · [1.7 L2242](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2242)
+`public static void Prefix(Pawn ___pawn, ref bool disableCache, out RimKataWorldRenderContext.Scope __state)` · [1.6 L2240](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2240) · [1.7 L2245](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2245)
 
 - **역할** 폰 출력 범위를 열고 몸 회전을 실시간으로 반영해야 하는 경우 렌더 캐시 사용을 해제합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -48046,7 +49750,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 097. Patch_PawnRenderer_RimKataDynamicRotationCache.Finalizer
 
-`public static void Finalizer(RimKataWorldRenderContext.Scope __state)` · [1.6 L2258](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2258) · [1.7 L2260](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2260)
+`public static void Finalizer(RimKataWorldRenderContext.Scope __state)` · [1.6 L2258](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2258) · [1.7 L2263](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2263)
 
 - **역할** 동적 몸 회전 여부를 확인하려고 열었던 월드 렌더 범위를 닫고 이전 상태를 복원합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -48056,7 +49760,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 098. Patch_PawnRenderTree_RimKataTumbleRotation.Prefix
 
-`public static void Prefix(ref PawnDrawParms parms, List<PawnGraphicDrawRequest> ___drawRequests, out RenderScope __state)` · [1.6 L2271](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2271) · [1.7 L2273](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2273)
+`public static void Prefix(ref PawnDrawParms parms, List<PawnGraphicDrawRequest> ___drawRequests, out RenderScope __state)` · [1.6 L2271](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2271) · [1.7 L2276](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2276)
 
 - **역할** 사전 그리기에서 기존 머리 요청을 복원하고 발차기와 중복되지 않게 넘어짐·회피 회전을 몸 행렬에 적용합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -48067,7 +49771,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 099. Patch_PawnRenderTree_RimKataTumbleRotation.Postfix
 
-`public static void Postfix(PawnDrawParms parms, List<PawnGraphicDrawRequest> ___drawRequests, RenderScope __state)` · [1.6 L2325](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2325) · [1.7 L2327](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2327)
+`public static void Postfix(PawnDrawParms parms, List<PawnGraphicDrawRequest> ___drawRequests, RenderScope __state)` · [1.6 L2325](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2325) · [1.7 L2330](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2330)
 
 - **역할** 사전 그리기 후 누운 자세가 활성화된 경우 생성된 몸 그리기 요청에 자세 보정을 적용합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -48077,7 +49781,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 100. Patch_PawnRenderTree_RimKataTumbleRotation.Finalizer
 
-`public static void Finalizer(RenderScope __state)` · [1.6 L2332](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2332) · [1.7 L2334](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2334)
+`public static void Finalizer(RenderScope __state)` · [1.6 L2332](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2332) · [1.7 L2337](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2337)
 
 - **역할** 사전 그리기를 시작할 때 보관한 월드 렌더 범위로 복귀합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -48087,7 +49791,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 101. Patch_PawnRenderUtility_RimKataDualWeapons.Prefix
 
-`public static bool Prefix(Thing eq, ref Vector3 drawLoc, ref float aimAngle)` · [1.6 L2340](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2340) · [1.7 L2342](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2342)
+`public static bool Prefix(Thing eq, ref Vector3 drawLoc, ref float aimAngle)` · [1.6 L2340](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2340) · [1.7 L2345](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2345)
 
 - **역할** 외부 주 무기와 기면서 사격을 먼저 구분하고 쌍수 출력 또는 단독 무기의 조준 보정·캡처를 처리합니다.
 - **패치 선언** `HarmonyPatch(typeof(PawnRenderUtility), nameof(PawnRenderUtility.DrawEquipmentAiming))`
@@ -48098,7 +49802,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 102. Patch_PawnRenderUtility_RimKataDualWeapons.Transpiler
 
-`public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)` · [1.6 L2363](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2363) · [1.7 L2365](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2365)
+`public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)` · [1.6 L2363](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2363) · [1.7 L2368](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2368)
 
 - **역할** 장비 메시 선택에 부 슬롯 반전을 반영하고 그리기 호출을 주·부 무기 및 외부 연동 경로로 분기합니다.
 - **패치 선언** `HarmonyPatch(typeof(PawnRenderUtility), nameof(PawnRenderUtility.DrawEquipmentAiming))`
@@ -48111,7 +49815,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 103. Patch_PawnRenderUtility_RimKataDeflection.Prefix
 
-`public static void Prefix(Thing eq, ref Vector3 drawLoc, ref float aimAngle, out DrawScope __state)` · [1.6 L2434](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2434) · [1.7 L2436](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2436)
+`public static void Prefix(Thing eq, ref Vector3 drawLoc, ref float aimAngle, out DrawScope __state)` · [1.6 L2434](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2434) · [1.7 L2439](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2439)
 
 - **역할** 현재 대응 참가자의 쳐내기·반격 스냅샷에서 해당 무기의 위치와 각도 보정 문맥을 구성합니다.
 - **패치 선언** `HarmonyPatch(typeof(PawnRenderUtility), nameof(PawnRenderUtility.DrawEquipmentAiming))`
@@ -48123,7 +49827,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 104. Patch_PawnRenderUtility_RimKataDeflection.GetVisualAngleOffset
 
-`internal static float GetVisualAngleOffset(ThingWithComps weapon, RimKataVisualSnapshot snapshot)` · [1.6 L2502](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2502) · [1.7 L2504](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2504)
+`internal static float GetVisualAngleOffset(ThingWithComps weapon, RimKataVisualSnapshot snapshot)` · [1.6 L2502](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2502) · [1.7 L2507](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2507)
 
 - **역할** 전체 회전·무기별 튕겨내기·대응 자세 진행도로 무기 시각 회전각을 합산합니다.
 - **패치 선언** `HarmonyPatch(typeof(PawnRenderUtility), nameof(PawnRenderUtility.DrawEquipmentAiming))`
@@ -48134,7 +49838,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 105. Patch_PawnRenderUtility_RimKataDeflection.Finalizer
 
-`public static void Finalizer(DrawScope __state)` · [1.6 L2522](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2522) · [1.7 L2524](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2524)
+`public static void Finalizer(DrawScope __state)` · [1.6 L2522](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2522) · [1.7 L2527](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2527)
 
 - **역할** 장비 렌더 종료 시 이전 중첩 문맥의 시각 각도 보정값을 복원합니다.
 - **패치 선언** `HarmonyPatch(typeof(PawnRenderUtility), nameof(PawnRenderUtility.DrawEquipmentAiming))`
@@ -48145,7 +49849,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 106. Patch_PawnRenderUtility_RimKataDeflection.ApplyVisualAngleOffset
 
-`public static float ApplyVisualAngleOffset(float angle)` · [1.6 L2527](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2527) · [1.7 L2529](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2529)
+`public static float ApplyVisualAngleOffset(float angle)` · [1.6 L2527](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2527) · [1.7 L2532](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2532)
 
 - **역할** 바닐라 최종 무기 각도에 부무기 반사와 대응 시각 회전값을 적용합니다.
 - **패치 선언** `HarmonyPatch(typeof(PawnRenderUtility), nameof(PawnRenderUtility.DrawEquipmentAiming))`
@@ -48156,7 +49860,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 107. Patch_PawnRenderUtility_RimKataDeflection.Transpiler
 
-`public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)` · [1.6 L2533](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2533) · [1.7 L2535](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2535)
+`public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)` · [1.6 L2533](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2533) · [1.7 L2538](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2538)
 
 - **역할** 장비 렌더 IL의 최종 각도 정규화 직후 시각 각도 보정을 주입합니다.
 - **패치 선언** `HarmonyPatch(typeof(PawnRenderUtility), nameof(PawnRenderUtility.DrawEquipmentAiming))`
@@ -48167,7 +49871,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 108. RimKataGunReadyDrawUtility.TryGetVisualData
 
-`internal static bool TryGetVisualData(Pawn pawn, ThingWithComps weapon, out RimKataWeaponVisualData visual)` · [1.6 L2584](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2584) · [1.7 L2586](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2586)
+`internal static bool TryGetVisualData(Pawn pawn, ThingWithComps weapon, out RimKataWeaponVisualData visual)` · [1.6 L2584](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2584) · [1.7 L2589](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2589)
 
 - **역할** 같은 폰의 장비 출력에서는 등록된 슬롯의 전투 상태만 읽고 범위 밖에서만 일반 조회를 사용합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -48177,7 +49881,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 109. RimKataGunReadyDrawUtility.TryGetNextAim
 
-`internal static bool TryGetNextAim(Pawn pawn, out ThingWithComps weapon, out LocalTargetInfo target)` · [1.6 L2597](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2597) · [1.7 L2599](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2599)
+`internal static bool TryGetNextAim(Pawn pawn, out ThingWithComps weapon, out LocalTargetInfo target)` · [1.6 L2597](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2597) · [1.7 L2602](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2602)
 
 - **역할** 같은 폰의 장비 출력에서는 게시된 전투 상태로 다음 조준을 확인하고 범위 밖에서만 일반 조회를 사용합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -48187,7 +49891,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 110. RimKataGunReadyDrawUtility.IsDrawingEquipmentFor
 
-`public static bool IsDrawingEquipmentFor(Pawn pawn)` · [1.6 L2613](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2613) · [1.7 L2615](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2615)
+`public static bool IsDrawingEquipmentFor(Pawn pawn)` · [1.6 L2613](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2613) · [1.7 L2618](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2618)
 
 - **역할** 지정 Pawn의 장비 렌더 문맥 안인지 확인합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -48198,7 +49902,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 111. RimKataGunReadyDrawUtility.PushInactive
 
-`internal static int PushInactive(Pawn pawn, PawnRenderFlags flags)` · [1.6 L2620](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2620) · [1.7 L2622](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2622)
+`internal static int PushInactive(Pawn pawn, PawnRenderFlags flags)` · [1.6 L2620](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2620) · [1.7 L2625](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2625)
 
 - **역할** 장비 연출이 없는 폰은 하위 함수가 상태를 다시 찾지 않도록 폰과 초상화 여부만 기록한 범위를 시작합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -48208,7 +49912,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 112. RimKataGunReadyDrawUtility.Push
 
-`internal static int Push(Pawn pawn, PawnRenderFlags flags, RimKataResponseVisualParticipantCache.BodyVisualEntry visual)` · [1.6 L2627](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2627) · [1.7 L2629](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2629)
+`internal static int Push(Pawn pawn, PawnRenderFlags flags, RimKataResponseVisualParticipantCache.BodyVisualEntry visual)` · [1.6 L2627](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2627) · [1.7 L2632](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2632)
 
 - **역할** 등록된 장비·전투 상태와 현재 자세·표적 정보를 조합해 총기 준비와 낙상 조준의 출력 범위를 구성합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -48219,7 +49923,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 113. RimKataGunReadyDrawUtility.EnterScope
 
-`private static int EnterScope(bool portrait)` · [1.6 L2773](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2773) · [1.7 L2775](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2775)
+`private static int EnterScope(bool portrait)` · [1.6 L2773](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2773) · [1.7 L2778](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2778)
 
 - **역할** 중첩된 총기 준비 렌더 문맥을 보존하고 초상화 여부를 포함한 새 범위를 시작합니다. 낙상 표적은 Invalid로 초기화하여 이전 폰·이전 출력의 조준을 넘기지 않습니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -48229,7 +49933,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 114. RimKataGunReadyDrawUtility.EnsureNestedContextCapacity
 
-`private static void EnsureNestedContextCapacity(int requiredLength)` · [1.6 L2792](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2792) · [1.7 L2794](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2794)
+`private static void EnsureNestedContextCapacity(int requiredLength)` · [1.6 L2792](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2792) · [1.7 L2797](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2797)
 
 - **역할** 중첩 총기 준비 문맥 배열의 용량을 필요한 크기로 늘립니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -48240,7 +49944,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 115. RimKataGunReadyDrawUtility.Pop
 
-`public static void Pop(int scopeToken)` · [1.6 L2811](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2811) · [1.7 L2813](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2813)
+`public static void Pop(int scopeToken)` · [1.6 L2811](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2811) · [1.7 L2816](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2816)
 
 - **역할** 총기 준비 렌더 범위를 종료해 이전 문맥을 복원하고 잘못된 중첩은 비웁니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -48250,7 +49954,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 116. Patch_PawnRenderUtility_RimKataCarryGunReady.Postfix
 
-`public static void Postfix(Pawn pawn, ref bool __result)` · [1.6 L2853](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2853) · [1.7 L2855](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2855)
+`public static void Postfix(Pawn pawn, ref bool __result)` · [1.6 L2853](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2853) · [1.7 L2858](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2858)
 
 - **역할** 현재 Pawn의 총기 준비 문맥이 활성일 때 무기를 공개 휴대하도록 표시합니다.
 - **패치 선언** `HarmonyPatch(typeof(PawnRenderUtility), nameof(PawnRenderUtility.CarryWeaponOpenly))`
@@ -48261,7 +49965,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 117. Patch_PawnRenderUtility_RimKataCarryDrawContext.Prefix
 
-`public static void Prefix(ThingWithComps weapon, Vector3 drawPos, out int __state)` · [1.6 L2869](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2869) · [1.7 L2871](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2871)
+`public static void Prefix(ThingWithComps weapon, Vector3 drawPos, out int __state)` · [1.6 L2869](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2869) · [1.7 L2874](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2874)
 
 - **역할** 기본 휴대 무기 그리기 전에 주·부무기 위치와 시각 문맥을 준비합니다.
 - **패치 선언** `HarmonyPatch(typeof(PawnRenderUtility), nameof(PawnRenderUtility.DrawCarriedWeapon))`
@@ -48272,7 +49976,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 118. Patch_PawnRenderUtility_RimKataCarryDrawContext.Finalizer
 
-`public static Exception Finalizer(Exception __exception, int __state)` · [1.6 L2878](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2878) · [1.7 L2880](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2880)
+`public static Exception Finalizer(Exception __exception, int __state)` · [1.6 L2878](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2878) · [1.7 L2883](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2883)
 
 - **역할** 기본 휴대 무기 그리기 종료·예외 시 이전 휴대 렌더 문맥을 복원합니다.
 - **패치 선언** `HarmonyPatch(typeof(PawnRenderUtility), nameof(PawnRenderUtility.DrawCarriedWeapon))`
@@ -48283,7 +49987,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 119. Patch_PawnRenderUtility_RimKataDrawGunReady.Prefix
 
-`public static bool Prefix(ThingWithComps weapon, Vector3 drawPos, float equipmentDrawDistanceFactor)` · [1.6 L2890](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2890) · [1.7 L2892](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2892)
+`public static bool Prefix(ThingWithComps weapon, Vector3 drawPos, float equipmentDrawDistanceFactor)` · [1.6 L2890](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2890) · [1.7 L2895](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2895)
 
 - **역할** 총기 준비 중 주무기의 기본 휴대 자세를 유지 조준 각도의 장비 렌더로 대체합니다.
 - **패치 선언** `HarmonyPatch(typeof(PawnRenderUtility), nameof(PawnRenderUtility.DrawCarriedWeapon))`
@@ -48295,7 +49999,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 120. Patch_CommandVerbTarget_RimKataAutomaticRange.Postfix
 
-`public static void Postfix(Command_VerbTarget __instance, List<Verb> ___groupedVerbs)` · [1.6 L2915](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2915) · [1.7 L2917](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2917)
+`public static void Postfix(Command_VerbTarget __instance, List<Verb> ___groupedVerbs)` · [1.6 L2915](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2915) · [1.7 L2920](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2920)
 
 - **역할** 무기 명령 범위 표시 후 해당 Verb와 묶인 Verb들의 자동 탐색 범위를 추가합니다.
 - **패치 선언** `HarmonyPatch( typeof(Command_VerbTarget), nameof(Command_VerbTarget.GizmoUpdateOnMouseover))`
@@ -48306,7 +50010,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 121. Patch_CommandVerbTarget_RimKataAutomaticRange.DrawAutomaticSearchRange
 
-`internal static void DrawAutomaticSearchRange(Verb verb)` · [1.6 L2937](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2937) · [1.7 L2939](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2939)
+`internal static void DrawAutomaticSearchRange(Verb verb)` · [1.6 L2937](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2937) · [1.7 L2942](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2942)
 
 - **역할** 명령 Verb가 허용된 주·부무기에 속하면 해당 Pawn의 자동 탐색 범위를 그립니다.
 - **패치 선언** `HarmonyPatch( typeof(Command_VerbTarget), nameof(Command_VerbTarget.GizmoUpdateOnMouseover))`
@@ -48317,7 +50021,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 122. Patch_PawnAttackGizmoUtility_RimKataSquadRange.Postfix
 
-`public static void Postfix(ref Gizmo __result)` · [1.6 L2984](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2984) · [1.7 L2986](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2986)
+`public static void Postfix(ref Gizmo __result)` · [1.6 L2984](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:2984) · [1.7 L2989](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:2989)
 
 - **역할** 분대 공격 기즈모에 분대 명령 문맥과 통합 또는 추가 범위 표시를 연결합니다.
 - **패치 선언** `HarmonyPatch(typeof(PawnAttackGizmoUtility), "GetSquadAttackGizmo")`
@@ -48328,7 +50032,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 123. Patch_PawnAttackGizmoUtility_RimKataSquadRange.DrawSelectedUnifiedRanges
 
-`private static void DrawSelectedUnifiedRanges(LocalTargetInfo _)` · [1.6 L3023](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:3023) · [1.7 L3025](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:3025)
+`private static void DrawSelectedUnifiedRanges(LocalTargetInfo _)` · [1.6 L3023](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:3023) · [1.7 L3028](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:3028)
 
 - **역할** 선택된 플레이어 Pawn들의 최장 원거리 범위와 자격자의 자동 탐색 범위를 함께 그립니다.
 - **패치 선언** `HarmonyPatch(typeof(PawnAttackGizmoUtility), "GetSquadAttackGizmo")`
@@ -48339,7 +50043,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 ### 124. Patch_PawnAttackGizmoUtility_RimKataSquadRange.DrawSelectedAutomaticRanges
 
-`private static void DrawSelectedAutomaticRanges(LocalTargetInfo _)` · [1.6 L3049](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:3049) · [1.7 L3051](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:3051)
+`private static void DrawSelectedAutomaticRanges(LocalTargetInfo _)` · [1.6 L3049](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataVisualPatches.cs:3049) · [1.7 L3054](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataVisualPatches.cs:3054)
 
 - **역할** 현재 선택된 자격 Pawn들의 자동 탐색 범위만 추가로 그립니다.
 - **패치 선언** `HarmonyPatch(typeof(PawnAttackGizmoUtility), "GetSquadAttackGizmo")`
@@ -48349,7 +50053,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 <a id="file-rimkataweaponcompletionproof"></a>
 
-## 217. RimKataWeaponCompletionProof.cs
+## 230. RimKataWeaponCompletionProof.cs
 
 무기 공격 종료 콜백의 실제 호출과 대기 상태 복귀 검증 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponCompletionProof.cs) 15개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponCompletionProof.cs) 15개 · [목차](#files)
 
@@ -48513,7 +50217,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 <a id="file-rimkataweapondefinitionguard"></a>
 
-## 218. RimKataWeaponDefinitionGuard.cs
+## 231. RimKataWeaponDefinitionGuard.cs
 
 무기 정의에 따른 조건 분기로 외부 패치가 실행될 수 있는지 검증 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponDefinitionGuard.cs) 14개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponDefinitionGuard.cs) 14개 · [목차](#files)
 
@@ -48671,7 +50375,7 @@ SQUISHY Melee의 슬롯별 공격 이력과 동작 재생 시점 관리 · [1.6]
 
 <a id="file-88"></a>
 
-## 219. RimKataWeaponDrawCapture.cs
+## 232. RimKataWeaponDrawCapture.cs
 
 Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponDrawCapture.cs) 21개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponDrawCapture.cs) 21개 · [목차](#files)
 
@@ -48905,7 +50609,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 <a id="file-rimkataweaponeffectcache"></a>
 
-## 220. RimKataWeaponEffectCache.cs
+## 233. RimKataWeaponEffectCache.cs
 
 무기 부가 효과의 분석 경로 검증과 캐시 복원 및 실패 관리 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponEffectCache.cs) 20개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponEffectCache.cs) 20개 · [목차](#files)
 
@@ -49133,7 +50837,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 <a id="file-rimkataweaponeffectcallbacks"></a>
 
-## 221. RimKataWeaponEffectCallbacks.cs
+## 234. RimKataWeaponEffectCallbacks.cs
 
 무기 부가 효과 콜백의 실제 호출 대상 추적과 변경 여부 확인 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponEffectCallbacks.cs) 28개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponEffectCallbacks.cs) 28개 · [목차](#files)
 
@@ -49440,7 +51144,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 <a id="file-rimkataweaponeffectdiscovery"></a>
 
-## 222. RimKataWeaponEffectDiscovery.cs
+## 235. RimKataWeaponEffectDiscovery.cs
 
 무기 부가 효과가 사용하는 상태·스탯과 접근 경로 분석 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponEffectDiscovery.cs) 27개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponEffectDiscovery.cs) 27개 · [목차](#files)
 
@@ -49525,7 +51229,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 `private static HashSet<MethodInfo> BuildPresentationEntries()` · [1.6 L174](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponEffectDiscovery.cs:174) · [1.7 L174](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponEffectDiscovery.cs:174)
 
-- **역할** 효과 탐색의 시작점에서 제외할 그리기·설명·메뉴 관련 가상 메서드의 원형을 모읍니다.
+- **역할** `CompGetGizmosExtra` 등 그리기·설명·메뉴용 가상 메서드의 원형을 모읍니다. 부가 효과 분석의 독립적인 시작점에서만 제외하며 실행 코드가 호출할 때는 일반 추적 규칙을 적용합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
 - **외부 호출** `Add(System.Type, params string[])` ×3 · `System.Type.GetMethods(System.Reflection.BindingFlags)` · `System.Array.IndexOf<T>(T[], T)` · `System.Collections.Generic.HashSet<T>.Add(T)` · `System.Reflection.MethodInfo.GetBaseDefinition()`
 
@@ -49741,7 +51445,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 <a id="file-rimkataweaponeffecthealth"></a>
 
-## 223. RimKataWeaponEffectHealth.cs
+## 236. RimKataWeaponEffectHealth.cs
 
 부 슬롯의 독립 건강 상태에 무기 효과를 추가·제거·병합하는 경로 연결 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponEffectHealth.cs) 8개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponEffectHealth.cs) 8개 · [목차](#files)
 
@@ -49832,7 +51536,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 <a id="file-rimkataweaponeffectlifecycle"></a>
 
-## 224. RimKataWeaponEffectLifecycle.cs
+## 237. RimKataWeaponEffectLifecycle.cs
 
 공격 대상 변경 시 무기 효과를 정리하는 조건 분기 식별 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponEffectLifecycle.cs) 20개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponEffectLifecycle.cs) 20개 · [목차](#files)
 
@@ -50053,7 +51757,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 <a id="file-rimkataweaponeffects"></a>
 
-## 225. RimKataWeaponEffects.cs
+## 238. RimKataWeaponEffects.cs
 
 무기별 부가 효과의 소유 폰 연결과 상태 저장·복원·해제 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponEffects.cs) 67개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponEffects.cs) 67개 · [목차](#files)
 
@@ -50765,7 +52469,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 <a id="file-rimkataweaponeffectstats"></a>
 
-## 226. RimKataWeaponEffectStats.cs
+## 239. RimKataWeaponEffectStats.cs
 
 무기별 스탯 계산 경로 분리와 건강 상태 변경에 따른 갱신 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponEffectStats.cs) 40개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponEffectStats.cs) 40개 · [목차](#files)
 
@@ -51196,7 +52900,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 <a id="file-rimkataweaponexecutionbundle"></a>
 
-## 227. RimKataWeaponExecutionBundle.cs
+## 240. RimKataWeaponExecutionBundle.cs
 
 특수 무기의 원래 코드와 적용된 패치를 포함한 실행 묶음 준비 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponExecutionBundle.cs) 9개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponExecutionBundle.cs) 9개 · [목차](#files)
 
@@ -51300,7 +53004,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 <a id="file-rimkataweaponexecutiondiscovery"></a>
 
-## 228. RimKataWeaponExecutionDiscovery.cs
+## 241. RimKataWeaponExecutionDiscovery.cs
 
 무기의 기본·추가 발사 경로 추적과 외부 패치 영향 검증 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponExecutionDiscovery.cs) 35개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponExecutionDiscovery.cs) 35개 · [목차](#files)
 
@@ -51675,7 +53379,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 <a id="file-rimkataweaponexecutionplans"></a>
 
-## 229. RimKataWeaponExecutionPlans.cs
+## 242. RimKataWeaponExecutionPlans.cs
 
 무기 정의별 공격 실행 계획 선택과 분석 자료 저장·복원 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponExecutionPlans.cs) 44개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponExecutionPlans.cs) 44개 · [목차](#files)
 
@@ -52161,7 +53865,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 <a id="file-rimkataweaponexecutionruntime"></a>
 
-## 230. RimKataWeaponExecutionRuntime.cs
+## 243. RimKataWeaponExecutionRuntime.cs
 
 장착 무기의 실행 계획 연결과 발사 단계별 실행 상태 관리 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponExecutionRuntime.cs) 45개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponExecutionRuntime.cs) 45개 · [목차](#files)
 
@@ -52642,7 +54346,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 <a id="file-rimkataweaponimplementation"></a>
 
-## 231. RimKataWeaponImplementation.cs
+## 244. RimKataWeaponImplementation.cs
 
 무기 출처와 선행 모드를 기준으로 기본 구현과 외부 패치 구분 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponImplementation.cs) 10개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponImplementation.cs) 10개 · [목차](#files)
 
@@ -52753,7 +54457,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 <a id="file-rimkataweaponreceiverproof"></a>
 
-## 232. RimKataWeaponReceiverProof.cs
+## 245. RimKataWeaponReceiverProof.cs
 
 발사 코드와 패치의 인자가 해당 무기의 실제 공격 객체인지 검증 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponReceiverProof.cs) 15개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponReceiverProof.cs) 15개 · [목차](#files)
 
@@ -52916,7 +54620,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 <a id="file-rimkataweaponregistrationfailures"></a>
 
-## 233. RimKataWeaponRegistrationFailures.cs
+## 246. RimKataWeaponRegistrationFailures.cs
 
 무기별 등록 실패 기록과 중복 안내 방지 및 수동 갱신 처리 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRegistrationFailures.cs) 4개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRegistrationFailures.cs) 4개 · [목차](#files)
 
@@ -52964,7 +54668,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 <a id="file-rimkataweaponrenderdefinitions"></a>
 
-## 234. RimKataWeaponRenderDefinitions.cs
+## 247. RimKataWeaponRenderDefinitions.cs
 
 무기 정의별 적용 가능한 렌더 함수 검색과 대응 결과 재사용 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderDefinitions.cs) 4개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderDefinitions.cs) 4개 · [목차](#files)
 
@@ -53012,7 +54716,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 <a id="file-89"></a>
 
-## 235. RimKataWeaponRenderDiscovery.cs
+## 248. RimKataWeaponRenderDiscovery.cs
 
 외부 무기 렌더 경로 발견과 제출 호출 연결 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderDiscovery.cs) 13개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderDiscovery.cs) 13개 · [목차](#files)
 
@@ -53155,7 +54859,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 <a id="file-rimkataweaponrendermemory"></a>
 
-## 236. RimKataWeaponRenderMemory.cs
+## 249. RimKataWeaponRenderMemory.cs
 
 무기 렌더 후보와 외부 패치 변경 확인 및 탐색 결과 복원 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderMemory.cs) 11개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderMemory.cs) 11개 · [목차](#files)
 
@@ -53285,7 +54989,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 <a id="file-90"></a>
 
-## 237. RimKataWeaponRenderProbe.cs
+## 250. RimKataWeaponRenderProbe.cs
 
 무기별 렌더 관측·가시성·특수 부 슬롯 출력 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs) 24개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs) 24개 · [목차](#files)
 
@@ -53358,9 +55062,10 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 `internal static int BeginFrame(Pawn pawn, Vector3 root, Rot4 facing, PawnRenderFlags flags)` · [1.6 L113](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:113) · [1.7 L113](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:113)
 
-- **역할** 활성 장비 문맥에서만 외부 무기 추적 프레임을 열며, 일반 폰의 최상위 렌더는 프레임을 만들지 않습니다. 중첩 비참가 렌더는 빈 프레임으로 부모 추적을 가립니다. 참가 프레임에 실제 몸 깊이도 보관하여 후속 부 슬롯 출력에서 재사용합니다.
+- **역할** 자격이 있는 장비 렌더에서 외부 무기 추적을 시작하고 몸 깊이와 방향을 보관합니다. 중첩 렌더는 빈 프레임으로 상위 추적을 가립니다. 1.7에서는 밀리라 부 무기가 대기하거나 이동 중일 때도 추적합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
-- **내부 호출** [RimKataWorldRenderContext.EquipmentBodyAltitude(Verse.Pawn, UnityEngine.Vector3, Verse.Rot4)](#m-2855) · [RimKataWeaponRenderProbe.IsAiming(Verse.Pawn)](#m-2123)
+- **내부 호출 · 1.6** [RimKataWorldRenderContext.EquipmentBodyAltitude(Verse.Pawn, UnityEngine.Vector3, Verse.Rot4)](#m-2855) · [RimKataWeaponRenderProbe.IsAiming(Verse.Pawn)](#m-2123)
+- **내부 호출 · 1.7** [RimKataMiliraCompat.Weapon(Verse.ThingWithComps)](#m-4862) · [RimKataWorldRenderContext.EquipmentBodyAltitude(Verse.Pawn, UnityEngine.Vector3, Verse.Rot4)](#m-2855) · [RimKataWeaponRenderProbe.IsAiming(Verse.Pawn)](#m-2123)
 - **외부 호출 · 1.6** `System.Array.Resize<T>(ref T[], int)` · `System.Math.Max(int, int)` · `Verse.PawnRenderUtility.CarryWeaponOpenly(Verse.Pawn)`
 - **외부 호출 · 1.7** `System.Array.Resize<T>(ref T[]?, int)` · `System.Math.Max(int, int)` · `Verse.PawnRenderUtility.CarryWeaponOpenly(Verse.Pawn)`
 
@@ -53368,18 +55073,19 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 ### 008. RimKataWeaponRenderProbe.EndFrame
 
-`internal static void EndFrame(int token, bool completed)` · [1.6 L157](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:157) · [1.7 L157](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:157)
+`internal static void EndFrame(int token, bool completed)` · [1.6 L157](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:157) · [1.7 L159](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:159)
 
-- **역할** 프레임 완료 시 빠진 부무기를 자체 대기 렌더 또는 외부 주무기 후속 경로로 그리고 이전 프레임을 복원합니다. 후속 부 슬롯에는 프레임에 보관한 실제 몸 깊이를 전달합니다.
+- **역할** 완료한 프레임에서 그려지지 않은 부 무기를 보완하고 상위 프레임을 복원합니다. 1.7에서는 Immersive Warfare가 제어하지 않을 때 밀리라의 공격·대기·이동 연출을 우선 시도하고 성공하면 중복 출력을 생략합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
-- **내부 호출** [RimKataImmersiveWarfareCompat.OwnsPawn(Verse.Pawn)](#m-3498) · [RimKataImmersiveWarfareCompat.DrawSecondary(Verse.Pawn, Verse.ThingWithComps, Verse.ThingWithComps, UnityEngine.Vector3, float)](#m-3504) · [RimKataWeaponRenderProbe.DrawSpecialSecondary(Verse.Pawn, Verse.ThingWithComps, float, bool, out UnityEngine.Vector3, out float)](#m-2128) · [RimKataDualWeaponRenderUtility.DrawSecondaryFromOwnIdlePose(Verse.ThingWithComps, UnityEngine.Vector3, Verse.Rot4, UnityEngine.Vector3, float, float)](#m-2018) · [RimKataDualWeaponRenderUtility.DrawSecondaryAfterExternalPrimary(Verse.Pawn, Verse.ThingWithComps, Verse.ThingWithComps, UnityEngine.Vector3, float, bool, UnityEngine.Vector3?, float?, Verse.Rot4?)](#m-2017)
+- **내부 호출 · 1.6** [RimKataImmersiveWarfareCompat.OwnsPawn(Verse.Pawn)](#m-3498) · [RimKataImmersiveWarfareCompat.DrawSecondary(Verse.Pawn, Verse.ThingWithComps, Verse.ThingWithComps, UnityEngine.Vector3, float)](#m-3504) · [RimKataWeaponRenderProbe.DrawSpecialSecondary(Verse.Pawn, Verse.ThingWithComps, float, bool, out UnityEngine.Vector3, out float)](#m-2128) · [RimKataDualWeaponRenderUtility.DrawSecondaryFromOwnIdlePose(Verse.ThingWithComps, UnityEngine.Vector3, Verse.Rot4, UnityEngine.Vector3, float, float)](#m-2018) · [RimKataDualWeaponRenderUtility.DrawSecondaryAfterExternalPrimary(Verse.Pawn, Verse.ThingWithComps, Verse.ThingWithComps, UnityEngine.Vector3, float, bool, UnityEngine.Vector3?, float?, Verse.Rot4?)](#m-2017)
+- **내부 호출 · 1.7** [RimKataImmersiveWarfareCompat.OwnsPawn(Verse.Pawn)](#m-3498) · [RimKataImmersiveWarfareCompat.DrawSecondary(Verse.Pawn, Verse.ThingWithComps, Verse.ThingWithComps, UnityEngine.Vector3, float)](#m-3504) · [RimKataMiliraCompat.DrawSecondary(Verse.Pawn, Verse.ThingWithComps, UnityEngine.Vector3, Verse.Rot4, float)](#m-4871) · [RimKataWeaponRenderProbe.DrawSpecialSecondary(Verse.Pawn, Verse.ThingWithComps, float, bool, out UnityEngine.Vector3, out float)](#m-2128) · [RimKataDualWeaponRenderUtility.DrawSecondaryFromOwnIdlePose(Verse.ThingWithComps, UnityEngine.Vector3, Verse.Rot4, UnityEngine.Vector3, float, float)](#m-2018) · [RimKataDualWeaponRenderUtility.DrawSecondaryAfterExternalPrimary(Verse.Pawn, Verse.ThingWithComps, Verse.ThingWithComps, UnityEngine.Vector3, float, bool, UnityEngine.Vector3?, float?, Verse.Rot4?)](#m-2017)
 - **외부 호출** `System.Collections.Generic.HashSet<T>.Contains(T)` · `System.Collections.Generic.HashSet<T>.Add(T)` · `Verse.Log.Warning(string)` · `System.Exception.GetType()`
 
 <a id="m-2119"></a>
 
 ### 009. RimKataWeaponRenderProbe.NotifyMeshDraw
 
-`internal static void NotifyMeshDraw()` · [1.6 L215](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:215) · [1.7 L215](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:215)
+`internal static void NotifyMeshDraw()` · [1.6 L215](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:215) · [1.7 L222](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:222)
 
 - **역할** 탐사와 의류 추가 렌더가 아닌 메시 제출을 현재 주무기 표시로 기록합니다.
 - **호출받음** 직접 9곳 · 메서드 그룹 참조 0곳
@@ -53389,7 +55095,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 ### 010. RimKataWeaponRenderProbe.NotifyEquipmentDraw
 
-`internal static void NotifyEquipmentDraw(Thing weapon)` · [1.6 L223](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:223) · [1.7 L223](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:223)
+`internal static void NotifyEquipmentDraw(Thing weapon)` · [1.6 L223](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:223) · [1.7 L230](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:230)
 
 - **역할** 현재 프레임의 주무기가 기본 장비 경로로 그려졌음을 기록합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -53399,7 +55105,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 ### 011. RimKataWeaponRenderProbe.PlaceExternalPrimaryHeight
 
-`internal static float PlaceExternalPrimaryHeight(float originalZ)` · [1.6 L231](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:231) · [1.7 L231](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:231)
+`internal static float PlaceExternalPrimaryHeight(float originalZ)` · [1.6 L231](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:231) · [1.7 L238](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:238)
 
 - **역할** 동쪽을 향한 외부 주 무기의 화면상 높이 차이를 절반으로 줄이되 Immersive Warfare가 담당하는 무기는 제외합니다.
 - **호출받음** 직접 8곳 · 메서드 그룹 참조 0곳
@@ -53409,17 +55115,18 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 ### 012. RimKataWeaponRenderProbe.NotifySecondaryDraw
 
-`internal static void NotifySecondaryDraw(Thing weapon)` · [1.6 L244](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:244) · [1.7 L244](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:244)
+`internal static void NotifySecondaryDraw(Thing weapon)` · [1.6 L244](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:244) · [1.7 L251](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:251)
 
 - **역할** 현재 프레임에서 부무기가 그려졌음을 기록해 중복 표시를 방지합니다.
-- **호출받음** 직접 4곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.6** 직접 4곳 · 메서드 그룹 참조 0곳
+- **호출받음 · 1.7** 직접 5곳 · 메서드 그룹 참조 0곳
 - **직접 호출** 없음
 
 <a id="m-2123"></a>
 
 ### 013. RimKataWeaponRenderProbe.IsAiming
 
-`private static bool IsAiming(Pawn pawn)` · [1.6 L252](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:252) · [1.7 L252](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:252)
+`private static bool IsAiming(Pawn pawn)` · [1.6 L252](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:252) · [1.7 L259](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:259)
 
 - **역할** 현재 바쁜 자세가 유효한 조준 대상을 향하는지 판정합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -53429,7 +55136,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 ### 014. RimKataWeaponRenderProbe.UsesIndependentIdleVisibility
 
-`internal static bool UsesIndependentIdleVisibility(Pawn pawn)` · [1.6 L258](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:258) · [1.7 L258](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:258)
+`internal static bool UsesIndependentIdleVisibility(Pawn pawn)` · [1.6 L258](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:258) · [1.7 L265](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:265)
 
 - **역할** 현재 Pawn의 대기 부무기 표시를 자체 렌더러 기준으로 판단해야 하는지 반환합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -53439,7 +55146,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 ### 015. RimKataWeaponRenderProbe.TryGetIdlePivot
 
-`internal static bool TryGetIdlePivot(Pawn pawn, out Vector3 pivot, out float facingAngle)` · [1.6 L263](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:263) · [1.7 L263](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:263)
+`internal static bool TryGetIdlePivot(Pawn pawn, out Vector3 pivot, out float facingAngle)` · [1.6 L263](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:263) · [1.7 L270](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:270)
 
 - **역할** 조준·총기 준비 상태가 아닌 대기 렌더의 Pawn 기준점과 방향을 반환합니다.
 - **호출받음** 직접 1곳 · 메서드 그룹 참조 0곳
@@ -53449,7 +55156,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 ### 016. RimKataWeaponRenderProbe.TryGetDrawPivot
 
-`internal static bool TryGetDrawPivot(Pawn pawn, out Vector3 pivot, out float facingAngle)` · [1.6 L269](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:269) · [1.7 L269](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:269)
+`internal static bool TryGetDrawPivot(Pawn pawn, out Vector3 pivot, out float facingAngle)` · [1.6 L269](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:269) · [1.7 L276](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:276)
 
 - **역할** 외부 그리기를 조사하는 중이 아니며 현재 프레임의 폰이 일치하면 기준 위치와 방향각을 제공합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -53459,7 +55166,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 ### 017. RimKataWeaponRenderProbe.DrawSecondaryExtras
 
-`internal static void DrawSecondaryExtras(Pawn pawn, ThingWithComps primary, ThingWithComps secondary, Vector3 root, Rot4 facing, PawnRenderFlags flags)` · [1.6 L276](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:276) · [1.7 L276](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:276)
+`internal static void DrawSecondaryExtras(Pawn pawn, ThingWithComps primary, ThingWithComps secondary, Vector3 root, Rot4 facing, PawnRenderFlags flags)` · [1.6 L276](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:276) · [1.7 L283](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:283)
 
 - **역할** 부 슬롯 장비 관측 문맥을 임시로 구성해 특수 렌더의 검집 등 부속만 제출하고 이전 문맥을 복원합니다. 임시 프레임에도 현재 장비 문맥의 몸 깊이를 보관합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -53469,7 +55176,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 ### 018. RimKataWeaponRenderProbe.DrawSpecialSecondary
 
-`internal static SecondaryDrawResult DrawSpecialSecondary(Pawn pawn, ThingWithComps weapon, float visualAngleOffset, bool allowWeaponPose, out Vector3 nativeLoc, out float nativeAngle)` · [1.6 L291](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:291) · [1.7 L291](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:291)
+`internal static SecondaryDrawResult DrawSpecialSecondary(Pawn pawn, ThingWithComps weapon, float visualAngleOffset, bool allowWeaponPose, out Vector3 nativeLoc, out float nativeAngle)` · [1.6 L291](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:291) · [1.7 L298](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:298)
 
 - **역할** 부 슬롯의 외부 렌더를 캡처하고 실제 무기와 부속물을 구분하여 폰의 현재 방향에 맞춰 재생합니다. 캡처 재생의 부무기 깊이 반사에는 프레임에 보관된 실제 몸 깊이를 전달합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -53480,7 +55187,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 ### 019. RimKataWeaponRenderProbe.DrawSpecialHeldPrimary
 
-`internal static bool DrawSpecialHeldPrimary(Pawn pawn, ThingWithComps weapon, Vector3 root, Rot4 facing, PawnRenderFlags flags, Vector3 position, float rotation, float maximumAltitude = float.PositiveInfinity)` · [1.6 L377](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:377) · [1.7 L377](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:377)
+`internal static bool DrawSpecialHeldPrimary(Pawn pawn, ThingWithComps weapon, Vector3 root, Rot4 facing, PawnRenderFlags flags, Vector3 position, float rotation, float maximumAltitude = float.PositiveInfinity)` · [1.6 L377](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:377) · [1.7 L384](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:384)
 
 - **역할** 제압·반응 동작에서 외부 주 무기 메시를 지정한 손 위치·회전·높이 상한에 맞춰 재생하고 예외가 난 정의는 재시도하지 않습니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -53491,7 +55198,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 ### 020. RimKataWeaponRenderProbe.TryGetVanillaIdlePose
 
-`internal static bool TryGetVanillaIdlePose(Pawn pawn, ThingWithComps weapon, Vector3 root, out Vector3 drawLoc, out float aimAngle, Rot4? facing = null)` · [1.6 L419](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:419) · [1.7 L419](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:419)
+`internal static bool TryGetVanillaIdlePose(Pawn pawn, ThingWithComps weapon, Vector3 root, out Vector3 drawLoc, out float aimAngle, Rot4? facing = null)` · [1.6 L419](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:419) · [1.7 L426](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:426)
 
 - **역할** 기본 장비 렌더를 출력 없는 관측 범위에서 실행해 부 무기의 대기 위치·각도를 구합니다. 명시한 방향이 있으면 이를 사용하고 없으면 현재 관측 방향을 사용하며 문맥을 복원합니다.
 - **호출받음** 직접 3곳 · 메서드 그룹 참조 0곳
@@ -53502,7 +55209,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 ### 021. RimKataWeaponRenderProbe.Primary
 
-`internal static ThingWithComps Primary(Pawn_EquipmentTracker tracker)` · [1.6 L450](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:450) · [1.7 L450](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:450)
+`internal static ThingWithComps Primary(Pawn_EquipmentTracker tracker)` · [1.6 L450](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:450) · [1.7 L457](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:457)
 
 - **역할** 조사 중인 폰의 주 무기 조회에만 현재 조사하는 무기를 대신 반환합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -53512,7 +55219,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 ### 022. RimKataWeaponRenderProbe.TryCaptureNativeDraw
 
-`internal static bool TryCaptureNativeDraw(Thing weapon, Vector3 drawLoc, float aimAngle)` · [1.6 L455](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:455) · [1.7 L455](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:455)
+`internal static bool TryCaptureNativeDraw(Thing weapon, Vector3 drawLoc, float aimAngle)` · [1.6 L455](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:455) · [1.7 L462](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:462)
 
 - **역할** 탐사 중 기본 무기 그리기를 억제하고 조사 무기의 위치·각도를 저장합니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
@@ -53522,7 +55229,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 ### 023. RimKataWeaponRenderProbe.DrawEquipmentAiming
 
-`internal static void DrawEquipmentAiming(Thing weapon, Vector3 drawLoc, float aimAngle)` · [1.6 L470](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:470) · [1.7 L470](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:470)
+`internal static void DrawEquipmentAiming(Thing weapon, Vector3 drawLoc, float aimAngle)` · [1.6 L470](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:470) · [1.7 L477](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:477)
 
 - **역할** 탐사 중에는 장비 조준 그리기를 캡처하고 그 외에는 원래 렌더를 호출합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -53533,7 +55240,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 ### 024. RimKataWeaponRenderProbe.DrawWornExtras
 
-`internal static void DrawWornExtras(Apparel apparel)` · [1.6 L478](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:478) · [1.7 L478](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:478)
+`internal static void DrawWornExtras(Apparel apparel)` · [1.6 L478](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponRenderProbe.cs:478) · [1.7 L485](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponRenderProbe.cs:485)
 
 - **역할** 탐사 중 의류 추가 렌더를 생략하고 실제 실행 중에는 추가 렌더 깊이를 추적합니다.
 - **호출받음** 직접 0곳 · 메서드 그룹 참조 0곳
@@ -53541,7 +55248,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 <a id="file-rimkataweaponstateobservers"></a>
 
-## 238. RimKataWeaponStateObservers.cs
+## 251. RimKataWeaponStateObservers.cs
 
 무기와 연결된 구성 요소의 대기 시간·공격 대상 조회 경로 식별 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponStateObservers.cs) 16개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponStateObservers.cs) 16개 · [목차](#files)
 
@@ -53716,7 +55423,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 <a id="file-91"></a>
 
-## 239. RimKataWeaponSteal.cs
+## 252. RimKataWeaponSteal.cs
 
 맨손 쳐내기 성공 시 허용 무기 탈취 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponSteal.cs) 8개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponSteal.cs) 8개 · [목차](#files)
 
@@ -53806,7 +55513,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 <a id="file-rimkataweapontimingproof"></a>
 
-## 240. RimKataWeaponTimingProof.cs
+## 253. RimKataWeaponTimingProof.cs
 
 발사 간격의 원래 계산값과 연사 종료·초기화 경로 검증 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/RimKataWeaponTimingProof.cs) 19개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/RimKataWeaponTimingProof.cs) 19개 · [목차](#files)
 
@@ -54014,7 +55721,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 
 <a id="file-92"></a>
 
-## 241. StatWorker_RimKataCooldownMultiplier.cs
+## 254. StatWorker_RimKataCooldownMultiplier.cs
 
 림 정보의 RimKata 쿨다운 배율·설명 · [1.6](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.6/StatWorker_RimKataCooldownMultiplier.cs) 7개 · [1.7](C:/Users/user/Documents/RimworldModsFolder/RimKata/Source/1.7/StatWorker_RimKataCooldownMultiplier.cs) 7개 · [목차](#files)
 
@@ -54091,6 +55798,7 @@ Unity 제출 명령 캡처·재생·부 슬롯 변환 · [1.6](C:/Users/user/Doc
 - **역할** 쿨다운 배율을 사용자에게 표시할 퍼센트 문자열로 만듭니다.
 - **호출받음** 직접 2곳 · 메서드 그룹 참조 0곳
 - **외부 호출** `RimWorld.StatDef.ValueToString(float, Verse.ToStringNumberSense, bool)`
+
 <a id="history-notes"></a>
 
 ## 이전 보충 설명

@@ -545,7 +545,7 @@ namespace KRWF.RimKata
             if (cycle.weapon != request.weapon
                 || RimKataWeaponSlotUtility.CombatVerb(state.pawn, request.weapon) != request.cycleVerb) return;
             cycle.ClearPlan();
-            cycle.cooldownTicksRemaining = RimKataCombatMath.CooldownTicksForSingleShot(request.verb, state.pawn, false);
+            cycle.cooldownTicksRemaining = request.RecoveryTicks(request.verb);
             cycle.rangedCooldown = !request.verb.IsMeleeAttack;
             cycle.lastFiredTarget = request.firedTarget;
             cycle.visualTarget = request.firedTarget;

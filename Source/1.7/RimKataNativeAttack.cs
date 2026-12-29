@@ -9,7 +9,7 @@ using Verse.AI;
 
 namespace KRWF.RimKata
 {
-    internal sealed class RimKataNativeAttack
+    internal sealed partial class RimKataNativeAttack
     {
         private sealed class VerbBinding
         {
@@ -129,6 +129,11 @@ namespace KRWF.RimKata
         internal Verb cycleVerb;
         internal bool closeFireMelee;
         internal Verb CooldownVerb => closeFireMelee ? cycleVerb : verb;
+        internal int meleeComboTicks;
+        internal int RecoveryTicks(Verb source)
+            => meleeComboTicks > 0 && !cancelled
+                ? Math.Max(1, RimKataCombatMath.ApplyApparelCooldown(source, pawn, meleeComboTicks))
+                : RimKataCombatMath.CooldownTicksForSingleShot(source, pawn, false);
         internal Job job;
         internal Thing assignedTarget;
         internal Thing firedTarget;
@@ -623,7 +628,9 @@ namespace KRWF.RimKata
                 request.Cancel();
                 return false;
             }
-            return request.OriginalHandoff || request.PrepareShot();
+            if (request.OriginalHandoff) return true;
+            if (request.miliraStrike == null && !request.PrepareShot()) return false;
+            return !RimKataMiliraCompat.Enabled || !request.TryMiliraAttack();
         }
 
         internal void HandOffOriginalCast()
@@ -895,7 +902,7 @@ namespace KRWF.RimKata
                 previousSpecialStance = huntingSession != null || reactiveMotion != null || subdueState != null || kickAttack != null
                     ? pawn.stances?.curStance : null;
                 if (subdueState != null) previousSubdueRotation = pawn.Rotation;
-                pawn.rotationTracker.FaceCell(verb.CurrentTarget.Cell);
+                if (miliraStrike == null) pawn.rotationTracker.FaceCell(verb.CurrentTarget.Cell);
                 movingShot = !verb.IsMeleeAttack && !closeShot && pawn.pather?.MovingNow == true;
                 previousContext = RimKataFireContext.Begin(
                     verb, pawn, closeShot ? target.Thing : null,
@@ -1292,6 +1299,7 @@ namespace KRWF.RimKata
 
         private void Detach()
         {
+            if (miliraStrike != null) ReleaseMiliraStrike();
             if (verb != null && completionCallback != null && castCompleteCallback(verb) == completionCallback)
                 castCompleteCallback(verb) = previousCompletion;
             previousCompletion = null;
@@ -1339,6 +1347,7 @@ namespace KRWF.RimKata
             verb = null;
             cycleVerb = null;
             closeFireMelee = false;
+            meleeComboTicks = 0;
             job = null;
             assignedTarget = null;
             firedTarget = null;

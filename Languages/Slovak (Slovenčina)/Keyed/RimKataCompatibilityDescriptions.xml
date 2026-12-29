@@ -18,6 +18,13 @@
   <KRWF_RimKata_CompatMeleeAnimationReplay>Prepája prehrávanie animovaných útokov zblízka s pozíciami zbraní.</KRWF_RimKata_CompatMeleeAnimationReplay>
   <!-- SQUISHY Melee -->
   <KRWF_RimKata_CompatSquishyMeleePlayback>Prepája animácie útokov zblízka so zbraňou, ktorá skutočne útočí. História útokov a načasovanie prehrávania sa vedú pre každú pozíciu zvlášť, takže sa obe zbrane animujú nezávisle.</KRWF_RimKata_CompatSquishyMeleePlayback>
+  <!-- Milira Race -->
+  <KRWF_RimKata_CompatMiliraRaceAbilities>Schopnosti druhej zbrane využívajú jej vlastnú energiu a hodnoty poškodenia.</KRWF_RimKata_CompatMiliraRaceAbilities>
+  <KRWF_RimKata_CompatMiliraRaceAncot>Zobrazuje energiu každej zbrane a umožňuje blokovať útoky druhou zbraňou.</KRWF_RimKata_CompatMiliraRaceAncot>
+  <KRWF_RimKata_CompatMiliraRaceCombo>Séria útokov skracuje čas obnovy len pre zbraň, ktorá ju spustila.</KRWF_RimKata_CompatMiliraRaceCombo>
+  <!-- Milira Faction: Milira Imperium -->
+  <KRWF_RimKata_CompatMiliraImperiumMelee>Umožňuje používať špeciálne útoky zblízka z módu Milira Imperium pri boji s dvoma zbraňami. Pri bežných útokoch má každá zbraň vlastnú animáciu a načasovanie zásahu. Techniky zbraní spojené s pohybom sa vykonávajú po jednej podľa priorít módu Milira Imperium.</KRWF_RimKata_CompatMiliraImperiumMelee>
+  <KRWF_RimKata_CompatMiliraImperiumOdachi>Keď je milirská ódači v druhej ruke, jej schopnosti čerpajú náboj z tohto meča a používajú jeho hodnotu poškodenia.</KRWF_RimKata_CompatMiliraImperiumOdachi>
   <!-- Dynamic Anime Combat -->
   <KRWF_RimKata_CompatDynamicAnimeCombatDefense>Prepája uhýbanie, odrážanie, škrabance a výber zbrane.</KRWF_RimKata_CompatDynamicAnimeCombatDefense>
   <!-- Ink Combat -->

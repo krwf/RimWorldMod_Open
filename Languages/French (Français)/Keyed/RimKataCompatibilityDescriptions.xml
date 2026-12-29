@@ -18,6 +18,13 @@
   <KRWF_RimKata_CompatMeleeAnimationReplay>Relie la lecture des attaques animées de mêlée aux emplacements d'armes.</KRWF_RimKata_CompatMeleeAnimationReplay>
   <!-- SQUISHY Melee -->
   <KRWF_RimKata_CompatSquishyMeleePlayback>Relie les animations d’attaque de mêlée à l’arme qui attaque réellement. L’historique des attaques et les temps de lecture sont séparés pour chaque emplacement afin que les deux armes s’animent indépendamment.</KRWF_RimKata_CompatSquishyMeleePlayback>
+  <!-- Milira Race -->
+  <KRWF_RimKata_CompatMiliraRaceAbilities>Les capacités de l’arme secondaire utilisent sa propre charge et ses valeurs de dégâts.</KRWF_RimKata_CompatMiliraRaceAbilities>
+  <KRWF_RimKata_CompatMiliraRaceAncot>Affiche la charge de chaque arme et permet de bloquer les attaques avec l’arme secondaire.</KRWF_RimKata_CompatMiliraRaceAncot>
+  <KRWF_RimKata_CompatMiliraRaceCombo>Un enchaînement ne réduit que le temps de récupération de l’arme qui l’a déclenché.</KRWF_RimKata_CompatMiliraRaceCombo>
+  <!-- Milira Faction: Milira Imperium -->
+  <KRWF_RimKata_CompatMiliraImperiumMelee>Permet d’utiliser les attaques de mêlée propres à Milira Imperium en combattant avec deux armes. Pour les attaques normales, chaque arme a sa propre animation et son propre moment d’impact. Les techniques d’arme qui déplacent le personnage s’exécutent une à la fois, selon l’ordre de priorité de Milira Imperium.</KRWF_RimKata_CompatMiliraImperiumMelee>
+  <KRWF_RimKata_CompatMiliraImperiumOdachi>Lorsque l’odachi de Milira est équipé en main secondaire, ses capacités utilisent la charge et les dégâts de cette lame.</KRWF_RimKata_CompatMiliraImperiumOdachi>
   <!-- Dynamic Anime Combat -->
   <KRWF_RimKata_CompatDynamicAnimeCombatDefense>Intègre l'esquive, la parade, les éraflures et le choix de l'arme.</KRWF_RimKata_CompatDynamicAnimeCombatDefense>
   <!-- Ink Combat -->

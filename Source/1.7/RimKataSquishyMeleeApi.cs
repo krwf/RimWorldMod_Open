@@ -14,7 +14,8 @@ namespace KRWF.RimKata
         internal static IDictionary Chains, Actions;
         internal static object Sync;
         internal static int MaxActions;
-        internal static MethodInfo AttackPrefix, AttackPostfix, PlayLocked;
+        internal static MethodInfo AttackPrefix, AttackPostfix, PlayLocked, IsWeaponMotionActive;
+        internal static bool DrawUsesChain;
         internal static Func<IList> NewActions;
         internal static Func<object, object> CloneActive, ActiveAnimation;
         internal static Func<object, int> ActiveStart;
@@ -65,9 +66,18 @@ namespace KRWF.RimKata
             MethodInfo prefix = RequiredMethod(attackPatch, "Prefix", typeof(void), typeof(Verb_MeleeAttack));
             MethodInfo postfix = RequiredMethod(attackPatch, "Postfix", typeof(void),
                 typeof(Verb_MeleeAttack), typeof(bool));
-            MethodInfo play = RequiredMethod(engine, "PlayLocked", typeof(void),
-                typeof(Pawn), animation, layer, typeof(Vector2), typeof(int), typeof(float),
-                typeof(bool), typeof(bool?), typeof(bool?));
+            // The public Play overloads converge on a single locked action insertion.
+            bool soundApi = active.GetField("impactSound", Instance) != null;
+            MethodInfo play = soundApi
+                ? RequiredMethod(engine, "PlayLocked", typeof(void),
+                    typeof(Pawn), animation, layer, typeof(Vector2), typeof(int), typeof(float),
+                    typeof(bool), typeof(bool?), typeof(bool?), typeof(SoundDef), typeof(float))
+                : RequiredMethod(engine, "PlayLocked", typeof(void),
+                    typeof(Pawn), animation, layer, typeof(Vector2), typeof(int), typeof(float),
+                    typeof(bool), typeof(bool?), typeof(bool?));
+            MethodInfo motionActive = RequiredMethod(engine, "IsWeaponMotionActive", typeof(bool), typeof(Pawn));
+            bool drawUsesChain = attackPatch.GetMethod("SpearOverarmWeight", Static, null,
+                new[] { typeof(Pawn) }, null) != null;
             MethodInfo overMethod = RequiredMethod(engine, "Over", typeof(bool), active, typeof(int));
 
             FieldInfo anim = RequiredField(active, "anim", animation, false);
@@ -86,8 +96,18 @@ namespace KRWF.RimKata
 
             Func<IList> newActions = Expression.Lambda<Func<IList>>(
                 Expression.Convert(Expression.New(list), typeof(IList))).Compile();
-            Func<object, object> clone = Expression.Lambda<Func<object, object>>(
-                Expression.Call(instance, cloneMethod), value).Compile();
+            Expression copy = Expression.Call(instance, cloneMethod);
+            if (soundApi)
+            {
+                // Sample consumes the sound once. Only the original pawn action owns that event.
+                FieldInfo sound = RequiredWritableField(active, "impactSound", typeof(SoundDef), false);
+                var visual = Expression.Variable(active, "visual");
+                copy = Expression.Block(new[] { visual },
+                    Expression.Assign(visual, Expression.Convert(copy, active)),
+                    Expression.Assign(Expression.Field(visual, sound), Expression.Constant(null, typeof(SoundDef))),
+                    Expression.Convert(visual, typeof(object)));
+            }
+            Func<object, object> clone = Expression.Lambda<Func<object, object>>(copy, value).Compile();
             Func<object, object> readAnimation = Expression.Lambda<Func<object, object>>(
                 Expression.Convert(Expression.Field(instance, anim), typeof(object)), value).Compile();
             Func<object, int> readStart = Expression.Lambda<Func<object, int>>(
@@ -96,43 +116,41 @@ namespace KRWF.RimKata
                 Expression.Call(overMethod, instance, tick), value, tick).Compile();
 
             // Mirror only the original action-list bookkeeping; motion sampling stays in SQUISHY.
+            Expression beginFade = Expression.IfThen(Expression.Equal(Expression.Field(instance, fade),
+                Expression.Constant(int.MinValue)), Expression.Assign(Expression.Field(instance, fade), tick));
             Action<object, int, bool> supersede = Expression.Lambda<Action<object, int, bool>>(
-                Expression.IfThenElse(replace,
-                    Expression.IfThen(Expression.Equal(Expression.Field(instance, fade),
-                        Expression.Constant(int.MinValue)),
-                        Expression.Assign(Expression.Field(instance, fade), tick)),
+                Expression.IfThenElse(replace, beginFade,
                     Expression.IfThen(Expression.Not(Expression.Field(instance, superseded)),
                         Expression.Block(
                             Expression.Assign(Expression.Field(instance, superseded), Expression.Constant(true)),
-                            Expression.Assign(Expression.Field(instance, supersedeTick), tick)))),
+                            Expression.Assign(Expression.Field(instance, supersedeTick), tick),
+                            // The newer engine also starts fading on a normal supersede.
+                            soundApi ? beginFade : Expression.Empty()))),
                 value, tick, replace).Compile();
 
-            string[] trackNames = { "Caster", "Settings", "Ranged", "Impact", "Plan", "Attempted",
-                "ShieldOn", "ShieldPick", "VerbCooldown", "CooldownOffset", "ActualInterval",
-                "HadPrevious", "Blocked" };
-            Type[] trackTypes = { typeof(Pawn), RequiredType(assembly, "SquishyMelee.MeleeSettings"),
-                typeof(bool), typeof(int), RequiredType(assembly, "SquishyMelee.MeleePlan"), typeof(bool),
-                typeof(bool), RequiredType(assembly, "SquishyMelee.ShieldKind"), typeof(int), typeof(int),
-                typeof(int), typeof(bool), typeof(bool) };
-            if (track.GetFields(Static).Length != trackNames.Length)
-                throw new InvalidOperationException("SQUISHY Melee attack context fields changed.");
+            // MeleeTrack is thread-local scratch. Snapshot its actual layout once, including
+            // optional hit kind and next-shield state, without touching unrelated static data.
+            FieldInfo caster = RequiredWritableField(track, "Caster", typeof(Pawn), true);
+            FieldInfo[] fields = track.GetFields(Static);
             var saved = Expression.Parameter(typeof(object[]), "saved");
-            var reads = new Expression[trackNames.Length];
-            var writes = new Expression[trackNames.Length + 1];
-            for (int i = 0; i < trackNames.Length; i++)
+            var reads = new Expression[fields.Length];
+            var writes = new Expression[fields.Length + 1];
+            for (int i = 0; i < fields.Length; i++)
             {
-                FieldInfo field = RequiredWritableField(track, trackNames[i], trackTypes[i], true);
+                FieldInfo field = fields[i];
+                if (!field.IsDefined(typeof(ThreadStaticAttribute), false) || field.IsLiteral || field.IsInitOnly)
+                    throw new InvalidOperationException("Unexpected SQUISHY Melee scratch field: " + field.Name);
                 reads[i] = Expression.Convert(Expression.Field(null, field), typeof(object));
                 writes[i] = Expression.Assign(Expression.Field(null, field),
                     Expression.Convert(Expression.ArrayIndex(saved, Expression.Constant(i)), field.FieldType));
             }
-            writes[trackNames.Length] = Expression.Empty();
+            writes[fields.Length] = Expression.Empty();
             Func<object[]> saveTrack = Expression.Lambda<Func<object[]>>(
                 Expression.NewArrayInit(typeof(object), reads)).Compile();
             Action<object[]> restoreTrack = Expression.Lambda<Action<object[]>>(
                 Expression.Block(writes), saved).Compile();
             Func<bool> hasTrack = Expression.Lambda<Func<bool>>(
-                Expression.NotEqual(Expression.Field(null, RequiredField(track, "Caster", typeof(Pawn), true)),
+                Expression.NotEqual(Expression.Field(null, caster),
                     Expression.Constant(null, typeof(Pawn)))).Compile();
 
             IDictionary chains = chainsField.GetValue(null) as IDictionary;
@@ -149,6 +167,8 @@ namespace KRWF.RimKata
             AttackPrefix = prefix;
             AttackPostfix = postfix;
             PlayLocked = play;
+            IsWeaponMotionActive = motionActive;
+            DrawUsesChain = drawUsesChain;
             NewActions = newActions;
             CloneActive = clone;
             ActiveAnimation = readAnimation;

@@ -379,6 +379,7 @@ namespace KRWF.RimKata
                 SetEquipment(pawn, entry, qualified ? pawn.equipment?.Primary : null,
                     qualified ? RegisteredSecondary(pawn) : null);
                 StoreBodyVisual(pawn, entry);
+                RimKataMiliraRace.PairChanged(pawn, old?.equipmentSecondary, entry.equipmentSecondary);
             }
         }
 
@@ -393,6 +394,7 @@ namespace KRWF.RimKata
                 entry.enhancedGrip = enhancedGrip;
                 entry.equipmentSecondary = UsableSecondary(pawn, entry, entry.equipmentRawSecondary);
                 StoreBodyVisual(pawn, entry);
+                RimKataMiliraRace.PairChanged(pawn, previous.equipmentSecondary, entry.equipmentSecondary);
             }
         }
 
@@ -430,6 +432,7 @@ namespace KRWF.RimKata
                 entry.responsePrimary = responsePrimary;
                 entry.responseSecondary = responseSecondary;
                 StoreBodyVisual(pawn, entry);
+                RimKataMiliraRace.PairChanged(pawn, old.equipmentSecondary, entry.equipmentSecondary);
             }
         }
 

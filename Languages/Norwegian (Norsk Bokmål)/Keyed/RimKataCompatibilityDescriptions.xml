@@ -18,6 +18,13 @@
   <KRWF_RimKata_CompatMeleeAnimationReplay>Kobler avspilling av animerte nærkampangrep til våpenplassene.</KRWF_RimKata_CompatMeleeAnimationReplay>
   <!-- SQUISHY Melee -->
   <KRWF_RimKata_CompatSquishyMeleePlayback>Kobler nærkampanimasjoner til våpenet som faktisk angriper, og holder angrepshistorikk og avspillingstidspunkter atskilt for hver våpenplass, slik at de to våpnene animeres uavhengig av hverandre.</KRWF_RimKata_CompatSquishyMeleePlayback>
+  <!-- Milira Race -->
+  <KRWF_RimKata_CompatMiliraRaceAbilities>Evnene til sekundærvåpenet bruker våpenets egen ladning og skadeverdier.</KRWF_RimKata_CompatMiliraRaceAbilities>
+  <KRWF_RimKata_CompatMiliraRaceAncot>Viser ladningen for hvert våpen og lar sekundærvåpenet blokkere angrep.</KRWF_RimKata_CompatMiliraRaceAncot>
+  <KRWF_RimKata_CompatMiliraRaceCombo>En angrepsserie forkorter bare nedkjølingstiden for våpenet som utløste den.</KRWF_RimKata_CompatMiliraRaceCombo>
+  <!-- Milira Faction: Milira Imperium -->
+  <KRWF_RimKata_CompatMiliraImperiumMelee>Gjør det mulig å bruke de spesielle nærkampangrepene fra Milira Imperium i kamp med to våpen. Ved vanlige angrep har hvert våpen sin egen animasjon og sitt eget trefftidspunkt. Våpenteknikker som flytter figuren, utføres én om gangen etter prioriteringene i Milira Imperium.</KRWF_RimKata_CompatMiliraImperiumMelee>
+  <KRWF_RimKata_CompatMiliraImperiumOdachi>Når Miliras odachi er utstyrt i den sekundære våpenplassen, bruker evnene sverdets egen ladning og skadeverdi.</KRWF_RimKata_CompatMiliraImperiumOdachi>
   <!-- Dynamic Anime Combat -->
   <KRWF_RimKata_CompatDynamicAnimeCombatDefense>Kobler unnvikelse, parering, streifskade og våpenvalg.</KRWF_RimKata_CompatDynamicAnimeCombatDefense>
   <!-- Ink Combat -->

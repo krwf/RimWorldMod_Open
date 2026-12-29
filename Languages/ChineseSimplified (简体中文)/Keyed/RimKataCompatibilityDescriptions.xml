@@ -18,6 +18,13 @@
   <KRWF_RimKata_CompatMeleeAnimationReplay>将近战动画的攻击播放与武器槽位衔接。</KRWF_RimKata_CompatMeleeAnimationReplay>
   <!-- SQUISHY Melee -->
   <KRWF_RimKata_CompatSquishyMeleePlayback>将近战攻击动画关联到实际发起攻击的武器，分别记录各槽位的攻击历史和动画播放时机，使两把武器独立播放动画。</KRWF_RimKata_CompatSquishyMeleePlayback>
+  <!-- Milira Race -->
+  <KRWF_RimKata_CompatMiliraRaceAbilities>副手武器的技能使用该武器自身的充能和伤害参数。</KRWF_RimKata_CompatMiliraRaceAbilities>
+  <KRWF_RimKata_CompatMiliraRaceAncot>分别显示两把武器的充能，并支持副手武器格挡。</KRWF_RimKata_CompatMiliraRaceAncot>
+  <KRWF_RimKata_CompatMiliraRaceCombo>连击只会缩短触发连击的武器的冷却时间。</KRWF_RimKata_CompatMiliraRaceCombo>
+  <!-- Milira Faction: Milira Imperium -->
+  <KRWF_RimKata_CompatMiliraImperiumMelee>双持时可使用米莉拉帝国的专属近战攻击。普通攻击时，两把武器的动作和命中时机分别处理。带有位移的武器技能按米莉拉帝国的优先顺序施放，每次只能使用一个。</KRWF_RimKata_CompatMiliraImperiumMelee>
+  <KRWF_RimKata_CompatMiliraImperiumOdachi>将米莉拉大太刀装备在副手时，其技能会消耗这把刀的充能，并按这把刀的伤害计算。</KRWF_RimKata_CompatMiliraImperiumOdachi>
   <!-- Dynamic Anime Combat -->
   <KRWF_RimKata_CompatDynamicAnimeCombatDefense>衔接闪避、招架、擦伤和武器选择。</KRWF_RimKata_CompatDynamicAnimeCombatDefense>
   <!-- Ink Combat -->

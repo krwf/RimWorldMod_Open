@@ -7535,7 +7535,7 @@ namespace KRWF.RimKata
             cycle.openingWarmupPending = false;
 
             Thing firedTarget = attack.firedTarget;
-            int cooldown = RimKataCombatMath.CooldownTicksForSingleShot(attack.CooldownVerb, pawn, false);
+            int cooldown = attack.RecoveryTicks(attack.CooldownVerb);
             cycle.cooldownTicksRemaining = cooldown;
             cycle.rangedCooldown = !actionVerb.IsMeleeAttack;
             cycle.lastFiredTarget = firedTarget;

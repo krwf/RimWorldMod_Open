@@ -129,6 +129,11 @@ namespace KRWF.RimKata
         internal Verb cycleVerb;
         internal bool closeFireMelee;
         internal Verb CooldownVerb => closeFireMelee ? cycleVerb : verb;
+        internal int meleeComboTicks;
+        internal int RecoveryTicks(Verb source)
+            => meleeComboTicks > 0 && !cancelled
+                ? Math.Max(1, RimKataCombatMath.ApplyApparelCooldown(source, pawn, meleeComboTicks))
+                : RimKataCombatMath.CooldownTicksForSingleShot(source, pawn, false);
         internal Job job;
         internal Thing assignedTarget;
         internal Thing firedTarget;
@@ -1339,6 +1344,7 @@ namespace KRWF.RimKata
             verb = null;
             cycleVerb = null;
             closeFireMelee = false;
+            meleeComboTicks = 0;
             job = null;
             assignedTarget = null;
             firedTarget = null;
